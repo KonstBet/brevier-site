@@ -24,7 +24,7 @@
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="index.html#features">Features</a>
           <a href="index.html#studio">Studio</a>
           <a href="index.html#engines">Engines</a>
@@ -32,7 +32,10 @@
           <a href="index.html#faq">FAQ</a>
           <a href="support.html">Support</a>
         </nav>
-        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=0.8.0" download>Download preview</a>
+        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=0.8.1" download>Download preview</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
 
@@ -59,12 +62,12 @@
 
           <h2>Download</h2>
           <p class="download-meta">
-            Version <span data-preview="version">0.8.0</span> · <span data-preview="size">13.8 MB</span> · updated
-            <span data-preview="date">2026-11-27</span><br />
-            SHA-256: <code data-preview="sha">1efc59518acd985eb26a03da9860c963950cd935178efa7689b767fd92f5d491</code>
+            Version <span data-preview="version">0.8.1</span> · <span data-preview="size">15.6 MB</span> · updated
+            <span data-preview="date">2026-11-28</span><br />
+            SHA-256: <code data-preview="sha">2c2b8ff9776202426e37b92a3d01398c3f421dddee851f649bf2bc84d8248741</code>
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=0.8.0" download>Download for Chrome</a>
+            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=0.8.1" download>Download for Chrome</a>
           </div>
 
           <h2>Install in Developer mode</h2>
@@ -82,7 +85,7 @@
             </li>
           </ol>
           <p>
-            The first time you use an engine, Brevier downloads its model (roughly 400 MB to 2.6 GB). Keep the
+            The first time you use an engine, Brevier downloads its model (roughly 400 MB to 2.7 GB). Keep the
             connection up until the popup shows the model is ready; afterwards captions work offline.
           </p>
 
@@ -96,10 +99,10 @@
 
           <h2 id="pro">Studio Pro and support</h2>
           <p>
-            Live captions are free. Studio Pro is $4.99/month or $39/year and adds unlimited file transcription up to
+            Live captions are free. Studio Pro is $4.99/month or $44.99/year and adds unlimited file transcription up to
             90 minutes, transcript translation, Markdown/VTT export and local transcript history. Optional
-            $10 one-off tips support the project without unlocking Studio. Active yearly Patrons are grandfathered
-            into Studio Pro.
+            $10 one-off tips support the project without unlocking Studio. Existing yearly Patrons keep Studio Pro
+            access at their current price.
             ExtensionPay only completes purchases for the published store build, so checkout is not available in
             the preview.
           </p>
@@ -120,7 +123,7 @@
           </p>
           <p data-store-only hidden>
             <a class="btn btn-primary" href="https://github.com/KonstBet/brevier-site" data-store-link
-              >Get Brevier from the Chrome Web Store</a
+              >Open Chrome Web Store</a
             >
           </p>
         </div>

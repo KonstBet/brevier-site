@@ -48,4 +48,55 @@
   for (const el of document.querySelectorAll('[data-store-only]')) {
     el.hidden = !STORE_URL;
   }
+
+  // Mobile navigation.
+  const header = document.querySelector('.site-header');
+  const nav = header?.querySelector('.site-nav');
+  const navToggle = header?.querySelector('.nav-toggle');
+
+  if (header && nav && navToggle) {
+    const setMenuOpen = (open) => {
+      nav.classList.toggle('is-open', open);
+      navToggle.setAttribute('aria-expanded', String(open));
+      navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+
+    navToggle.addEventListener('click', () => {
+      setMenuOpen(navToggle.getAttribute('aria-expanded') !== 'true');
+    });
+
+    nav.addEventListener('click', (event) => {
+      if (event.target.closest('a')) setMenuOpen(false);
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    });
+
+    document.addEventListener('click', (event) => {
+      if (!header.contains(event.target)) setMenuOpen(false);
+    });
+  }
+
+  // Screenshot lightbox.
+  const dialog = document.querySelector('.shot-dialog');
+  const dialogImage = dialog?.querySelector('img');
+
+  if (dialog && dialogImage) {
+    for (const link of document.querySelectorAll('[data-lightbox]')) {
+      link.addEventListener('click', (event) => {
+        const image = link.querySelector('img');
+        if (!image) return;
+
+        event.preventDefault();
+        dialogImage.src = link.href;
+        dialogImage.alt = image.alt;
+        dialog.showModal();
+      });
+    }
+
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  }
 })();

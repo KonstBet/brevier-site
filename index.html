@@ -44,11 +44,11 @@
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
         "description": "Private on-device live captions and translation for any Chrome tab, plus 2 free file transcriptions with on-device transcript translation, and optional Studio Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.8.0",
+        "softwareVersion": "0.8.1",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "USD" },
           { "@type": "Offer", "name": "Studio Pro monthly", "price": "4.99", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Studio Pro yearly", "price": "39", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Studio Pro yearly", "price": "44.99", "priceCurrency": "USD" },
           { "@type": "Offer", "name": "Tip (one-time thank-you)", "price": "10", "priceCurrency": "USD" }
         ],
         "featureList": [
@@ -95,7 +95,7 @@
             "name": "Does Brevier work offline?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.6 GB depending on the engine and model."
+              "text": "After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.7 GB depending on the engine and model."
             }
           },
           {
@@ -135,7 +135,7 @@
             "name": "What is Studio Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $39 per year. The free plan includes two free file transcriptions of up to 30 minutes each and two free on-device translation passes; Pro adds unlimited file transcription and transcript translation, files up to 90 minutes, Markdown and VTT export, and local transcript history. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+              "text": "Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $44.99 per year. The free plan includes two free file transcriptions of up to 30 minutes each and two free on-device translation passes; Pro adds unlimited file transcription and transcript translation, files up to 90 minutes, Markdown and VTT export, and local transcript history. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
             }
           },
           {
@@ -143,7 +143,7 @@
             "name": "How is Brevier funded?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Live captions are free. Studio Pro subscriptions and optional one-off tips fund development of the on-device engines. Active yearly Patrons are grandfathered into Studio Pro; one-off tips and legacy Supporter passes remain thank-you badges."
+              "text": "Live captions are free. Studio Pro subscriptions and optional one-off tips fund development of the on-device engines. Existing yearly Patrons keep Studio Pro access at their current price; one-off tips and legacy Supporter passes remain thank-you badges."
             }
           },
           {
@@ -178,7 +178,7 @@
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
           <a href="#studio">Studio</a>
           <a href="#engines">Engines</a>
@@ -187,6 +187,9 @@
           <a href="support.html">Support</a>
         </nav>
         <a class="btn btn-primary header-cta" href="install-dev.html" data-store-link>Add to Chrome</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
 
@@ -215,13 +218,15 @@
             </ul>
           </div>
           <figure class="hero-shot">
-            <img
-              src="assets/01-live-captions-any-tab.png"
-              alt="Brevier's caption bar showing live captions over a video stream in Chrome"
-              width="1280"
-              height="800"
-              fetchpriority="high"
-            />
+            <a class="shot" href="assets/01-live-captions-any-tab.png" data-lightbox>
+              <img
+                src="assets/01-live-captions-any-tab.png"
+                alt="Brevier's caption bar showing live captions over a video stream in Chrome"
+                width="1280"
+                height="800"
+                fetchpriority="high"
+              />
+            </a>
           </figure>
         </div>
       </section>
@@ -297,19 +302,21 @@
             <article class="card">
               <h3>Works offline</h3>
               <p>
-                Models download once (roughly 400 MB to 2.6 GB) and are cached for offline use. After that,
+                Models download once (roughly 400 MB to 2.7 GB) and are cached for offline use. After that,
                 captions need no network at all.
               </p>
             </article>
           </div>
           <figure class="wide-shot">
-            <img
-              src="assets/02-popup-controls.png"
-              alt="The Brevier popup with controls for engine, spoken language, translation, and caption appearance"
-              width="1280"
-              height="800"
-              loading="lazy"
-            />
+            <a class="shot" href="assets/02-popup-controls.png" data-lightbox>
+              <img
+                src="assets/02-popup-controls.png"
+                alt="The Brevier popup with controls for engine, spoken language, translation, and caption appearance"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+            </a>
           </figure>
         </div>
       </section>
@@ -317,13 +324,15 @@
       <section class="section" id="translation">
         <div class="container split">
           <figure>
-            <img
-              src="assets/03-on-device-translation.png"
-              alt="Brevier showing original captions and their on-device translation at the same time"
-              width="1280"
-              height="800"
-              loading="lazy"
-            />
+            <a class="shot" href="assets/03-on-device-translation.png" data-lightbox>
+              <img
+                src="assets/03-on-device-translation.png"
+                alt="Brevier showing original captions and their on-device translation at the same time"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+            </a>
           </figure>
           <div>
             <h2>Translate captions on-device</h2>
@@ -345,13 +354,15 @@
       <section class="section" id="studio">
         <div class="container split">
           <figure>
-            <img
-              src="assets/06-studio-file-transcription.png"
-              alt="Brevier Studio showing a timed transcript next to local transcript history"
-              width="1280"
-              height="800"
-              loading="lazy"
-            />
+            <a class="shot" href="assets/06-studio-file-transcription.png" data-lightbox>
+              <img
+                src="assets/06-studio-file-transcription.png"
+                alt="Brevier Studio showing a timed transcript next to local transcript history"
+                width="1280"
+                height="800"
+                loading="lazy"
+              />
+            </a>
           </figure>
           <div>
             <h2>Recordings become editable transcripts</h2>
@@ -365,7 +376,7 @@
             </p>
             <ul class="check-list">
               <li>Free plan: 2 file transcriptions of up to 30 minutes and 2 transcript translation passes</li>
-              <li>Studio Pro: unlimited file transcription up to 90 minutes, transcript translation, $4.99/month or $39/year</li>
+              <li>Studio Pro: unlimited file transcription up to 90 minutes, transcript translation, $4.99/month or $44.99/year</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
               <li>TXT and SRT export free; Markdown and VTT with Pro</li>
               <li>Studio Pro: local transcript history; original files are never copied into storage</li>
@@ -418,7 +429,7 @@
               <h3>Qwen3-ASR</h3>
               <p>
                 Two model sizes for Chinese, Korean, Arabic, Hindi, Turkish, and more — including the languages
-                Parakeet does not cover. 0.6B (about 1.2 GB) is faster; 1.7B (about 2.6 GB) is more accurate.
+                Parakeet does not cover. 0.6B (about 0.9–1.3 GB) is faster; 1.7B (about 2.0–2.7 GB) is more accurate.
               </p>
               <div class="chip-row">
                 <span class="chip">Chinese</span>
@@ -457,20 +468,17 @@
             <article class="price-card">
               <h3>Studio Pro</h3>
               <p class="price">$4.99 <span>per month</span></p>
-              <p class="price-note">Or $39 per year · cancel anytime</p>
+              <p class="price-note">Or $44.99 per year · save 25% · cancel anytime</p>
               <ul>
                 <li>Unlimited file transcription up to 90 minutes</li>
                 <li>Unlimited on-device transcript translation (Hy-MT3 or Chrome)</li>
                 <li>Markdown and VTT export</li>
                 <li>Local transcript history on this device</li>
-                <li>Active yearly Patrons are grandfathered in</li>
               </ul>
               <a class="btn btn-secondary" href="install-dev.html#pro" data-store-pro>Get Studio Pro</a>
-              <p class="price-note price-support">
-                Optional $10 one-time tip is a thank-you and does not include Studio Pro.
-              </p>
             </article>
           </div>
+          <p class="section-footnote">Already on the old yearly Patron plan? Studio Pro is included at your current price. Optional $10 one-time tips are thank-you purchases and do not include Studio Pro.</p>
           <p class="section-footnote">Prices in USD. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Studio Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
@@ -524,7 +532,7 @@
           <details>
             <summary>Does Brevier work offline?</summary>
             <p>
-              After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.6 GB
+              After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.7 GB
               depending on the engine and model.
             </p>
           </details>
@@ -567,7 +575,7 @@
           <details>
             <summary>What is Studio Pro?</summary>
             <p>
-              Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $39 per year.
+              Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $44.99 per year.
               The free plan includes two free file transcriptions of up to 30 minutes each and two free on-device
               translation passes; Pro adds unlimited file transcription and transcript translation, files up to
               90 minutes, Markdown and VTT export, and local transcript history. Live captions, all 39 languages,
@@ -579,7 +587,7 @@
             <summary>How is Brevier funded?</summary>
             <p>
               Live captions are free. Studio Pro subscriptions and optional one-off tips fund
-              development of the on-device engines. Active yearly Patrons are grandfathered into Studio Pro;
+              development of the on-device engines. Existing yearly Patrons keep Studio Pro access at their current price;
               one-off tips and legacy Supporter passes remain thank-you badges. Checkout is handled by ExtensionPay.
             </p>
           </details>
@@ -638,5 +646,12 @@
         </div>
       </div>
     </footer>
+
+    <dialog class="shot-dialog" aria-label="Full-size screenshot">
+      <form method="dialog">
+        <button class="shot-dialog-close" type="submit" aria-label="Close">×</button>
+      </form>
+      <img alt="" />
+    </dialog>
   </body>
 </html>

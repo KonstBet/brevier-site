@@ -33,7 +33,7 @@
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
-        <nav class="site-nav" aria-label="Main navigation">
+        <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="index.html#features">Features</a>
           <a href="index.html#studio">Studio</a>
           <a href="index.html#engines">Engines</a>
@@ -42,6 +42,9 @@
           <a href="support.html">Support</a>
         </nav>
         <a class="btn btn-primary header-cta" href="install-dev.html" data-store-link>Add to Chrome</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </header>
 
@@ -122,11 +125,12 @@
           <h2>parakeet.js (transcription runtime)</h2>
           <p>MIT License. Copyright © Yunus Seyhan Dede.</p>
 
-          <h2>Silero VAD (speech detection)</h2>
+          <h2>Silero VAD v6.3 (speech detection)</h2>
           <p>
-            MIT License. Copyright © Silero Team. ONNX conversion by
-            <a href="https://huggingface.co/onnx-community/silero-vad" target="_blank" rel="noopener"
-              ><code>onnx-community/silero-vad</code></a
+            MIT License. Copyright © Silero Team. The 16 kHz ONNX model is bundled with the extension;
+            source:
+            <a href="https://github.com/snakers4/silero-vad/releases/tag/v6.3" target="_blank" rel="noopener"
+              ><code>snakers4/silero-vad v6.3</code></a
             >.
           </p>
 
