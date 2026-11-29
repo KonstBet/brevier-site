@@ -1742,7 +1742,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C-BsVBa4.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-DLDkgp9d.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -2097,7 +2097,8 @@ class HistoryView {
     title.textContent = transcript.title;
     const meta = document.createElement("span");
     const translated = transcript.translationLanguage !== void 0 && hasTranslatedSegments(transcript.segments) ? ` · ${translationLanguageName(transcript.translationLanguage)}` : "";
-    meta.textContent = `${HISTORY_DATE.format(new Date(transcript.createdAt))} · ${transcript.segments.length} lines${translated}`;
+    const lineTotal = transcript.segments.length;
+    meta.textContent = `${HISTORY_DATE.format(new Date(transcript.createdAt))} · ${lineTotal} ${lineTotal === 1 ? "line" : "lines"}${translated}`;
     open.append(title, meta);
     open.addEventListener("click", () => this.options.onOpen(transcript));
     const remove = document.createElement("button");
@@ -3244,7 +3245,7 @@ const ui = {
 };
 const host = createStudioHost();
 const isDev = host.isDev;
-const FREE_TRANSLATIONS_EXHAUSTED = "You have used both free transcript translations. Studio Pro has no translation limit.";
+const FREE_TRANSLATIONS_EXHAUSTED = "You have used both free transcript translations. Studio Pro removes the limit.";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
@@ -3326,6 +3327,12 @@ function formatBytes(bytes) {
 }
 function formatDuration(seconds) {
   return formatClock(seconds * TRANSCRIPT_SAMPLE_RATE);
+}
+function lineCount(count) {
+  return `${count} ${count === 1 ? "line" : "lines"}`;
+}
+function translationCount(count) {
+  return `${count} transcript ${count === 1 ? "translation" : "translations"}`;
 }
 function selectedLanguage() {
   return ui.language.value || settings.language;
@@ -3479,11 +3486,9 @@ function freeTranslationHint(provider) {
   const left = host.freeTranslations.left(freeTranslationsUsed);
   if (pro) return providerHint(provider);
   if (left === 0) {
-    return "No free transcript translations left · Studio Pro has no translation limit.";
+    return "No free transcript translations left · Studio Pro removes the limit.";
   }
-  return `${left} transcript ${left === 1 ? "translation" : "translations"} left · ${providerHint(
-    provider
-  )}`;
+  return `${translationCount(left)} left · ${providerHint(provider)}`;
 }
 function paintTranslationControls() {
   const hasRows = segments.length > 0;
@@ -3604,10 +3609,10 @@ function updateLimitNote() {
   const left = host.freeRuns.left(freeRunsUsed);
   const translations = host.freeTranslations.left(freeTranslationsUsed);
   if (!pro && left === 0) {
-    ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left · ${translations} transcript ${translations === 1 ? "translation" : "translations"} left.` : `${length} · No free file transcriptions left.`;
+    ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left · ${translationCount(translations)} left.` : `${length} · No free file transcriptions left.`;
     return;
   }
-  ui.limitNote.textContent = pro ? `${length} · Full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left · ${translations} transcript ${translations === 1 ? "translation" : "translations"} left.`;
+  ui.limitNote.textContent = pro ? `${length} · The full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left · ${translations === 0 ? "no transcript translations left" : `${translationCount(translations)} left`}.`;
 }
 function updateStartState() {
   const noFreeRuns = !pro && host.freeRuns.left(freeRunsUsed) === 0;
@@ -4217,7 +4222,7 @@ async function startTranscription() {
     }
     setProgress(1, "Complete");
     setStatus(
-      segments.length > 0 ? `Done · ${segments.length} lines · ${result.engine}` : `No speech found · ${result.engine}`
+      segments.length > 0 ? `Done · ${lineCount(segments.length)} · ${result.engine}` : `No speech found · ${result.engine}`
     );
   } catch (error) {
     if (segments.length > 0) promotePartialTranscript(file);
@@ -4228,13 +4233,13 @@ async function startTranscription() {
       setStatus("You have used both free file transcriptions. Studio Pro removes the count limit.");
     } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
       setStatus(
-        segments.length > 0 ? `Transcription cancelled · ${segments.length} lines kept.` : "Transcription cancelled."
+        segments.length > 0 ? `Transcription cancelled · ${lineCount(segments.length)} kept.` : "Transcription cancelled."
       );
       setProgress(0, "Cancelled");
     } else {
       showError(errorMessage(error));
       setStatus(
-        segments.length > 0 ? `Transcription stopped · ${segments.length} lines kept.` : "Transcription stopped."
+        segments.length > 0 ? `Transcription stopped · ${lineCount(segments.length)} kept.` : "Transcription stopped."
       );
       hideProgress();
     }
@@ -4358,14 +4363,16 @@ async function startTranscriptTranslation() {
       }
     });
     if (result.cancelled) {
-      ui.translateStatus.textContent = `Translation cancelled · ${result.completed} of ${result.total} lines done.`;
+      ui.translateStatus.textContent = `Translation cancelled · ${result.completed} of ${lineCount(
+        result.total
+      )} done.`;
     } else {
       ui.translateStatus.textContent = `Translated ${result.completed} ${result.completed === 1 ? "line" : "lines"} to ${translationLanguageName(target)}.`;
       ui.exportMode.value = "translation";
     }
   } catch (error) {
     showError(errorMessage(error));
-    ui.translateStatus.textContent = completed > 0 ? `Translation stopped after ${completed} lines.` : "Translation failed.";
+    ui.translateStatus.textContent = completed > 0 ? `Translation stopped after ${lineCount(completed)}.` : "Translation failed.";
   } finally {
     if (freeTranslationWrite) await freeTranslationWrite;
     translationBusy = false;
@@ -4490,7 +4497,7 @@ async function startTextTranslation() {
     });
     textTranslationResult = output.join("\n");
     ui.textOutput.value = textTranslationResult;
-    ui.textStatus.textContent = result.cancelled ? `Translation cancelled · ${result.completed} of ${result.total} lines done.` : `Translated ${result.completed} ${result.completed === 1 ? "line" : "lines"} to ${translationLanguageName(target)}.`;
+    ui.textStatus.textContent = result.cancelled ? `Translation cancelled · ${result.completed} of ${lineCount(result.total)} done.` : `Translated ${result.completed} ${result.completed === 1 ? "line" : "lines"} to ${translationLanguageName(target)}.`;
   } catch (error) {
     showError(errorMessage(error));
     ui.textStatus.textContent = textTranslationResult.trim() === "" ? "Translation failed." : "Translation stopped before the last line.";
