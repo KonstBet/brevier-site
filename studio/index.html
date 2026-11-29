@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23ffffff'%3EB%3C/text%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Turn an audio or video file into a timed transcript locally in Chrome. Free plan: two file transcriptions of up to 30 minutes each. Studio Pro is available in the Brevier extension."
+    />
+    <title>Brevier Studio — file transcription</title>
+    <script type="module" crossorigin src="./assets/index-Bwdlhlh5.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-uiW2ChCQ.css">
+  </head>
+  <body>
+    <header class="studio-header">
+      <div class="brand">
+        <div>
+          <h1>Brevier Studio</h1>
+          <p>Private file transcription</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="accessBadge" class="access-badge">Free plan</span>
+        <button
+          id="copyModelsButton"
+          class="button ghost hidden"
+          type="button"
+          title="Copy downloaded models from the Brevier extension"
+        >
+          Copy models from Brevier
+        </button>
+        <button id="upgradeButton" class="button support-outline" type="button">Get Studio Pro</button>
+      </div>
+    </header>
+
+    <main class="studio-main">
+      <section class="workspace" aria-labelledby="workspaceHeading">
+        <div class="intro">
+          <h2 id="workspaceHeading">Turn a recording into an editable transcript.</h2>
+          <p>
+            Drop in an audio or video file. Brevier transcribes it locally into an editable
+            transcript you can copy or export. Nothing is uploaded.
+          </p>
+          <div class="limit-row" aria-label="File limits">
+            <span class="limit-item">
+              <span class="limit-label">Free</span>
+              <span class="limit-value">30 min · 1 GB per file</span>
+            </span>
+            <span class="limit-divider" aria-hidden="true"></span>
+            <span class="limit-item">
+              <span class="limit-label is-pro">Studio Pro</span>
+              <span class="limit-value">90 min · 1 GB per file</span>
+            </span>
+          </div>
+        </div>
+
+        <div id="dropZone" class="drop-zone">
+          <svg
+            width="30"
+            height="30"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 16V4" />
+            <path d="m7 9 5-5 5 5" />
+            <path d="M5 20h14" />
+          </svg>
+          <strong>Drop an audio or video file here</strong>
+          <span>MP3, M4A, AAC, WAV, OGG, Opus, FLAC · MP4, M4V, MOV or WebM</span>
+          <div class="drop-actions">
+            <button id="pickFile" class="button primary" type="button">Choose file</button>
+            <button id="pasteTextButton" class="button ghost" type="button">Translate text</button>
+          </div>
+          <input id="fileInput" class="visually-hidden" type="file" />
+        </div>
+
+        <section id="textPanel" class="panel text-panel hidden" aria-labelledby="textPanelHeading">
+          <div class="text-panel-head">
+            <div>
+              <p class="eyebrow">Translate a transcript</p>
+              <h3 id="textPanelHeading">Paste text, get a translation.</h3>
+            </div>
+            <button id="textPanelClose" class="button ghost" type="button">Close</button>
+          </div>
+          <div class="text-controls">
+            <label for="textSource">
+              Source language
+              <select id="textSource"></select>
+            </label>
+            <label for="textTarget">
+              Translate to
+              <select id="textTarget"></select>
+            </label>
+            <label for="textProvider">
+              Translator
+              <select id="textProvider">
+                <option value="hymt3">Hy-MT3 (on-device)</option>
+                <option value="chrome">Chrome's built-in translator</option>
+              </select>
+            </label>
+          </div>
+          <div class="text-grid">
+            <label class="text-field" for="textInput">
+              Transcript
+              <textarea
+                id="textInput"
+                rows="10"
+                dir="auto"
+                placeholder="Paste a transcript. One line per subtitle row."
+              ></textarea>
+            </label>
+            <label class="text-field" for="textOutput">
+              Translation
+              <textarea id="textOutput" rows="10" dir="auto" readonly></textarea>
+            </label>
+          </div>
+          <div class="text-actions">
+            <button id="textTranslate" class="button primary" type="button">Translate</button>
+            <button id="textCancel" class="button danger hidden" type="button">Cancel</button>
+            <button id="textCopy" class="button subtle" type="button" disabled>Copy</button>
+            <button id="textDownload" class="button subtle" type="button" disabled>
+              Download .txt
+            </button>
+            <span id="textStatus" class="translation-status" role="status"></span>
+          </div>
+          <div id="textProgress" class="progress-box hidden" aria-live="polite">
+            <div class="progress-head">
+              <span id="textProgressLabel">Preparing translation…</span>
+              <span id="textProgressPercent"></span>
+            </div>
+            <div class="progress-track">
+              <div id="textProgressBar" class="progress-bar"></div>
+            </div>
+          </div>
+          <p id="textHint" class="note"></p>
+          <p class="note">
+            One line per subtitle row, without SRT/VTT timestamps. Transcript exports keep the
+            original timing.
+          </p>
+        </section>
+
+        <section id="fileCard" class="panel file-panel hidden" aria-label="Selected file">
+          <div class="file-heading">
+            <div class="file-icon" aria-hidden="true">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <path d="M14 2v6h6" />
+              </svg>
+            </div>
+            <div class="file-meta">
+              <strong id="fileName">—</strong>
+              <span id="fileDetails">—</span>
+            </div>
+            <button id="replaceFile" class="button ghost" type="button">Replace</button>
+          </div>
+
+          <audio id="player" class="player hidden" controls preload="metadata"></audio>
+
+          <div class="form-grid">
+            <label for="language">
+              Spoken language
+              <select id="language"></select>
+            </label>
+            <div class="quality-box">
+              <label class="quality-label" for="studioModel">Transcription model</label>
+              <select id="studioModel"></select>
+              <small id="deviceHint">Checking graphics support…</small>
+            </div>
+          </div>
+
+          <p id="limitNote" class="note"></p>
+          <div class="start-row">
+            <button id="startButton" class="button primary large" type="button">
+              Transcribe file
+            </button>
+            <button id="cancelButton" class="button danger large hidden" type="button">
+              Cancel
+            </button>
+            <button id="upgradeInline" class="button subtle large hidden" type="button">
+              Transcribe up to 90 minutes
+            </button>
+          </div>
+
+          <div id="progressBox" class="progress-box hidden" aria-live="polite">
+            <div class="progress-head">
+              <span id="progressLabel">Preparing…</span>
+              <span id="progressPercent"></span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-bar"></div>
+            </div>
+          </div>
+          <p id="statusText" class="status-text" role="status"></p>
+        </section>
+
+        <section id="errorBox" class="error-box hidden" role="alert">
+          <strong>Something went wrong</strong>
+          <p id="errorText"></p>
+        </section>
+
+        <section id="paywall" class="panel paywall hidden" aria-labelledby="paywallHeading">
+          <div>
+            <p class="eyebrow">Studio Pro</p>
+            <h3 id="paywallHeading">Longer files, no count limit.</h3>
+            <p>
+              Two free file transcriptions of up to 30 minutes each, plus two transcript
+              translations. Studio Pro gives you unlimited transcription of files up to 90 minutes
+              each, unlimited transcript translation, Markdown/VTT export and local transcript
+              history.
+            </p>
+          </div>
+          <div class="paywall-actions">
+            <div class="paywall-plans">
+              <button id="upgradeMonthly" class="button support" type="button">
+                $4.99 / month
+              </button>
+              <button id="upgradeYearly" class="button support-outline" type="button">
+                $44.99 / year
+              </button>
+            </div>
+            <small id="paywallNote">Processing stays local. Live captions and caption translation stay free. No account is needed for the free plan.</small>
+          </div>
+        </section>
+
+        <section id="transcriptSection" class="panel transcript-panel hidden" aria-labelledby="transcriptHeading">
+          <div class="transcript-head">
+            <div>
+              <p class="eyebrow">Transcript</p>
+              <h3 id="transcriptHeading">—</h3>
+              <p id="transcriptMeta" class="note"></p>
+            </div>
+            <div class="transcript-actions">
+              <button id="newFileButton" class="button subtle" type="button">New file</button>
+              <button id="retrySaveButton" class="button subtle hidden" type="button">
+                Retry save
+              </button>
+              <label id="exportModeWrap" class="export-mode hidden" for="exportMode">
+                Export
+                <select id="exportMode">
+                  <option value="source">Original</option>
+                  <option value="translation">Translation</option>
+                </select>
+              </label>
+              <button id="copyButton" class="button subtle" type="button">Copy</button>
+              <button id="exportTxt" class="button subtle" type="button">TXT</button>
+              <button id="exportMd" class="button subtle" type="button" data-pro="true">MD</button>
+              <button id="exportSrt" class="button subtle" type="button">SRT</button>
+              <button id="exportVtt" class="button subtle" type="button" data-pro="true">VTT</button>
+            </div>
+          </div>
+
+          <div id="translationBar" class="translation-bar hidden">
+            <div class="translation-row">
+              <label class="inline-field" for="translateTarget">
+                Translate to
+                <select id="translateTarget"></select>
+              </label>
+              <label class="inline-field" for="translateProvider">
+                Translator
+                <select id="translateProvider">
+                  <option value="hymt3">Hy-MT3 (on-device)</option>
+                  <option value="chrome">Chrome's built-in translator</option>
+                </select>
+              </label>
+              <button id="translateButton" class="button subtle" type="button">
+                Translate all
+              </button>
+              <button id="translateCancel" class="button ghost hidden" type="button">
+                Cancel
+              </button>
+              <label class="select-all">
+                <input id="selectAllSegments" type="checkbox" />
+                Select all
+              </label>
+            </div>
+            <div id="translateProgress" class="progress-box hidden" aria-live="polite">
+              <div class="progress-head">
+                <span id="translateProgressLabel">Preparing translation…</span>
+                <span id="translateProgressPercent"></span>
+              </div>
+              <div class="progress-track">
+                <div id="translateProgressBar" class="progress-bar"></div>
+              </div>
+            </div>
+            <p id="translateStatus" class="translation-status" role="status"></p>
+            <p id="translateHint" class="note"></p>
+          </div>
+
+          <ol id="segments" class="segments"></ol>
+          <p id="emptyTranscript" class="empty-transcript hidden">
+            No speech was found in this file. Try a clearer recording or another language.
+          </p>
+        </section>
+      </section>
+
+      <aside class="history" aria-labelledby="historyHeading">
+        <div class="history-head">
+          <div>
+            <p class="eyebrow">On this device</p>
+            <h2 id="historyHeading">Recent transcripts</h2>
+          </div>
+          <button id="refreshHistory" class="icon-button" type="button" title="Refresh history" aria-label="Refresh history">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <path d="M21 3v6h-6" />
+            </svg>
+          </button>
+        </div>
+        <p id="historyNote" class="history-note hidden">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3 2.5 20h19z" />
+            <path d="M12 9v5" />
+            <path d="M12 17.5v.5" />
+          </svg>
+          <span>History is stored only in this browser. Export anything you want to keep long-term.</span>
+        </p>
+        <div id="historyList" class="history-list"></div>
+        <div id="historyLocked" class="history-locked">
+          <strong>Transcript history is a Studio Pro feature</strong>
+          <p>Studio Pro keeps your 50 most recent transcripts in this browser, so you can reopen them after closing Studio. On the free plan, copy or export a transcript before you close the tab.</p>
+          <button id="historyUpgrade" class="button support-outline" type="button">Get Studio Pro</button>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="studio-footer">
+      <a id="siteHome" class="footer-link hidden" href="../">Brevier home</a>
+      <span id="siteHomeDivider" class="hidden">·</span>
+      <span>Files and transcripts are processed on this computer. Nothing is uploaded.</span>
+      <span>·</span>
+      <span id="copyModelsStatus" class="footer-status hidden" role="status"></span>
+      <button id="noticeButton" class="footer-link" type="button">Model licenses &amp; notices</button>
+      <span>·</span>
+      <button id="diagnosticsButton" class="footer-link hidden" type="button">Diagnostics</button>
+    </footer>
+
+  </body>
+</html>

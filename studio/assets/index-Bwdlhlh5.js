@@ -1,0 +1,4234 @@
+const DEFAULT_LANGUAGE = "en";
+const LANGUAGE_NAMES = {
+  ar: "Arabic",
+  bg: "Bulgarian",
+  cs: "Czech",
+  da: "Danish",
+  de: "German",
+  el: "Greek",
+  en: "English",
+  es: "Spanish",
+  et: "Estonian",
+  fa: "Persian",
+  fi: "Finnish",
+  fil: "Filipino",
+  fr: "French",
+  hi: "Hindi",
+  hr: "Croatian",
+  hu: "Hungarian",
+  id: "Indonesian",
+  it: "Italian",
+  ja: "Japanese",
+  ko: "Korean",
+  lt: "Lithuanian",
+  lv: "Latvian",
+  mk: "Macedonian",
+  ms: "Malay",
+  mt: "Maltese",
+  nl: "Dutch",
+  pl: "Polish",
+  pt: "Portuguese",
+  ro: "Romanian",
+  ru: "Russian",
+  sk: "Slovak",
+  sl: "Slovenian",
+  sv: "Swedish",
+  th: "Thai",
+  tr: "Turkish",
+  uk: "Ukrainian",
+  vi: "Vietnamese",
+  yue: "Cantonese",
+  zh: "Chinese (Mandarin)"
+};
+function options(codes) {
+  return codes.map((code) => ({ code, name: LANGUAGE_NAMES[code] })).sort((a, b) => a.name.localeCompare(b.name));
+}
+const QWEN_LANGUAGE_CODES = [
+  "ar",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fa",
+  "fi",
+  "fil",
+  "fr",
+  "hi",
+  "hu",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "mk",
+  "ms",
+  "nl",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sv",
+  "th",
+  "tr",
+  "vi",
+  "yue",
+  "zh"
+];
+options(QWEN_LANGUAGE_CODES);
+const PARAKEET_TDT_LANGUAGE_CODES = [
+  "bg",
+  "hr",
+  "cs",
+  "da",
+  "nl",
+  "en",
+  "et",
+  "fi",
+  "fr",
+  "de",
+  "el",
+  "hu",
+  "it",
+  "lv",
+  "lt",
+  "mt",
+  "pl",
+  "pt",
+  "ro",
+  "sk",
+  "sl",
+  "es",
+  "sv",
+  "ru",
+  "uk"
+];
+options(PARAKEET_TDT_LANGUAGE_CODES);
+options(["ja"]);
+const PARAKEET_LANGUAGE = "ja";
+const SUPPORTED_LANGUAGE_CODES = Array.from(
+  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, PARAKEET_LANGUAGE])
+);
+const SUPPORTED_LANGUAGES = options(SUPPORTED_LANGUAGE_CODES);
+const QWEN_SET = new Set(QWEN_LANGUAGE_CODES);
+const TDT_SET = new Set(PARAKEET_TDT_LANGUAGE_CODES);
+new Set(SUPPORTED_LANGUAGE_CODES);
+function supportsQwenLanguage(code) {
+  return QWEN_SET.has(code);
+}
+function supportsParakeetTdtLanguage(code) {
+  return TDT_SET.has(code);
+}
+function supportsParakeetLanguage(code) {
+  return code === PARAKEET_LANGUAGE;
+}
+const DEFAULT_QWEN_MODEL = "0.6b";
+const QWEN_MODELS = {
+  "0.6b": {
+    size: "0.6b",
+    label: "0.6B",
+    id: "jiangzhuo9357/Qwen3-ASR-0.6B-ONNX",
+    sizeMB: 880,
+    cpuSizeMB: 1290
+  },
+  "1.7b": {
+    size: "1.7b",
+    label: "1.7B",
+    id: "jiangzhuo9357/Qwen3-ASR-1.7B-ONNX",
+    sizeMB: 1950,
+    cpuSizeMB: 2690
+  }
+};
+const QWEN_MODEL = QWEN_MODELS[DEFAULT_QWEN_MODEL];
+function isQwenModelSize(value) {
+  return value === "0.6b" || value === "1.7b";
+}
+function qwenModelFor(size) {
+  return isQwenModelSize(size) ? QWEN_MODELS[size] : QWEN_MODEL;
+}
+const PARAKEET_JA_MODEL = {
+  id: "mokemoko/parakeet-ctc-0.6b-ja-ONNX",
+  sizeMB: 621,
+  dtype: "q4",
+  cpuDtype: "int8",
+  cpuSizeMB: 812
+};
+const PARAKEET_TDT_MODEL = {
+  id: "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx",
+  sizeMB: 402,
+  cpuSizeMB: 640
+};
+function engineConfig(id, settings2, options2 = {}) {
+  switch (id) {
+    case "qwen": {
+      const model = qwenModelFor(options2.qwenModel ?? settings2.qwenModel);
+      return {
+        label: `Qwen3-ASR ${model.label}`,
+        model: model.id,
+        family: "qwen",
+        language: settings2.language,
+        sizeMB: model.sizeMB,
+        cpuSizeMB: model.cpuSizeMB
+      };
+    }
+    case "parakeet-tdt":
+      return {
+        label: "Parakeet TDT",
+        model: PARAKEET_TDT_MODEL.id,
+        family: "parakeet-tdt",
+        sizeMB: PARAKEET_TDT_MODEL.sizeMB,
+        cpuSizeMB: PARAKEET_TDT_MODEL.cpuSizeMB
+      };
+    case "parakeet":
+      return {
+        label: "Parakeet Japanese",
+        model: PARAKEET_JA_MODEL.id,
+        family: "parakeet",
+        dtype: PARAKEET_JA_MODEL.dtype,
+        sizeMB: PARAKEET_JA_MODEL.sizeMB,
+        cpuSizeMB: PARAKEET_JA_MODEL.cpuSizeMB,
+        cpuDtype: PARAKEET_JA_MODEL.cpuDtype
+      };
+    default: {
+      const exhaustive = id;
+      return exhaustive;
+    }
+  }
+}
+function element(id) {
+  const found = document.getElementById(id);
+  if (!found) throw new Error(`Missing element #${id}`);
+  return found;
+}
+function setHidden(element2, hidden) {
+  element2.classList.toggle("hidden", hidden);
+}
+const FREE_ENTITLEMENT = {
+  status: "free",
+  subscriber: false,
+  plan: null,
+  paidAt: 0,
+  checkedAt: 0
+};
+const PRO_PLAN_IDS = /* @__PURE__ */ new Set(["pro", "pro-monthly", "pro-yearly", "patron"]);
+const BADGE_ONLY_PLAN_IDS = /* @__PURE__ */ new Set(["tip", "supporter"]);
+function isProPlan(state) {
+  if (state.plan?.interval === "once") return false;
+  const nickname = state.plan?.nickname?.trim().toLowerCase();
+  if (nickname !== void 0 && BADGE_ONLY_PLAN_IDS.has(nickname)) return false;
+  if (state.subscriber) return true;
+  return nickname !== void 0 && PRO_PLAN_IDS.has(nickname);
+}
+function hasProAccess(state) {
+  return state.status === "pro" && isProPlan(state);
+}
+function errorMessage(error) {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+const SETTINGS_VERSION = 3;
+const DEFAULT_SETTINGS = {
+  version: SETTINGS_VERSION,
+  engine: "auto",
+  language: DEFAULT_LANGUAGE,
+  qwenModel: DEFAULT_QWEN_MODEL,
+  translation: {
+    enabled: false,
+    provider: "chrome",
+    targetLanguage: "en",
+    display: "translation"
+  },
+  overlay: {
+    fontSize: 24,
+    maxLines: 2,
+    position: "bottom",
+    offset: 96,
+    opacity: 0.85,
+    showInterim: true,
+    hideDelayMs: 4500
+  }
+};
+const SAMPLE_RATE$1 = 16e3;
+function hasSubtitleTimestamps(text) {
+  return /\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}\s*-->\s*/u.test(text);
+}
+const MAX_LINE_CHARS = 42;
+const CJK_LINE_CHARS = 20;
+const THAI_LINE_CHARS = 30;
+const MAX_CUE_SECONDS = 7;
+const MIN_CUE_SECONDS = 0.8;
+const MIN_GAP_SECONDS = 0.08;
+const TAIL_PAD_SECONDS = 0.4;
+const MAX_CHARS_PER_SECOND = 20;
+const PAUSE_SNAP_SECONDS = 1;
+const MIN_SNAPPED_CUE_SECONDS = 0.4;
+const CJK_LANGUAGES = /* @__PURE__ */ new Set(["zh", "ja", "ko", "yue"]);
+function isUnspaced(language) {
+  return CJK_LANGUAGES.has(language) || language === "th";
+}
+function lineLimit(language) {
+  if (CJK_LANGUAGES.has(language)) return CJK_LINE_CHARS;
+  if (language === "th") return THAI_LINE_CHARS;
+  return MAX_LINE_CHARS;
+}
+function cleanText(text) {
+  return text.replace(/\s+/gu, " ").trim();
+}
+function segment(text, language, granularity) {
+  try {
+    if (typeof Intl.Segmenter === "function") {
+      const segmenter = new Intl.Segmenter(language, { granularity });
+      return Array.from(segmenter.segment(text), (part) => part.segment);
+    }
+  } catch {
+  }
+  if (granularity === "sentence") {
+    return text.match(/[^.!?。！？…]+[.!?。！？…]+|[^.!?。！？…]+$/gu) ?? [text];
+  }
+  return isUnspaced(language) ? Array.from(text) : text.split(/\s+/u);
+}
+function isPunctuation(text) {
+  return /^[\p{P}\p{S}]+$/u.test(text);
+}
+function joinUnits(units2, language) {
+  return units2.join(isUnspaced(language) ? "" : " ");
+}
+function units(text, language) {
+  if (!isUnspaced(language)) {
+    return text.split(/\s+/u).filter((part) => part !== "");
+  }
+  const output = [];
+  for (const part of segment(text, language, "word")) {
+    if (part === "") continue;
+    if (/^\s+$/u.test(part)) {
+      if (output.length > 0 && output[output.length - 1] !== " ") output.push(" ");
+      continue;
+    }
+    if (isPunctuation(part) && output.length > 0 && output[output.length - 1] !== " ") {
+      output[output.length - 1] += part;
+      continue;
+    }
+    output.push(part);
+  }
+  while (output.length > 0 && output[output.length - 1] === " ") output.pop();
+  return output;
+}
+function sentences(text, language) {
+  return segment(text, language, "sentence").map((part) => part.trim()).filter((part) => part !== "");
+}
+function splitLongUnit(unit, maxChars) {
+  if (unit.length <= maxChars) return [unit];
+  const parts = [];
+  for (let start = 0; start < unit.length; start += maxChars) {
+    parts.push(unit.slice(start, start + maxChars));
+  }
+  return parts;
+}
+function packText(text, language, maxChars) {
+  const output = [];
+  const limit = lineLimit(language);
+  let current = "";
+  const fits = (value) => value.length <= maxChars && (value.length <= limit || splitIndex(value, language, limit) >= 0);
+  const append = (piece) => {
+    const separator = current !== "" && !isUnspaced(language) ? " " : "";
+    const candidate = current + separator + piece;
+    if (fits(candidate)) {
+      current = candidate;
+      return;
+    }
+    if (current !== "") {
+      output.push(current.trim());
+      current = "";
+    }
+    if (fits(piece)) {
+      current = piece;
+      return;
+    }
+    for (const part of splitLongUnit(piece, limit)) {
+      if (part.length === limit) output.push(part);
+      else current = part;
+    }
+  };
+  for (const sentence of sentences(text, language)) {
+    if (sentence.length <= maxChars) {
+      append(sentence);
+      continue;
+    }
+    for (const unit of units(sentence, language)) {
+      append(unit);
+    }
+  }
+  if (current.trim() !== "") output.push(current.trim());
+  return output;
+}
+function splitIndex(text, language, limit) {
+  if (text.length <= limit) return -1;
+  const list = units(text, language);
+  if (list.length <= 1) return -1;
+  let bestIndex = -1;
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < list.length - 1; i++) {
+    const first = joinUnits(list.slice(0, i + 1), language).trim();
+    const second = joinUnits(list.slice(i + 1), language).trim();
+    if (first.length > limit || second.length > limit) continue;
+    const punctuationBonus = /[.!?。！？,;:，、；：—–-]$/u.test(first) ? limit : 0;
+    const score = Math.abs(first.length - second.length) - punctuationBonus;
+    if (score < bestScore) {
+      bestScore = score;
+      bestIndex = i;
+    }
+  }
+  return bestIndex;
+}
+function wrapText(text, language, limit) {
+  if (text.length <= limit) return [text];
+  const list = units(text, language);
+  const index = splitIndex(text, language, limit);
+  if (index >= 0) {
+    return [
+      joinUnits(list.slice(0, index + 1), language).trim(),
+      joinUnits(list.slice(index + 1), language).trim()
+    ];
+  }
+  return [text.slice(0, limit), text.slice(limit).trim()];
+}
+function snapBoundaries(boundaries, pauses, startSample, endSample) {
+  if (boundaries.length === 0 || pauses.length === 0) return boundaries;
+  const window2 = Math.round(PAUSE_SNAP_SECONDS * SAMPLE_RATE$1);
+  const minCue = Math.round(MIN_SNAPPED_CUE_SECONDS * SAMPLE_RATE$1);
+  const maxCue = Math.round(MAX_CUE_SECONDS * SAMPLE_RATE$1);
+  const output = [];
+  let previous = startSample;
+  let first = 0;
+  for (let index = 0; index < boundaries.length; index++) {
+    const boundary = boundaries[index];
+    const next = index + 1 < boundaries.length ? boundaries[index + 1] : endSample;
+    let best = -1;
+    let bestDistance = window2 + 1;
+    for (let i = first; i < pauses.length; i++) {
+      const pause = pauses[i];
+      if (pause > boundary + window2) break;
+      if (pause - previous < minCue || pause - previous > maxCue) continue;
+      if (next - pause < minCue || next - pause > maxCue) continue;
+      const distance = Math.abs(pause - boundary);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = i;
+      }
+    }
+    const value = best >= 0 ? pauses[best] : boundary;
+    const safe = Math.max(value, previous + 1);
+    output.push(safe);
+    previous = safe;
+    if (best >= 0) first = best + 1;
+  }
+  return output;
+}
+function finalize(cues, durationSamples) {
+  const ordered = cues.slice().sort((a, b) => a.startSample - b.startSample);
+  const limit = durationSamples !== void 0 && durationSamples > 0 ? durationSamples : Number.POSITIVE_INFINITY;
+  const minGap = Math.round(MIN_GAP_SECONDS * SAMPLE_RATE$1);
+  const minCue = Math.round(MIN_CUE_SECONDS * SAMPLE_RATE$1);
+  const maxCue = Math.round(MAX_CUE_SECONDS * SAMPLE_RATE$1);
+  const tailPad = Math.round(TAIL_PAD_SECONDS * SAMPLE_RATE$1);
+  const output = [];
+  for (let i = 0; i < ordered.length; i++) {
+    const cue = ordered[i];
+    if (cue.startSample >= limit) continue;
+    const next = ordered[i + 1];
+    const start = Math.max(0, Math.min(cue.startSample, limit - 1));
+    const nextStart = Math.min(next ? next.startSample : limit, limit);
+    const gap = nextStart - cue.endSample >= minGap ? minGap : Math.max(1, Math.round(1e-3 * SAMPLE_RATE$1));
+    const maxEnd = Math.max(start + 1, nextStart - gap);
+    const ceiling = Math.max(cue.endSample, start + maxCue);
+    let end = Math.max(start + 1, Math.min(cue.endSample, maxEnd));
+    end = Math.min(maxEnd, Math.min(end + tailPad, ceiling));
+    end = Math.min(maxEnd, Math.max(end, Math.min(start + minCue, ceiling)));
+    const chars = cue.lines.join(" ").length;
+    const readEnd = start + Math.ceil(chars / MAX_CHARS_PER_SECOND * SAMPLE_RATE$1);
+    end = Math.min(maxEnd, Math.max(end, Math.min(readEnd, ceiling)));
+    end = Math.max(start + 1, Math.min(end, nextStart));
+    const lines = cue.lines.filter((line) => line !== "");
+    if (lines.length > 0 && end > start) {
+      output.push({ startSample: start, endSample: end, lines });
+    }
+  }
+  return output;
+}
+function buildSubtitleCues(segments2, language, durationSamples) {
+  const limit = lineLimit(language);
+  const cues = [];
+  for (const segment2 of segments2) {
+    const text = cleanText(segment2.text);
+    if (text === "") continue;
+    const start = Math.max(0, Math.min(segment2.startSample, segment2.endSample));
+    const end = Math.max(start + 1, segment2.endSample);
+    const seconds = (end - start) / SAMPLE_RATE$1;
+    const durationChars = Math.max(
+      1,
+      Math.floor(text.length * MAX_CUE_SECONDS / Math.max(seconds, 1e-3))
+    );
+    const longestUnit = units(text, language).reduce(
+      (longest, unit) => Math.max(longest, unit.length),
+      0
+    );
+    const maxChars = Math.max(
+      1,
+      Math.min(limit * 2, Math.max(durationChars, longestUnit))
+    );
+    const chunks = packText(text, language, maxChars);
+    if (chunks.length === 0) continue;
+    const totalChars = chunks.reduce((sum, chunk) => sum + chunk.length, 0) || 1;
+    const boundaries = [];
+    let consumed = 0;
+    for (const chunk of chunks) {
+      consumed += chunk.length;
+      boundaries.push(start + Math.round(consumed / totalChars * (end - start)));
+    }
+    boundaries[boundaries.length - 1] = end;
+    const pauses = (segment2.pauseSamples ?? []).filter((sample) => sample > start && sample < end).sort((a, b) => a - b);
+    const snapped = snapBoundaries(boundaries.slice(0, -1), pauses, start, end);
+    let cueStart = start;
+    for (let i = 0; i < chunks.length; i++) {
+      const cueEnd = i < snapped.length ? snapped[i] : end;
+      cues.push({
+        startSample: cueStart,
+        endSample: Math.max(cueStart + 1, cueEnd),
+        lines: wrapText(chunks[i], language, limit)
+      });
+      cueStart = Math.max(cueStart + 1, cueEnd);
+    }
+  }
+  return finalize(cues, durationSamples);
+}
+const TRANSLATION_LANGUAGES = [
+  { code: "en", name: "English" },
+  { code: "es", name: "Spanish" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German" },
+  { code: "it", name: "Italian" },
+  { code: "pt", name: "Portuguese" },
+  { code: "nl", name: "Dutch" },
+  { code: "pl", name: "Polish" },
+  { code: "ru", name: "Russian" },
+  { code: "uk", name: "Ukrainian" },
+  { code: "cs", name: "Czech" },
+  { code: "sk", name: "Slovak" },
+  { code: "bg", name: "Bulgarian" },
+  { code: "ro", name: "Romanian" },
+  { code: "hu", name: "Hungarian" },
+  { code: "el", name: "Greek" },
+  { code: "sv", name: "Swedish" },
+  { code: "no", name: "Norwegian" },
+  { code: "da", name: "Danish" },
+  { code: "fi", name: "Finnish" },
+  { code: "tr", name: "Turkish" },
+  { code: "ar", name: "Arabic" },
+  { code: "he", name: "Hebrew" },
+  { code: "fa", name: "Persian" },
+  { code: "hi", name: "Hindi" },
+  { code: "bn", name: "Bengali" },
+  { code: "ta", name: "Tamil" },
+  { code: "ur", name: "Urdu" },
+  { code: "ja", name: "Japanese" },
+  { code: "ko", name: "Korean" },
+  { code: "zh", name: "Chinese (Simplified)" },
+  { code: "zh-Hant", name: "Chinese (Traditional)" },
+  { code: "vi", name: "Vietnamese" },
+  { code: "th", name: "Thai" },
+  { code: "id", name: "Indonesian" },
+  { code: "ms", name: "Malay" },
+  { code: "fil", name: "Filipino" },
+  { code: "sw", name: "Swahili" },
+  { code: "af", name: "Afrikaans" },
+  { code: "is", name: "Icelandic" },
+  { code: "ga", name: "Irish" },
+  { code: "cy", name: "Welsh" },
+  { code: "ca", name: "Catalan" },
+  { code: "gl", name: "Galician" },
+  { code: "eu", name: "Basque" }
+];
+function getTranslationLanguage(code) {
+  return TRANSLATION_LANGUAGES.find((language) => language.code === code);
+}
+function translationLanguageName(code) {
+  return getTranslationLanguage(code)?.name ?? code;
+}
+const TRANSCRIPT_SAMPLE_RATE = 16e3;
+const STUDIO_FREE_RUNS = 2;
+const STUDIO_FREE_TRANSLATIONS = 2;
+const STUDIO_FREE_MAX_SECONDS = 30 * 60;
+const STUDIO_PRO_MAX_SECONDS = 90 * 60;
+function segmentHasTranslation(segment2) {
+  return (segment2.translation ?? "").trim() !== "";
+}
+function translatedSegmentCount(segments2) {
+  let count = 0;
+  for (const segment2 of segments2) {
+    if (segmentHasTranslation(segment2)) count += 1;
+  }
+  return count;
+}
+function hasTranslatedSegments(segments2) {
+  return segments2.some(segmentHasTranslation);
+}
+function samplesToSeconds(samples) {
+  return Math.max(0, samples) / TRANSCRIPT_SAMPLE_RATE;
+}
+function formatClock(samples) {
+  const total = Math.floor(samplesToSeconds(samples));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor(total % 3600 / 60);
+  const seconds = total % 60;
+  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+function timecode(samples, comma) {
+  const totalMs = Math.max(0, Math.round(samplesToSeconds(samples) * 1e3));
+  const hours = Math.floor(totalMs / 36e5);
+  const minutes = Math.floor(totalMs % 36e5 / 6e4);
+  const seconds = Math.floor(totalMs % 6e4 / 1e3);
+  const ms = totalMs % 1e3;
+  const separator = comma ? "," : ".";
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(
+    seconds
+  ).padStart(2, "0")}${separator}${String(ms).padStart(3, "0")}`;
+}
+function cleanLine(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+function baseFilename(title) {
+  const cleaned = title.replace(/\.[^.]+$/, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim();
+  return cleaned.slice(0, 120) || "transcript";
+}
+function exportTranscript(document2, format, mode = "source") {
+  const translated = mode === "translation" && document2.translationLanguage !== void 0 && hasTranslatedSegments(document2.segments);
+  const language = translated ? document2.translationLanguage ?? document2.language : document2.language;
+  const textFor = (segment2) => {
+    const translation = segment2.translation ?? "";
+    return cleanLine(
+      translated && translation.trim() !== "" ? translation : segment2.text
+    );
+  };
+  const segments2 = document2.segments.filter((segment2) => textFor(segment2) !== "").slice().sort((a, b) => a.startSample - b.startSample);
+  const title = baseFilename(document2.title);
+  const suffix = translated ? `.${document2.translationLanguage}` : "";
+  if (format === "srt") {
+    const cues = buildSubtitleCues(
+      segments2.map((segment2) => ({ ...segment2, text: textFor(segment2) })),
+      language,
+      document2.durationSamples
+    );
+    const text = cues.map((cue, index) => {
+      return `${index + 1}
+${timecode(cue.startSample, true)} --> ${timecode(
+        cue.endSample,
+        true
+      )}
+${cue.lines.join("\n")}`;
+    }).join("\n\n");
+    return {
+      text: text ? `${text}
+` : "",
+      filename: `${title}${suffix}.srt`,
+      mime: "application/x-subrip;charset=utf-8"
+    };
+  }
+  if (format === "vtt") {
+    const cues = buildSubtitleCues(
+      segments2.map((segment2) => ({ ...segment2, text: textFor(segment2) })),
+      language,
+      document2.durationSamples
+    );
+    const body = cues.map((cue) => {
+      return `${timecode(cue.startSample, false)} --> ${timecode(
+        cue.endSample,
+        false
+      )}
+${cue.lines.join("\n")}`;
+    }).join("\n\n");
+    return {
+      text: `WEBVTT
+
+${body}${body ? "\n" : ""}`,
+      filename: `${title}${suffix}.vtt`,
+      mime: "text/vtt;charset=utf-8"
+    };
+  }
+  if (format === "md") {
+    const lines = segments2.map(
+      (segment2) => `- **${formatClock(segment2.startSample)}** ${textFor(segment2)}`
+    );
+    return {
+      text: `# ${title}
+
+${lines.join("\n")}${lines.length > 0 ? "\n" : ""}`,
+      filename: `${title}${suffix}.md`,
+      mime: "text/markdown;charset=utf-8"
+    };
+  }
+  return {
+    text: `${segments2.map(textFor).join("\n")}${segments2.length > 0 ? "\n" : ""}`,
+    filename: `${title}${suffix}.txt`,
+    mime: "text/plain;charset=utf-8"
+  };
+}
+function transcriptPlainText(document2, mode = "source") {
+  return exportTranscript(document2, "txt", mode).text;
+}
+const MEASURED_TDT_LANGUAGES = /* @__PURE__ */ new Set(["en", "de", "fr", "es", "it"]);
+const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
+  if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "parakeet-tdt",
+      model: PARAKEET_TDT_MODEL.id,
+      sizeMB: PARAKEET_TDT_MODEL.sizeMB,
+      evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
+    };
+  }
+  if (language.code === "ja") {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "parakeet",
+      model: PARAKEET_JA_MODEL.id,
+      sizeMB: PARAKEET_JA_MODEL.sizeMB,
+      evidence: "measured"
+    };
+  }
+  return {
+    code: language.code,
+    name: language.name,
+    engine: "qwen",
+    model: QWEN_MODEL.id,
+    sizeMB: QWEN_MODEL.sizeMB,
+    evidence: "catalog"
+  };
+});
+function bestModelFor(code) {
+  return BEST_MODEL_BY_LANGUAGE.find((entry) => entry.code === code);
+}
+function autoEngineOrder(language) {
+  const primary = bestModelFor(language)?.engine;
+  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "parakeet"] : ["qwen", "parakeet-tdt", "parakeet"];
+  const order = [];
+  for (const id of candidates) {
+    if (order.includes(id)) continue;
+    if (id === "qwen" && !supportsQwenLanguage(language)) continue;
+    if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
+    if (id === "parakeet" && !supportsParakeetLanguage(language)) continue;
+    order.push(id);
+  }
+  return order;
+}
+const STUDIO_QWEN_MODEL = "1.7b";
+const STUDIO_QWEN_FALLBACK_MODEL = "0.6b";
+function studioEngineOrder(language, preferSmall = false, preferred) {
+  const qwenModels = preferSmall ? [STUDIO_QWEN_FALLBACK_MODEL] : [STUDIO_QWEN_MODEL, STUDIO_QWEN_FALLBACK_MODEL];
+  const order = supportsQwenLanguage(language) ? qwenModels.map((qwenModel) => ({ id: "qwen", qwenModel })) : [];
+  for (const id of autoEngineOrder(language)) {
+    if (id === "qwen" && order.some((candidate) => candidate.id === "qwen")) continue;
+    order.push({ id });
+  }
+  if (!preferred) return order;
+  const index = order.findIndex(
+    (candidate) => candidate.id === preferred.id && (candidate.id !== "qwen" || candidate.qwenModel === preferred.qwenModel)
+  );
+  if (index <= 0) return order;
+  return [order[index], ...order.slice(0, index), ...order.slice(index + 1)];
+}
+const F16_MIN_CHROME = 150;
+function chromeMajorVersion() {
+  const ua = globalThis.navigator?.userAgent ?? "";
+  const match = /Chrome\/(\d+)/.exec(ua);
+  return match ? Number(match[1]) : 0;
+}
+async function hasWebGpu() {
+  const gpu2 = globalThis.navigator?.gpu;
+  if (!gpu2) return false;
+  try {
+    return await gpu2.requestAdapter() !== null;
+  } catch {
+    return false;
+  }
+}
+async function webGpuSupportsF16() {
+  if (chromeMajorVersion() < F16_MIN_CHROME) return false;
+  const gpu2 = globalThis.navigator?.gpu;
+  if (!gpu2) return false;
+  try {
+    const adapter = await gpu2.requestAdapter({ powerPreference: "high-performance" });
+    return adapter?.features?.has("shader-f16") ?? false;
+  } catch {
+    return false;
+  }
+}
+const TRANSLATE_TIMEOUT_MS$1 = 2e4;
+const INIT_TIMEOUT_MS = 5 * 6e4;
+function withTimeout(promise, ms, message) {
+  let timer = null;
+  const timeout = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer !== null) clearTimeout(timer);
+  });
+}
+function chromeTranslatorApi() {
+  const api = globalThis.Translator;
+  return api && typeof api.create === "function" ? api : null;
+}
+async function probeChromeTranslation(sourceLanguage, targetLanguage) {
+  const api = chromeTranslatorApi();
+  if (!api) return "unsupported";
+  if (sourceLanguage === targetLanguage) return "unavailable";
+  try {
+    const availability = await api.availability({ sourceLanguage, targetLanguage });
+    if (availability === "available" || availability === "downloadable" || availability === "downloading") {
+      return availability;
+    }
+    return "unavailable";
+  } catch {
+    return "unavailable";
+  }
+}
+function downloadMonitor(onFraction) {
+  return (monitor) => {
+    monitor.addEventListener("downloadprogress", (event) => {
+      const loaded = event.loaded;
+      if (typeof loaded === "number") onFraction(loaded);
+    });
+  };
+}
+async function prepareChromeTranslation(sourceLanguage, targetLanguage, onFraction) {
+  const api = chromeTranslatorApi();
+  if (!api) {
+    throw new Error("Built-in translation is not available in this browser.");
+  }
+  const translator2 = await api.create({
+    sourceLanguage,
+    targetLanguage,
+    monitor: void 0
+  });
+  try {
+    translator2.destroy();
+  } catch {
+  }
+}
+function friendlyError(error) {
+  if (error instanceof Error && /user gesture/i.test(error.message)) {
+    return new Error(
+      'The translation model needs a one-time download. Open the popup and click "Prepare translation".'
+    );
+  }
+  return error instanceof Error ? error : new Error(String(error));
+}
+function destroyTranslator(translator2) {
+  try {
+    translator2.destroy();
+  } catch {
+  }
+}
+class ChromeTranslationProvider {
+  id = "chrome";
+  translator = null;
+  disposed = false;
+  cancelInit = null;
+  get available() {
+    return this.translator !== null;
+  }
+  async initialize(context) {
+    this.disposed = false;
+    if (this.translator) {
+      destroyTranslator(this.translator);
+      this.translator = null;
+    }
+    const api = chromeTranslatorApi();
+    if (!api) {
+      throw new Error(
+        "Built-in translation is not available in this browser (needs desktop Chrome 138+)."
+      );
+    }
+    const { sourceLanguage, targetLanguage } = context;
+    if (sourceLanguage === targetLanguage) {
+      throw new Error("The translation language is the same as the spoken language.");
+    }
+    const availability = await probeChromeTranslation(sourceLanguage, targetLanguage);
+    if (availability === "unavailable") {
+      throw new Error(
+        `On-device translation from ${sourceLanguage} to ${targetLanguage} is not supported on this device.`
+      );
+    }
+    if (this.disposed) return;
+    let create;
+    try {
+      create = api.create({
+        sourceLanguage,
+        targetLanguage,
+        monitor: downloadMonitor((fraction) => {
+          context.onProgress({ fraction, detail: "Downloading translation model" });
+        })
+      });
+    } catch (error) {
+      throw friendlyError(error);
+    }
+    let cancelInit = () => {
+    };
+    const cancelled = new Promise((_resolve, reject) => {
+      cancelInit = reject;
+    });
+    this.cancelInit = cancelInit;
+    try {
+      try {
+        const translator2 = await withTimeout(
+          Promise.race([create, cancelled]),
+          INIT_TIMEOUT_MS,
+          "The built-in translation model did not finish preparing. Check your connection and try again."
+        );
+        if (this.disposed) {
+          destroyTranslator(translator2);
+          return;
+        }
+        this.translator = translator2;
+      } catch (error) {
+        void create.then((translator2) => {
+          if (this.disposed || this.translator !== translator2) {
+            destroyTranslator(translator2);
+          }
+        }, () => {
+        });
+        throw friendlyError(error);
+      }
+      context.onProgress(null);
+    } finally {
+      if (this.cancelInit === cancelInit) this.cancelInit = null;
+    }
+  }
+  translate(text, _onPartial, _context) {
+    const translator2 = this.translator;
+    if (!translator2) {
+      return Promise.reject(new Error("Translator is not ready."));
+    }
+    return withTimeout(
+      translator2.translate(text),
+      TRANSLATE_TIMEOUT_MS$1,
+      "The built-in translation request timed out."
+    ).catch((error) => {
+      if (error instanceof Error && /timed out/i.test(error.message)) this.dispose();
+      throw error;
+    });
+  }
+  dispose() {
+    this.disposed = true;
+    this.cancelInit?.(new Error("Translation stopped."));
+    this.cancelInit = null;
+    const translator2 = this.translator;
+    this.translator = null;
+    if (translator2) destroyTranslator(translator2);
+  }
+}
+const STOP_TIMEOUT_MS = 3e4;
+const INIT_STALL_MS$1 = 12e4;
+const BATCH_FLUSH_TIMEOUT_MS = 10 * 6e4;
+let lineSessionCounter = 0;
+class GpuAsrEngine {
+  constructor(id, resolveConfig) {
+    this.resolveConfig = resolveConfig;
+    this.id = id;
+  }
+  id;
+  worker = null;
+  context = null;
+  ready = false;
+  disposed = false;
+  label = "";
+  pendingInit = null;
+  initTimer = null;
+  linePrefix = String(++lineSessionCounter);
+  stopWaiters = /* @__PURE__ */ new Map();
+  batchWaiters = /* @__PURE__ */ new Map();
+  nextStopId = 1;
+  nextBatchId = 1;
+  batchMode = false;
+  initialize(context) {
+    return this.startWorker(context, false);
+  }
+  /**
+   * Loads the same worker in whole-file mode. Batch mode disables interims and
+   * every lossy live-stream queue rule; the caller feeds chunks and awaits
+   * flushBatch() before sending the next one.
+   */
+  initializeBatch(context) {
+    return this.startWorker(context, true);
+  }
+  async startWorker(context, batchMode) {
+    this.context = context;
+    this.disposed = false;
+    this.batchMode = batchMode;
+    const config = this.resolveConfig(context);
+    this.label = config.label;
+    context.events.onStatus("loading", `Preparing ${config.label}…`);
+    const worker = new Worker(new URL(
+      /* @vite-ignore */
+      "" + new URL("worker-D6sd5CkK.js", import.meta.url).href,
+      import.meta.url
+    ), {
+      type: "module"
+    });
+    this.worker = worker;
+    worker.onmessage = (event) => this.handleMessage(event.data);
+    worker.onerror = (event) => {
+      const error = new Error(event.message || `The ${config.label} worker failed to load.`);
+      const pending = this.pendingInit;
+      if (pending) {
+        this.pendingInit = null;
+        this.clearInitTimer();
+        pending.reject(error);
+        return;
+      }
+      if (this.batchMode) {
+        this.ready = false;
+        this.rejectBatchWaiters(error);
+        this.settleStopWaiters(error);
+        try {
+          worker.terminate();
+        } catch {
+        }
+        this.worker = null;
+      }
+      context.events.onError(error);
+    };
+    const appBase = new URL("./", globalThis.location?.href ?? "http://localhost/");
+    const ortWasmBaseUrl = new URL("ort/", appBase).href;
+    try {
+      await new Promise((resolve, reject) => {
+        const id = 1;
+        this.pendingInit = { resolve, reject };
+        this.armInitTimeout();
+        worker.postMessage({
+          type: "init",
+          id,
+          mode: batchMode ? "batch" : "live",
+          language: config.language,
+          family: config.family,
+          label: config.label,
+          model: config.model,
+          dtype: config.dtype,
+          sizeMB: config.sizeMB,
+          cpuSizeMB: config.cpuSizeMB,
+          cpuDtype: config.cpuDtype,
+          linePrefix: this.linePrefix,
+          ortWasmBaseUrl
+        });
+      });
+    } finally {
+      this.clearInitTimer();
+    }
+    if (this.disposed) {
+      throw new Error("The engine stopped before it finished loading.");
+    }
+    this.ready = true;
+  }
+  start() {
+    return Promise.resolve();
+  }
+  pushAudio(samples, sampleRate) {
+    if (!this.worker || !this.ready) return;
+    this.worker.postMessage({ type: "audio", samples, sampleRate });
+  }
+  /** Batch-only audio feed; use flushBatch() before the next chunk. */
+  pushBatchAudio(samples, sampleRate) {
+    if (!this.worker || !this.ready || !this.batchMode) {
+      throw new Error("The file transcription engine is not ready.");
+    }
+    this.worker.postMessage({ type: "batch-audio", samples, sampleRate });
+  }
+  /** Waits until the worker has decoded every full utterance fed so far. */
+  flushBatch() {
+    const worker = this.worker;
+    if (!worker || !this.ready || !this.batchMode) {
+      return Promise.reject(new Error("The file transcription engine is not ready."));
+    }
+    return new Promise((resolve, reject) => {
+      const id = this.nextBatchId++;
+      const timer = setTimeout(() => {
+        this.batchWaiters.delete(id);
+        reject(new Error("File transcription timed out while decoding a chunk."));
+      }, BATCH_FLUSH_TIMEOUT_MS);
+      this.batchWaiters.set(id, {
+        resolve: (processedSamples) => {
+          clearTimeout(timer);
+          resolve(processedSamples);
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      });
+      worker.postMessage({ type: "batch-flush", id });
+    });
+  }
+  stop() {
+    const worker = this.worker;
+    if (!worker || !this.ready) {
+      return this.batchMode ? Promise.reject(new Error("The file transcription engine is not ready.")) : Promise.resolve();
+    }
+    const batch = this.batchMode;
+    return new Promise((resolve, reject) => {
+      const id = this.nextStopId++;
+      const timer = setTimeout(() => {
+        this.stopWaiters.delete(id);
+        if (batch) {
+          reject(new Error("File transcription timed out while finishing the last lines."));
+        } else {
+          resolve();
+        }
+      }, batch ? BATCH_FLUSH_TIMEOUT_MS : STOP_TIMEOUT_MS);
+      this.stopWaiters.set(id, {
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      });
+      worker.postMessage({ type: "stop", id });
+    });
+  }
+  dispose() {
+    this.disposed = true;
+    this.clearInitTimer();
+    const pending = this.pendingInit;
+    this.pendingInit = null;
+    pending?.reject(new Error("The engine stopped before it finished loading."));
+    this.rejectBatchWaiters(new Error("File transcription was cancelled."));
+    this.settleStopWaiters(
+      this.batchMode ? new Error("File transcription was cancelled.") : null
+    );
+    const worker = this.worker;
+    this.worker = null;
+    this.ready = false;
+    try {
+      worker?.terminate();
+    } catch {
+    }
+    return Promise.resolve();
+  }
+  rejectBatchWaiters(error) {
+    for (const waiter of this.batchWaiters.values()) waiter.reject(error);
+    this.batchWaiters.clear();
+  }
+  /** `null` resolves the stop promises (live stop); an Error rejects them. */
+  settleStopWaiters(error) {
+    for (const waiter of this.stopWaiters.values()) {
+      if (error === null) waiter.resolve();
+      else waiter.reject(error);
+    }
+    this.stopWaiters.clear();
+  }
+  armInitTimeout() {
+    this.clearInitTimer();
+    this.initTimer = setTimeout(() => {
+      this.initTimer = null;
+      const pending = this.pendingInit;
+      this.pendingInit = null;
+      void this.dispose();
+      pending?.reject(
+        new Error(
+          "The speech model stalled while loading. Check your connection and click Start again."
+        )
+      );
+    }, INIT_STALL_MS$1);
+  }
+  clearInitTimer() {
+    if (this.initTimer !== null) {
+      clearTimeout(this.initTimer);
+      this.initTimer = null;
+    }
+  }
+  handleMessage(message) {
+    if (this.disposed) return;
+    switch (message.type) {
+      case "ready":
+        this.clearInitTimer();
+        this.context?.events.onStatus("ready", `${this.label} ready`);
+        this.context?.events.onProgress(null);
+        this.pendingInit?.resolve();
+        this.pendingInit = null;
+        return;
+      case "progress":
+        if (this.pendingInit) this.armInitTimeout();
+        this.context?.events.onProgress({
+          loaded: message.fraction === null ? 0 : Math.round(message.fraction * 100),
+          total: message.fraction === null ? null : 100,
+          file: message.file || `${this.label} model`,
+          model: message.model ?? this.label,
+          sizeMB: message.sizeMB
+        });
+        return;
+      case "caption":
+        this.context?.events.onCaption({
+          kind: message.kind ?? "final",
+          text: message.text,
+          at: Date.now(),
+          ...message.lineId ? { lineId: message.lineId } : {},
+          ...message.startSample !== void 0 ? { startSample: message.startSample, endSample: message.endSample } : {},
+          ...message.pauseSamples !== void 0 ? { pauseSamples: message.pauseSamples } : {},
+          ...message.provisional ? { provisional: true } : {}
+        });
+        return;
+      case "batch-flushed": {
+        const waiter = this.batchWaiters.get(message.id);
+        if (waiter) {
+          this.batchWaiters.delete(message.id);
+          waiter.resolve(message.processedSamples);
+        }
+        return;
+      }
+      case "stopped": {
+        const waiter = this.stopWaiters.get(message.id);
+        if (waiter) {
+          this.stopWaiters.delete(message.id);
+          waiter.resolve();
+        }
+        return;
+      }
+      case "error": {
+        const error = new Error(message.message);
+        const batchWaiter = message.id === void 0 ? void 0 : this.batchWaiters.get(message.id);
+        if (batchWaiter) {
+          this.batchWaiters.delete(message.id);
+          batchWaiter.reject(error);
+          return;
+        }
+        const stopWaiter = message.id === void 0 ? void 0 : this.stopWaiters.get(message.id);
+        if (stopWaiter) {
+          this.stopWaiters.delete(message.id);
+          if (this.batchMode) stopWaiter.reject(error);
+          else stopWaiter.resolve();
+          return;
+        }
+        if (message.id === void 0) {
+          console.error("[brevier] ASR worker error", message.message);
+          this.context?.events.onError(error);
+          return;
+        }
+        this.clearInitTimer();
+        this.pendingInit?.reject(error);
+        this.pendingInit = null;
+        return;
+      }
+    }
+  }
+}
+const CHUNK_SECONDS = 30;
+const SAMPLE_RATE = TRANSCRIPT_SAMPLE_RATE;
+class TranscriptionCancelledError extends Error {
+  constructor() {
+    super("Transcription cancelled.");
+    this.name = "TranscriptionCancelledError";
+  }
+}
+function createStudioEngine(candidate, settings2, language) {
+  const config = engineConfig(
+    candidate.id,
+    { ...settings2, language },
+    { qwenModel: candidate.qwenModel }
+  );
+  return {
+    engine: new GpuAsrEngine(candidate.id, () => config),
+    label: config.label
+  };
+}
+class BatchTranscriber {
+  constructor(createEngine = createStudioEngine) {
+    this.createEngine = createEngine;
+  }
+  engine = null;
+  cancelled = false;
+  async transcribe(samples, settings2, language, callbacks, options2 = {}) {
+    if (this.cancelled) throw new TranscriptionCancelledError();
+    const order = studioEngineOrder(
+      language,
+      options2.preferSmallModel,
+      options2.preferredEngine
+    );
+    if (order.length === 0) {
+      throw new Error(`No on-device engine supports ${language}.`);
+    }
+    let lastError = null;
+    for (const [index, candidate] of order.entries()) {
+      if (this.cancelled) throw new TranscriptionCancelledError();
+      const { engine, label } = this.createEngine(candidate, settings2, language);
+      callbacks.onStatus(`Loading ${label}…`);
+      callbacks.onProgress(null);
+      this.engine = engine;
+      let producedOutput = false;
+      let engineError = null;
+      try {
+        await engine.initializeBatch({
+          settings: {
+            ...settings2,
+            language,
+            ...candidate.qwenModel ? { qwenModel: candidate.qwenModel } : {}
+          },
+          events: {
+            onStatus: (status, detail) => {
+              if (status === "loading") callbacks.onStatus(detail ?? `Preparing ${label}…`);
+            },
+            onProgress: (progress) => callbacks.onProgress(progress),
+            onCaption: (event) => {
+              producedOutput = true;
+              callbacks.onCaption(event);
+            },
+            onError: (error) => {
+              engineError = error;
+              if (this.engine === engine) {
+                this.engine = null;
+                void engine.dispose();
+              }
+            },
+            onLog: (message) => callbacks.onLog?.(message)
+          }
+        });
+        if (this.cancelled) throw new TranscriptionCancelledError();
+        callbacks.onEngine?.(label);
+        callbacks.onStatus("Transcribing…");
+        callbacks.onProgress(null);
+        callbacks.onChunk?.(0);
+        const chunkSamples = CHUNK_SECONDS * SAMPLE_RATE;
+        let sent = 0;
+        let processedSamples = 0;
+        while (sent < samples.length) {
+          if (this.cancelled) throw new TranscriptionCancelledError();
+          const end = Math.min(samples.length, sent + chunkSamples);
+          engine.pushBatchAudio(samples.slice(sent, end), SAMPLE_RATE);
+          processedSamples = await engine.flushBatch();
+          if (this.cancelled) throw new TranscriptionCancelledError();
+          if (engineError !== null) throw engineError;
+          const tolerance = 4096;
+          if (processedSamples < end - tolerance) {
+            throw new Error("The engine did not process all audio in this chunk.");
+          }
+          sent = end;
+          callbacks.onChunk?.(sent / samples.length);
+          callbacks.onStatus(`Transcribing… ${Math.round(sent / samples.length * 100)}%`);
+        }
+        if (this.cancelled) throw new TranscriptionCancelledError();
+        callbacks.onStatus("Finishing the last lines…");
+        await engine.stop();
+        if (this.cancelled) throw new TranscriptionCancelledError();
+        if (engineError !== null) throw engineError;
+        return { engine: label, processedSamples };
+      } catch (error) {
+        if (this.cancelled) throw new TranscriptionCancelledError();
+        const failure = engineError ?? error;
+        if (engineError === null && failure instanceof TranscriptionCancelledError) {
+          throw new TranscriptionCancelledError();
+        }
+        lastError = failure;
+        callbacks.onLog?.(
+          `${label} could not finish (${errorMessage(failure)}).${index === order.length - 1 || producedOutput ? "" : " Trying the next engine…"}`
+        );
+        if (producedOutput) throw failure;
+      } finally {
+        this.engine = null;
+        await engine.dispose();
+      }
+    }
+    throw new Error(
+      `No file transcription engine could process this file.${lastError ? ` ${errorMessage(lastError)}` : ""}`
+    );
+  }
+  async cancel() {
+    this.cancelled = true;
+    const engine = this.engine;
+    this.engine = null;
+    await engine?.dispose();
+  }
+}
+function resampleTo16k(samples, inputRate) {
+  if (inputRate === 16e3 || samples.length === 0) return samples;
+  const ratio = inputRate / 16e3;
+  const length = Math.floor(samples.length / ratio);
+  const output = new Float32Array(length);
+  if (Number.isInteger(ratio)) {
+    for (let i = 0; i < length; i++) {
+      let sum = 0;
+      const start = i * ratio;
+      for (let j = 0; j < ratio; j++) sum += samples[start + j] ?? 0;
+      output[i] = sum / ratio;
+    }
+    return output;
+  }
+  for (let i = 0; i < length; i++) {
+    const position = i * ratio;
+    const index = Math.floor(position);
+    const fraction = position - index;
+    const a = samples[index] ?? 0;
+    const b = samples[index + 1] ?? a;
+    output[i] = a + (b - a) * fraction;
+  }
+  return output;
+}
+const STUDIO_MAX_FILE_BYTES = 1024 * 1024 * 1024;
+const MAX_PRO_SAMPLES = STUDIO_PRO_MAX_SECONDS * TRANSCRIPT_SAMPLE_RATE + TRANSCRIPT_SAMPLE_RATE;
+const STUDIO_FILE_EXTENSIONS = [
+  "mp3",
+  "m4a",
+  "aac",
+  "wav",
+  "ogg",
+  "oga",
+  "opus",
+  "flac"
+];
+const STUDIO_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"];
+const STUDIO_VIDEO_MIME_TYPES = /* @__PURE__ */ new Set([
+  "video/mp4",
+  "video/x-m4v",
+  "video/quicktime",
+  "video/webm"
+]);
+const STUDIO_FORMAT_LIST = "MP3, M4A, AAC, WAV, OGG, Opus, FLAC, MP4, M4V, MOV or WebM";
+const STUDIO_ACCEPT = [...STUDIO_FILE_EXTENSIONS, ...STUDIO_VIDEO_EXTENSIONS].map((extension) => `.${extension}`).join(",");
+function abortError() {
+  return new DOMException("File decoding was cancelled.", "AbortError");
+}
+function throwIfAborted(signal) {
+  if (signal?.aborted) throw abortError();
+}
+function abortable(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      }
+    );
+  });
+}
+function isStudioFile(file) {
+  const lower = file.name.toLowerCase();
+  return file.type.startsWith("audio/") || STUDIO_VIDEO_MIME_TYPES.has(file.type) || STUDIO_FILE_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`)) || STUDIO_VIDEO_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`));
+}
+function probeDuration(file, signal) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const audio = document.createElement("audio");
+    let settled = false;
+    const finish = (duration) => {
+      if (settled) return;
+      settled = true;
+      signal?.removeEventListener("abort", onAbort);
+      audio.removeAttribute("src");
+      URL.revokeObjectURL(url);
+      window.clearTimeout(timer);
+      resolve(duration);
+    };
+    const onAbort = () => finish(null);
+    const timer = window.setTimeout(() => finish(null), 8e3);
+    audio.preload = "metadata";
+    audio.addEventListener(
+      "loadedmetadata",
+      () => finish(Number.isFinite(audio.duration) ? audio.duration : null),
+      { once: true }
+    );
+    audio.addEventListener("error", () => finish(null), { once: true });
+    signal?.addEventListener("abort", onAbort, { once: true });
+    if (signal?.aborted) {
+      finish(null);
+      return;
+    }
+    audio.src = url;
+  });
+}
+function downmix(buffer) {
+  const channels = [];
+  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+    channels.push(buffer.getChannelData(channel));
+  }
+  return mixToMono(channels);
+}
+function mixToMono(channels) {
+  if (channels.length === 0) return new Float32Array(0);
+  if (channels.length === 1) return channels[0];
+  const length = channels[0].length;
+  if (channels.length === 6 || channels.length === 8) {
+    const center = channels[2];
+    let centerEnergy = 0;
+    for (let i = 0; i < length; i++) centerEnergy += center[i] * center[i];
+    const centerRms = Math.sqrt(centerEnergy / Math.max(1, length));
+    if (centerRms >= 1e-4) {
+      const left = channels[0];
+      const right = channels[1];
+      const output2 = new Float32Array(length);
+      for (let i = 0; i < length; i++) {
+        output2[i] = center[i] * 0.8 + (left[i] + right[i]) * 0.1;
+      }
+      return output2;
+    }
+  }
+  const output = new Float32Array(length);
+  for (const channel of channels) {
+    for (let i = 0; i < length; i++) output[i] += channel[i];
+  }
+  for (let i = 0; i < length; i++) output[i] /= channels.length;
+  return output;
+}
+async function decodeStudioFile(file, maxDurationSeconds, options2 = {}) {
+  const { signal, durationSeconds } = options2;
+  throwIfAborted(signal);
+  if (!isStudioFile(file)) {
+    throw new Error(`Choose an audio or video file: ${STUDIO_FORMAT_LIST}.`);
+  }
+  if (file.size > STUDIO_MAX_FILE_BYTES) {
+    throw new Error("This file is larger than 1 GB. Choose a smaller file or trim the video.");
+  }
+  const probed = durationSeconds !== void 0 ? durationSeconds : await probeDuration(file, signal);
+  throwIfAborted(signal);
+  if (probed !== null && probed > maxDurationSeconds + 1) {
+    throw new Error(
+      `This file is ${Math.ceil(probed / 60)} minutes long. The current limit is ${Math.floor(
+        maxDurationSeconds / 60
+      )} minutes.`
+    );
+  }
+  const context = new AudioContext({ sampleRate: TRANSCRIPT_SAMPLE_RATE });
+  const closeOnAbort = () => {
+    void context.close().catch(() => {
+    });
+  };
+  signal?.addEventListener("abort", closeOnAbort, { once: true });
+  try {
+    let buffer;
+    try {
+      const bytes = await abortable(file.arrayBuffer(), signal);
+      throwIfAborted(signal);
+      buffer = await abortable(context.decodeAudioData(bytes), signal);
+    } catch {
+      if (signal?.aborted) throw abortError();
+      throw new Error(
+        "Chrome couldn't decode the audio in this file. Try MP4, MOV or WebM video, or MP3, M4A, WAV, OGG, Opus or FLAC audio."
+      );
+    }
+    if (!buffer) {
+      throw new Error(
+        "Chrome couldn't decode the audio in this file. Try MP4, MOV or WebM video, or MP3, M4A, WAV, OGG, Opus or FLAC audio."
+      );
+    }
+    if (buffer.duration > maxDurationSeconds + 1) {
+      throw new Error(
+        `This file is ${Math.ceil(buffer.duration / 60)} minutes long. The current limit is ${Math.floor(
+          maxDurationSeconds / 60
+        )} minutes.`
+      );
+    }
+    const mono = downmix(buffer);
+    const resampled = context.sampleRate === TRANSCRIPT_SAMPLE_RATE ? mono : resampleTo16k(mono, context.sampleRate);
+    if (resampled.length > MAX_PRO_SAMPLES) {
+      throw new Error("This file is longer than the 90-minute Studio limit.");
+    }
+    throwIfAborted(signal);
+    return { samples: resampled };
+  } finally {
+    signal?.removeEventListener("abort", closeOnAbort);
+    await context.close().catch(() => {
+    });
+  }
+}
+const DEFAULT_DELAY_MS = 600;
+class HistorySaveQueue {
+  constructor(options2) {
+    this.options = options2;
+  }
+  timer = null;
+  pending = null;
+  failed = null;
+  tail = Promise.resolve();
+  /** Id of the document whose last write failed, if any. */
+  get failedDocumentId() {
+    return this.failed?.id ?? null;
+  }
+  schedule(document2) {
+    this.pending = document2;
+    this.clearTimer();
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      const pending = this.pending;
+      this.pending = null;
+      if (pending) void this.enqueue(pending);
+    }, this.options.delayMs ?? DEFAULT_DELAY_MS);
+  }
+  /** Writes any debounced edit now and waits for every earlier save. */
+  flush() {
+    this.clearTimer();
+    const pending = this.pending;
+    this.pending = null;
+    if (pending) return this.enqueue(pending);
+    return this.tail.then(() => this.failed === null);
+  }
+  /** Writes immediately, used for the first save of a new transcript. */
+  saveNow(document2) {
+    this.discard(document2);
+    return this.enqueue(document2);
+  }
+  /** Retries the document whose last write failed. */
+  retry() {
+    const failed = this.failed;
+    if (!failed) return Promise.resolve(true);
+    return this.enqueue(failed);
+  }
+  /**
+   * Drops pending or failed work for a document, e.g. before deleting it.
+   * Documents are compared by id: the sidebar passes a clone, not the object
+   * the queue is holding.
+   */
+  discard(document2) {
+    if (this.pending?.id === document2.id) {
+      this.pending = null;
+      this.clearTimer();
+    }
+    if (this.failed?.id === document2.id) this.failed = null;
+  }
+  /** Resolves when every write already handed to IndexedDB has settled. */
+  idle() {
+    return this.tail;
+  }
+  enqueue(document2) {
+    const task = this.tail.then(async () => {
+      try {
+        await this.options.save(document2);
+        if (this.failed?.id === document2.id) this.failed = null;
+        this.options.onResult?.({ ok: true }, document2);
+        return true;
+      } catch (error) {
+        this.failed = document2;
+        this.options.onResult?.({ ok: false, error }, document2);
+        return false;
+      }
+    });
+    this.tail = task.then(() => {
+    });
+    return task;
+  }
+  clearTimer() {
+    if (this.timer === null) return;
+    clearTimeout(this.timer);
+    this.timer = null;
+  }
+}
+const HISTORY_DATE = new Intl.DateTimeFormat(void 0, {
+  month: "short",
+  day: "numeric"
+});
+class HistoryView {
+  constructor(list, locked, options2) {
+    this.list = list;
+    this.locked = locked;
+    this.options = options2;
+  }
+  showLocked() {
+    this.list.replaceChildren();
+    setHidden(this.list, true);
+    setHidden(this.locked, false);
+  }
+  /** Shows the list before an async load, without a stale previous result. */
+  begin() {
+    setHidden(this.locked, true);
+    setHidden(this.list, false);
+    this.list.replaceChildren();
+  }
+  render(documents) {
+    this.begin();
+    if (documents.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "history-empty";
+      empty.textContent = "Finished transcripts will appear here.";
+      this.list.append(empty);
+      return;
+    }
+    for (const transcript of documents) {
+      this.list.append(this.renderEntry(transcript));
+    }
+  }
+  renderEntry(transcript) {
+    const item = document.createElement("div");
+    item.className = "history-item";
+    const open = document.createElement("button");
+    open.type = "button";
+    open.className = "history-open";
+    const title = document.createElement("strong");
+    title.textContent = transcript.title;
+    const meta = document.createElement("span");
+    const translated = transcript.translationLanguage !== void 0 && hasTranslatedSegments(transcript.segments) ? ` · ${translationLanguageName(transcript.translationLanguage)}` : "";
+    meta.textContent = `${HISTORY_DATE.format(new Date(transcript.createdAt))} · ${transcript.segments.length} lines${translated}`;
+    open.append(title, meta);
+    open.addEventListener("click", () => this.options.onOpen(transcript));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "history-delete";
+    remove.textContent = "×";
+    remove.title = "Delete transcript";
+    remove.setAttribute("aria-label", `Delete ${transcript.title}`);
+    remove.addEventListener("click", () => this.options.onDelete(transcript));
+    item.append(open, remove);
+    return item;
+  }
+}
+Promise.resolve();
+function createFreeQuota(storageKey, limit, storage) {
+  const normalize = (value) => {
+    if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+    return Math.min(limit, Math.max(0, Math.floor(value)));
+  };
+  const read = async () => {
+    try {
+      return normalize(await storage.get(storageKey));
+    } catch {
+      return 0;
+    }
+  };
+  return {
+    normalize,
+    left: (used) => limit - normalize(used),
+    read,
+    consume: async () => {
+      const used = Math.min(limit, await read() + 1);
+      try {
+        await storage.set(storageKey, used);
+      } catch {
+      }
+      return used;
+    }
+  };
+}
+const BRIDGE_READY = "brevier:bridge-ready";
+const BRIDGE_OPEN_STUDIO = "brevier:bridge-open-studio";
+const BRIDGE_ERROR = "brevier:bridge-error";
+const BRIDGE_COPY_MODELS = "brevier:bridge-copy-models";
+const BRIDGE_COPY_MANIFEST = "brevier:bridge-copy-manifest";
+const BRIDGE_COPY_NEXT = "brevier:bridge-copy-next";
+const BRIDGE_COPY_ENTRY = "brevier:bridge-copy-entry";
+const BRIDGE_COPY_DONE = "brevier:bridge-copy-done";
+const BRIDGE_COPY_ERROR = "brevier:bridge-copy-error";
+const BRIDGE_COPY_CANCEL = "brevier:bridge-copy-cancel";
+const DEFAULT_EXTENSION_ID = "jfljjchlfbijcnbkagkiolngfebljapa";
+const STORE_URL = "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa";
+const EXTENSION_ID = /^[a-p]{32}$/;
+function extensionIdFromSearch(search, fallback = DEFAULT_EXTENSION_ID) {
+  const value = new URLSearchParams(search).get("extension");
+  return value !== null && EXTENSION_ID.test(value) ? value : fallback;
+}
+function bridgeOrigin(extensionId) {
+  return `chrome-extension://${extensionId}`;
+}
+const TDT_DB = "parakeet-cache-db";
+const TDT_STORE = "file-store";
+function openTdtDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(TDT_DB, 1);
+    request.onerror = () => reject(request.error ?? new Error("Could not open the TDT cache."));
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(TDT_STORE)) {
+        request.result.createObjectStore(TDT_STORE);
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+  });
+}
+function requestResult$1(request) {
+  return new Promise((resolve, reject) => {
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => resolve(request.result);
+  });
+}
+async function readCacheKeys(cacheName) {
+  const keys = /* @__PURE__ */ new Set();
+  if (!await caches.has(cacheName)) return keys;
+  const cache = await caches.open(cacheName);
+  for (const request of await cache.keys()) keys.add(request.url);
+  return keys;
+}
+async function readTdtKeys() {
+  const db = await openTdtDatabase();
+  try {
+    const request = db.transaction([TDT_STORE], "readonly").objectStore(TDT_STORE).getAllKeys();
+    return new Set((await requestResult$1(request)).map(String));
+  } finally {
+    db.close();
+  }
+}
+async function missingModelIndices(entries) {
+  const cacheKeys = /* @__PURE__ */ new Map();
+  let tdtKeys = null;
+  const missing = [];
+  for (const [index, entry] of entries.entries()) {
+    if (entry.kind === "cache") {
+      let keys = cacheKeys.get(entry.cache);
+      if (keys === void 0) {
+        keys = await readCacheKeys(entry.cache);
+        cacheKeys.set(entry.cache, keys);
+      }
+      if (!keys.has(entry.key)) missing.push(index);
+      continue;
+    }
+    tdtKeys ??= await readTdtKeys();
+    if (!tdtKeys.has(entry.key)) missing.push(index);
+  }
+  return missing;
+}
+async function writeModelEntry(entry, data) {
+  if (entry.kind === "cache") {
+    const cache = await caches.open(entry.cache);
+    if (await cache.match(entry.key)) return false;
+    await cache.put(entry.key, new Response(data));
+    return true;
+  }
+  const db = await openTdtDatabase();
+  try {
+    const read = db.transaction([TDT_STORE], "readonly").objectStore(TDT_STORE);
+    if (await requestResult$1(read.getKey(entry.key)) !== void 0) return false;
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction([TDT_STORE], "readwrite");
+      tx.onerror = () => reject(tx.error);
+      tx.oncomplete = () => resolve();
+      tx.objectStore(TDT_STORE).put(data, entry.key);
+    });
+    return true;
+  } finally {
+    db.close();
+  }
+}
+const READY_TIMEOUT_MS = 3e3;
+class ExtensionBridge {
+  extensionId;
+  frame = null;
+  ready = false;
+  readyTimer = null;
+  readyPromise = null;
+  resolveReady = null;
+  copy = null;
+  constructor(search = globalThis.location?.search ?? "") {
+    this.extensionId = extensionIdFromSearch(search);
+  }
+  get isReady() {
+    return this.ready;
+  }
+  start() {
+    if (this.frame !== null || typeof document === "undefined") return;
+    this.readyPromise = new Promise((resolve) => {
+      this.resolveReady = resolve;
+    });
+    const frame = document.createElement("iframe");
+    frame.title = "Brevier extension bridge";
+    frame.setAttribute("aria-hidden", "true");
+    frame.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;";
+    frame.src = `${bridgeOrigin(this.extensionId)}/web/bridge.html`;
+    this.frame = frame;
+    document.body.append(frame);
+    window.addEventListener("message", this.handleMessage);
+    this.readyTimer = window.setTimeout(() => {
+      this.readyTimer = null;
+      if (!this.ready) this.dispose();
+    }, READY_TIMEOUT_MS);
+  }
+  /** Resolves true when the extension bridge is ready, false after its timeout. */
+  async whenReady() {
+    if (this.ready) return true;
+    if (this.frame === null) this.start();
+    return await this.readyPromise ?? false;
+  }
+  /** Returns false when no extension has answered yet. */
+  openStudio() {
+    if (!this.ready || this.frame?.contentWindow == null) return false;
+    this.frame.contentWindow.postMessage({ type: BRIDGE_OPEN_STUDIO }, "*");
+    return true;
+  }
+  /**
+   * Copies cached model files from the extension into this site's caches.
+   * The bridge reads one file at a time; the site acknowledges each write
+   * before the next file is sent.
+   */
+  async copyModels(onProgress) {
+    if (!await this.whenReady() || this.frame?.contentWindow == null) {
+      throw new Error(
+        "The Brevier extension was not detected. Install or update it, then reload this page."
+      );
+    }
+    if (this.copy !== null) {
+      throw new Error("A model copy is already running.");
+    }
+    return new Promise((resolve, reject) => {
+      this.copy = {
+        entries: [],
+        pending: [],
+        skipped: 0,
+        processed: 0,
+        written: 0,
+        bytes: 0,
+        total: 0,
+        onProgress,
+        resolve,
+        reject
+      };
+      this.frame?.contentWindow?.postMessage({ type: BRIDGE_COPY_MODELS }, "*");
+    });
+  }
+  dispose() {
+    this.ready = false;
+    this.resolveReady?.(false);
+    this.resolveReady = null;
+    this.failCopy(new Error("The Brevier extension bridge closed."));
+    if (this.readyTimer !== null) {
+      window.clearTimeout(this.readyTimer);
+      this.readyTimer = null;
+    }
+    window.removeEventListener("message", this.handleMessage);
+    this.frame?.remove();
+    this.frame = null;
+  }
+  requestNext(index) {
+    if (this.copy === null) return;
+    this.frame?.contentWindow?.postMessage({ type: BRIDGE_COPY_NEXT, index }, "*");
+  }
+  failCopy(error) {
+    const copy = this.copy;
+    if (copy === null) return;
+    this.copy = null;
+    this.frame?.contentWindow?.postMessage({ type: BRIDGE_COPY_CANCEL }, "*");
+    copy.reject(error);
+  }
+  handleMessage = (event) => {
+    if (this.frame === null || event.source !== this.frame.contentWindow) return;
+    if (event.origin !== bridgeOrigin(this.extensionId)) return;
+    const message = event.data;
+    if (message === void 0 || message === null) return;
+    if (message.type === BRIDGE_READY) {
+      this.ready = true;
+      if (this.readyTimer !== null) {
+        window.clearTimeout(this.readyTimer);
+        this.readyTimer = null;
+      }
+      this.resolveReady?.(true);
+      this.resolveReady = null;
+      return;
+    }
+    if (message.type === BRIDGE_ERROR) {
+      this.failCopy(new Error(message.message));
+      return;
+    }
+    if (message.type === BRIDGE_COPY_MANIFEST) {
+      void this.prepareCopy(message.entries);
+      return;
+    }
+    if (message.type === BRIDGE_COPY_ENTRY) {
+      void this.receiveEntry(message.entry, message.data);
+      return;
+    }
+    if (message.type === BRIDGE_COPY_DONE) {
+      const copy = this.copy;
+      if (copy === null) return;
+      this.copy = null;
+      copy.resolve({ bytes: copy.bytes, entries: copy.written, skipped: copy.skipped });
+      return;
+    }
+    if (message.type === BRIDGE_COPY_ERROR) {
+      this.failCopy(new Error(message.message));
+    }
+  };
+  async prepareCopy(entries) {
+    const copy = this.copy;
+    if (copy === null) return;
+    try {
+      const pending = await missingModelIndices(entries);
+      if (this.copy !== copy) return;
+      copy.entries = entries;
+      copy.pending = pending;
+      copy.skipped = entries.length - pending.length;
+      copy.total = pending.length;
+      if (pending.length === 0) {
+        this.copy = null;
+        this.frame?.contentWindow?.postMessage({ type: BRIDGE_COPY_CANCEL }, "*");
+        copy.resolve({ bytes: 0, entries: 0, skipped: copy.skipped });
+        return;
+      }
+      copy.onProgress({ copiedBytes: 0, copiedEntries: 0, totalEntries: copy.total });
+      this.requestNext(pending[0]);
+    } catch (error) {
+      this.failCopy(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+  async receiveEntry(entry, data) {
+    const copy = this.copy;
+    if (copy === null) return;
+    try {
+      const written = await writeModelEntry(entry, data);
+      if (this.copy !== copy) return;
+      if (written) {
+        copy.written += 1;
+        copy.bytes += data.size;
+      } else {
+        copy.skipped += 1;
+      }
+      copy.processed += 1;
+      copy.pending.shift();
+      copy.onProgress({
+        copiedBytes: copy.bytes,
+        copiedEntries: copy.processed,
+        totalEntries: copy.total
+      });
+      const next = copy.pending[0];
+      this.requestNext(next ?? copy.entries.length);
+    } catch (error) {
+      this.failCopy(error instanceof Error ? error : new Error(String(error)));
+    }
+  }
+}
+const LOCK_NAME = "brevier-studio";
+class WebStudioLease {
+  releaseLock = null;
+  held = false;
+  async acquire() {
+    if (this.held) return void 0;
+    if (typeof navigator === "undefined" || !navigator.locks) {
+      this.held = true;
+      return void 0;
+    }
+    let resolveAcquired;
+    let rejectAcquired;
+    const acquired = new Promise((resolve, reject) => {
+      resolveAcquired = resolve;
+      rejectAcquired = reject;
+    });
+    void navigator.locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
+      if (lock === null) {
+        rejectAcquired(
+          new Error("Another Studio tab is already processing a file. Finish or close it first.")
+        );
+        return;
+      }
+      this.held = true;
+      resolveAcquired();
+      await new Promise((release) => {
+        this.releaseLock = release;
+      });
+      this.held = false;
+    }).catch((error) => {
+      rejectAcquired(error instanceof Error ? error : new Error(String(error)));
+    });
+    await acquired;
+    return void 0;
+  }
+  release() {
+    this.releaseLock?.();
+    this.releaseLock = null;
+    this.held = false;
+  }
+  adoptTabOwner() {
+  }
+}
+const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
+const localStorageQuota = {
+  async get(key) {
+    const raw = globalThis.localStorage?.getItem(key);
+    if (raw === null || raw === void 0) return void 0;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return void 0;
+    }
+  },
+  async set(key, value) {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  }
+};
+let bridge = null;
+function extensionBridge() {
+  if (bridge === null) bridge = new ExtensionBridge();
+  return bridge;
+}
+function createWebHost() {
+  return {
+    kind: "web",
+    isDev: false,
+    async loadSettings() {
+      return DEFAULT_SETTINGS;
+    },
+    async loadEntitlement() {
+      return FREE_ENTITLEMENT;
+    },
+    async openUpgrade(plan) {
+      const current = extensionBridge();
+      if (current.isReady && current.openStudio()) {
+        return "Opened Brevier Studio in a new tab. Get Studio Pro there — your files stay local.";
+      }
+      window.open(STORE_URL, "_blank", "noopener,noreferrer");
+      return plan === "pro-monthly" || plan === "pro-yearly" ? "Studio Pro is purchased in the Brevier extension. Install it, then open Studio there." : "Install Brevier to use Studio Pro.";
+    },
+    openPage(page) {
+      if (page !== "notices") return;
+      const url = new URL("../licenses.html", window.location.href).href;
+      window.open(url, "_blank", "noopener,noreferrer");
+    },
+    freeRuns: createFreeQuota(
+      "brevier:studioFreeRunsUsed",
+      STUDIO_FREE_RUNS,
+      localStorageQuota
+    ),
+    freeTranslations: createFreeQuota(
+      "brevier:studioFreeTranslationsUsed",
+      STUDIO_FREE_TRANSLATIONS,
+      localStorageQuota
+    ),
+    async readStudioModel() {
+      try {
+        return globalThis.localStorage?.getItem(STUDIO_MODEL_KEY) ?? null;
+      } catch {
+        return null;
+      }
+    },
+    async writeStudioModel(value) {
+      try {
+        globalThis.localStorage?.setItem(STUDIO_MODEL_KEY, value);
+      } catch {
+      }
+    },
+    createLease() {
+      return new WebStudioLease();
+    },
+    async adoptTabOwner() {
+    },
+    prepare() {
+      extensionBridge().start();
+      const persist = navigator.storage?.persist;
+      if (persist) {
+        try {
+          void persist.call(navigator.storage).catch(() => void 0);
+        } catch {
+        }
+      }
+    },
+    async copyModels(onProgress) {
+      return extensionBridge().copyModels(onProgress);
+    },
+    onExtensionReady(callback) {
+      void extensionBridge().whenReady().then((ready) => {
+        if (ready) callback();
+      });
+    }
+  };
+}
+function hostForMode(mode) {
+  return createWebHost();
+}
+function createStudioHost() {
+  return hostForMode();
+}
+const TRANSLATION_CONTEXT_PREVIOUS = 2;
+const TRANSLATION_CONTEXT_NEXT = 1;
+const TRANSLATION_CONTEXT_MAX_CHARS = 600;
+function clean(value) {
+  return value?.replace(/\s+/g, " ").trim() ?? "";
+}
+function rowBlock(row) {
+  const source = clean(row.text);
+  if (source === "") return null;
+  const translation = clean(row.translation);
+  return translation === "" ? `Source: ${source}` : `Source: ${source}
+Translation: ${translation}`;
+}
+function buildTranslationContext(rows, index, maxChars = TRANSLATION_CONTEXT_MAX_CHARS) {
+  if (index < 0 || index >= rows.length) return "";
+  const previous = [];
+  for (let i = index - 1; i >= 0 && previous.length < TRANSLATION_CONTEXT_PREVIOUS; i--) {
+    const block = rowBlock(rows[i]);
+    if (block !== null) previous.unshift(`Previous line:
+${block}`);
+  }
+  const next = [];
+  for (let i = index + 1; i < rows.length && next.length < TRANSLATION_CONTEXT_NEXT; i++) {
+    const block = rowBlock(rows[i]);
+    if (block !== null) next.push(`Next line:
+${block}`);
+  }
+  const blocks = [...previous, ...next];
+  let context = blocks.join("\n\n");
+  while (context.length > maxChars && blocks.length > 1) {
+    blocks.shift();
+    context = blocks.join("\n\n");
+  }
+  if (context.length <= maxChars) return context;
+  const clipped = context.slice(0, maxChars);
+  const lastSpace = clipped.lastIndexOf(" ");
+  return (lastSpace > 0 ? clipped.slice(0, lastSpace) : clipped).trimEnd();
+}
+const TRANSLATE_TIMEOUT_MS = 6e4;
+const INIT_STALL_MS = 12e4;
+const PROMPT_TIMEOUT_MS = 65e3;
+class LocalLlmTranslationProvider {
+  constructor(model) {
+    this.model = model;
+    this.id = model.providerId;
+  }
+  id;
+  worker = null;
+  context = null;
+  pending = /* @__PURE__ */ new Map();
+  /** Serializes generations so a slow line cannot stack up GPU work. */
+  translateChain = Promise.resolve();
+  nextId = 1;
+  ready = false;
+  prompt = "";
+  contextPrompt = "";
+  get available() {
+    return this.worker !== null && this.ready;
+  }
+  async initialize(context) {
+    this.context = context;
+    if (context.sourceLanguage === context.targetLanguage) {
+      throw new Error("The translation language is the same as the spoken language.");
+    }
+    const prompt = this.model.buildPrompt(context.targetLanguage);
+    const contextPrompt = this.model.buildContextPrompt?.(context.targetLanguage) ?? "";
+    const worker = new Worker(new URL(
+      /* @vite-ignore */
+      "" + new URL("translation-worker-BihY3pxO.js", import.meta.url).href,
+      import.meta.url
+    ), {
+      type: "module"
+    });
+    this.worker = worker;
+    worker.onmessage = (event) => this.handleMessage(event.data);
+    worker.onerror = (event) => {
+      this.ready = false;
+      this.failAll(new Error(event.message || "The translation worker failed to load."));
+    };
+    const appBase = new URL("./", globalThis.location?.href ?? "http://localhost/");
+    const ortWasmBaseUrl = new URL("ort/", appBase).href;
+    await new Promise((resolve, reject) => {
+      const id = this.nextId++;
+      const pending = {
+        resolve: () => {
+          if (pending.timer !== null) clearTimeout(pending.timer);
+          resolve();
+        },
+        reject,
+        timer: null
+      };
+      const arm = () => {
+        if (pending.timer !== null) clearTimeout(pending.timer);
+        pending.timer = setTimeout(() => {
+          this.pending.delete(id);
+          this.dispose();
+          reject(
+            new Error(
+              "The translation model stalled while loading. Check your connection and try again."
+            )
+          );
+        }, INIT_STALL_MS);
+      };
+      pending.rearm = arm;
+      this.pending.set(id, pending);
+      arm();
+      worker.postMessage({
+        type: "init",
+        id,
+        repo: this.model.repo,
+        prompt,
+        ...contextPrompt ? { contextPrompt } : {},
+        ortWasmBaseUrl
+      });
+    });
+    this.prompt = prompt;
+    this.contextPrompt = contextPrompt;
+    this.ready = true;
+  }
+  /**
+   * Reuses the loaded model for a new language pair. Only the instruction
+   * prompt changes, so the int4 model and its WebGPU session stay warm.
+   */
+  async retarget(context) {
+    if (!this.worker || !this.ready) {
+      throw new Error("The on-device translation model is not ready.");
+    }
+    if (context.sourceLanguage === context.targetLanguage) {
+      throw new Error("The translation language is the same as the spoken language.");
+    }
+    this.context = context;
+    const prompt = this.model.buildPrompt(context.targetLanguage);
+    const contextPrompt = this.model.buildContextPrompt?.(context.targetLanguage) ?? "";
+    if (prompt === this.prompt && contextPrompt === this.contextPrompt) return;
+    const id = this.nextId++;
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        reject(new Error("Updating the translation prompt timed out."));
+      }, PROMPT_TIMEOUT_MS);
+      this.pending.set(id, { resolve: () => resolve(), reject, timer });
+      this.worker?.postMessage({
+        type: "set-prompt",
+        id,
+        prompt,
+        ...contextPrompt ? { contextPrompt } : {}
+      });
+    });
+    this.prompt = prompt;
+    this.contextPrompt = contextPrompt;
+  }
+  translate(text, onPartial, context) {
+    if (!this.worker || !this.ready) {
+      return Promise.reject(new Error("The on-device translation model is not ready."));
+    }
+    const run = this.translateChain.then(
+      () => this.requestTranslation(text, onPartial, context)
+    );
+    this.translateChain = run.catch(() => void 0);
+    return run;
+  }
+  requestTranslation(text, onPartial, context) {
+    if (!this.worker || !this.ready) {
+      return Promise.reject(new Error("The on-device translation model is not ready."));
+    }
+    return new Promise((resolve, reject) => {
+      const id = this.nextId++;
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        this.dispose();
+        reject(new Error("The translation request timed out. Restarting translation…"));
+      }, TRANSLATE_TIMEOUT_MS);
+      this.pending.set(id, { resolve, reject, timer, onPartial });
+      this.worker?.postMessage({
+        type: "translate",
+        id,
+        text,
+        ...context ? { context } : {}
+      });
+    });
+  }
+  dispose() {
+    this.failAll(new Error("Translation stopped."));
+    const worker = this.worker;
+    this.worker = null;
+    this.ready = false;
+    try {
+      worker?.terminate();
+    } catch {
+    }
+  }
+  handleMessage(message) {
+    if (message.type === "progress") {
+      for (const pending2 of this.pending.values()) pending2.rearm?.();
+      this.context?.onProgress({
+        fraction: message.fraction,
+        detail: message.file ? `${this.model.label} · ${message.file}` : this.model.label
+      });
+      return;
+    }
+    if (message.type === "partial") {
+      this.pending.get(message.id)?.onPartial?.(message.text);
+      return;
+    }
+    const pending = this.pending.get(message.id);
+    if (!pending) return;
+    this.pending.delete(message.id);
+    if (pending.timer !== null) clearTimeout(pending.timer);
+    switch (message.type) {
+      case "ready":
+        this.context?.onProgress(null);
+        pending.resolve("");
+        break;
+      case "prompt-set":
+        pending.resolve("");
+        break;
+      case "result":
+        pending.resolve(message.text);
+        break;
+      case "error":
+        pending.reject(new Error(message.message));
+        break;
+    }
+  }
+  failAll(error) {
+    for (const pending of this.pending.values()) {
+      if (pending.timer !== null) clearTimeout(pending.timer);
+      pending.reject(error);
+    }
+    this.pending.clear();
+  }
+}
+function buildHyMtInstruction(targetLanguage) {
+  return `Translate the following text into ${translationLanguageName(
+    targetLanguage
+  )}. Note that you should only output the translated result without any additional explanation:
+
+`;
+}
+function buildHyMtContextInstruction(targetLanguage) {
+  return `Refer to the information above and translate the following text into ${translationLanguageName(
+    targetLanguage
+  )}. Do not translate the context and do not add any explanation:
+
+`;
+}
+const HYMT3_MODEL_ID = "konstbet/Hy-MT3-1.8B-ONNX";
+function buildHymt3Prompt(targetLanguage) {
+  return buildHyMtInstruction(targetLanguage);
+}
+function buildHymt3ContextPrompt(targetLanguage) {
+  return buildHyMtContextInstruction(targetLanguage);
+}
+const HYMT3_MODEL = {
+  providerId: "hymt3",
+  repo: HYMT3_MODEL_ID,
+  label: "Hy-MT3 1.8B",
+  buildPrompt: buildHymt3Prompt,
+  buildContextPrompt: buildHymt3ContextPrompt
+};
+class Hymt3TranslationProvider extends LocalLlmTranslationProvider {
+  constructor() {
+    super(HYMT3_MODEL);
+  }
+}
+function createTranslationProvider(id) {
+  switch (id) {
+    case "hymt3":
+      return new Hymt3TranslationProvider();
+    case "chrome":
+    default:
+      return new ChromeTranslationProvider();
+  }
+}
+class StudioTranslator {
+  constructor(createProvider = createTranslationProvider) {
+    this.createProvider = createProvider;
+  }
+  provider = null;
+  cancelled = false;
+  /** Starts a new pass; call before the async lease/model setup. */
+  begin() {
+    this.cancelled = false;
+  }
+  get isCancelled() {
+    return this.cancelled;
+  }
+  cancel() {
+    this.cancelled = true;
+    this.provider?.dispose();
+  }
+  async run(options2) {
+    const targets = options2.indices.filter((index) => {
+      const row = options2.rows[index];
+      return row !== void 0 && row.text.trim() !== "";
+    });
+    if (this.cancelled) {
+      return { completed: 0, total: targets.length, cancelled: true };
+    }
+    if (targets.length === 0) {
+      return { completed: 0, total: 0, cancelled: false };
+    }
+    const provider = this.createProvider(options2.providerId);
+    this.provider = provider;
+    const total = targets.length;
+    let completed = 0;
+    try {
+      try {
+        await provider.initialize({
+          sourceLanguage: options2.sourceLanguage,
+          targetLanguage: options2.targetLanguage,
+          onProgress: (progress) => options2.callbacks?.onProviderProgress?.(progress)
+        });
+      } catch (error) {
+        if (this.cancelled) return { completed, total, cancelled: true };
+        throw error;
+      }
+      if (this.cancelled) return { completed, total, cancelled: true };
+      for (const index of targets) {
+        if (this.cancelled) break;
+        const row = options2.rows[index];
+        options2.callbacks?.onStart?.(index);
+        const context = buildTranslationContext(options2.rows, index);
+        let translation;
+        try {
+          translation = await provider.translate(row.text, void 0, context);
+        } catch (error) {
+          if (this.cancelled) break;
+          throw error;
+        }
+        if (this.cancelled) break;
+        const cleaned = translation.replace(/\s+/g, " ").trim();
+        if (cleaned === "") {
+          throw new Error("The translation model returned an empty line.");
+        }
+        row.translation = cleaned;
+        options2.callbacks?.onLine?.(index, cleaned);
+        completed += 1;
+        options2.callbacks?.onProgress?.(completed, total);
+      }
+      return { completed, total, cancelled: this.cancelled };
+    } finally {
+      this.provider = null;
+      provider.dispose();
+    }
+  }
+}
+class TranscriptView {
+  constructor(list, empty, options2) {
+    this.list = list;
+    this.empty = empty;
+    this.options = options2;
+  }
+  rows = /* @__PURE__ */ new Map();
+  editingEnabled = true;
+  clear() {
+    this.rows.clear();
+    this.list.replaceChildren();
+    setHidden(this.empty, true);
+  }
+  /** Replaces the list; used when opening a saved transcript. */
+  render(segments2) {
+    this.clear();
+    for (const segment2 of segments2) this.upsert(segment2);
+    setHidden(this.empty, segments2.length > 0);
+  }
+  /**
+   * Finishes a streamed transcript without rebuilding rows whose order did not
+   * change, preserving focus, undo history, and scroll position.
+   */
+  finish(segments2) {
+    const sameOrder = segments2.length === this.rows.size && segments2.every((segment2, index) => {
+      const row = this.rows.get(segment2.id);
+      return row !== void 0 && this.list.children[index] === row.item;
+    });
+    if (sameOrder) {
+      setHidden(this.empty, segments2.length > 0);
+      return;
+    }
+    this.render(segments2);
+  }
+  /** Adds or updates one line while transcription streams in. */
+  upsert(segment2) {
+    const existing = this.rows.get(segment2.id);
+    if (existing) {
+      existing.segment = segment2;
+      existing.time.textContent = formatClock(segment2.startSample);
+      existing.time.disabled = !this.options.canSeek();
+      if (existing.text.value !== segment2.text) {
+        existing.text.value = segment2.text;
+        this.autoHeight(existing.text);
+      }
+      const nextTranslation = segment2.translation ?? "";
+      if (document.activeElement !== existing.translation && existing.translation.value !== nextTranslation) {
+        existing.translation.value = nextTranslation;
+        existing.translation.hidden = nextTranslation.trim() === "";
+        if (!existing.translation.hidden) this.autoHeight(existing.translation);
+      }
+      return;
+    }
+    this.rows.set(segment2.id, this.createRow(segment2));
+    setHidden(this.empty, true);
+  }
+  selectedIds() {
+    const selected = [];
+    for (const row of this.rows.values()) {
+      if (row.check.checked) selected.push(row.segment.id);
+    }
+    return selected;
+  }
+  selectionCount() {
+    let count = 0;
+    for (const row of this.rows.values()) if (row.check.checked) count += 1;
+    return count;
+  }
+  setAllSelected(selected) {
+    for (const row of this.rows.values()) {
+      row.check.checked = selected;
+      row.item.classList.toggle("is-selected", selected);
+    }
+    this.options.onSelectionChange();
+  }
+  setSelectionEnabled(enabled) {
+    for (const row of this.rows.values()) row.check.disabled = !enabled;
+  }
+  /** Freezes text editing while a translation pass owns the document. */
+  setEditingEnabled(enabled) {
+    this.editingEnabled = enabled;
+    for (const row of this.rows.values()) {
+      row.text.disabled = !enabled;
+      row.translation.disabled = !enabled;
+    }
+  }
+  /** Marks the row currently waiting for the translation model. */
+  setTranslating(id, translating) {
+    const row = this.rows.get(id);
+    if (!row) return;
+    row.item.classList.toggle("is-translating", translating);
+    row.item.setAttribute("aria-busy", translating ? "true" : "false");
+  }
+  createRow(segment2) {
+    const item = document.createElement("li");
+    item.className = "segment";
+    const check = document.createElement("input");
+    check.type = "checkbox";
+    check.className = "segment-select";
+    check.setAttribute("aria-label", `Select transcript at ${formatClock(segment2.startSample)}`);
+    check.addEventListener("change", () => {
+      item.classList.toggle("is-selected", check.checked);
+      this.options.onSelectionChange();
+    });
+    const time = document.createElement("button");
+    time.type = "button";
+    time.className = "segment-time";
+    time.textContent = formatClock(segment2.startSample);
+    time.disabled = !this.options.canSeek();
+    time.title = this.options.canSeek() ? "Play from this line" : "History keeps text and timings; the original audio is not stored";
+    const body = document.createElement("div");
+    body.className = "segment-body";
+    const text = document.createElement("textarea");
+    text.className = "segment-text";
+    text.value = segment2.text;
+    text.rows = 1;
+    text.disabled = !this.editingEnabled;
+    text.setAttribute("aria-label", `Transcript at ${formatClock(segment2.startSample)}`);
+    text.addEventListener("input", () => {
+      segment2.text = text.value;
+      this.autoHeight(text);
+      this.options.onEdit();
+    });
+    text.addEventListener("focus", () => this.autoHeight(text));
+    text.addEventListener("change", () => this.options.onCommit());
+    const translation = document.createElement("textarea");
+    translation.className = "segment-translation";
+    translation.value = segment2.translation ?? "";
+    translation.hidden = translation.value.trim() === "";
+    translation.rows = 1;
+    translation.dir = "auto";
+    translation.disabled = !this.editingEnabled;
+    translation.setAttribute(
+      "aria-label",
+      `Translation at ${formatClock(segment2.startSample)}`
+    );
+    translation.addEventListener("input", () => {
+      segment2.translation = translation.value.trim() === "" ? void 0 : translation.value;
+      this.autoHeight(translation);
+      this.options.onEdit();
+    });
+    translation.addEventListener("focus", () => this.autoHeight(translation));
+    translation.addEventListener("blur", () => {
+      if (translation.value.trim() === "") {
+        segment2.translation = void 0;
+        translation.hidden = true;
+      }
+      this.options.onCommit();
+    });
+    const row = { item, check, time, text, translation, segment: segment2 };
+    time.addEventListener("click", () => this.options.onSeek(row.segment.startSample));
+    body.append(text, translation);
+    item.append(check, time, body);
+    this.list.append(item);
+    requestAnimationFrame(() => {
+      this.autoHeight(text);
+      if (!translation.hidden) this.autoHeight(translation);
+    });
+    return row;
+  }
+  autoHeight(textarea) {
+    textarea.style.height = "auto";
+    textarea.style.height = `${textarea.scrollHeight}px`;
+  }
+}
+const DB_NAME = "brevier-studio";
+const DB_VERSION = 1;
+const STORE = "transcripts";
+const HISTORY_LIMIT = 50;
+let database = null;
+function openDatabase() {
+  if (database) return database;
+  const opening = new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const store = db.createObjectStore(STORE, { keyPath: "id" });
+        store.createIndex("createdAt", "createdAt");
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Could not open transcript history."));
+  });
+  database = opening.catch((error) => {
+    database = null;
+    throw error;
+  });
+  return database;
+}
+function requestResult(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error("Transcript history request failed."));
+  });
+}
+function transactionDone(transaction) {
+  return new Promise((resolve, reject) => {
+    transaction.oncomplete = () => resolve();
+    transaction.onerror = () => reject(transaction.error ?? new Error("Transcript history write failed."));
+    transaction.onabort = () => reject(transaction.error ?? new Error("Transcript history write was cancelled."));
+  });
+}
+async function trimHistory(db) {
+  const read = db.transaction(STORE, "readonly");
+  const store = read.objectStore(STORE);
+  const count = await requestResult(store.count());
+  if (count <= HISTORY_LIMIT) return;
+  const index = db.transaction(STORE, "readonly").objectStore(STORE).index("createdAt");
+  const keys = await requestResult(index.getAllKeys(null, count - HISTORY_LIMIT));
+  if (keys.length === 0) return;
+  const cleanup = db.transaction(STORE, "readwrite");
+  const cleanupStore = cleanup.objectStore(STORE);
+  for (const key of keys) cleanupStore.delete(key);
+  await transactionDone(cleanup);
+}
+async function saveTranscript(document2) {
+  const db = await openDatabase();
+  const transaction = db.transaction(STORE, "readwrite");
+  transaction.objectStore(STORE).put(document2);
+  await transactionDone(transaction);
+  await trimHistory(db).catch((error) => {
+    console.warn("[brevier studio] could not trim transcript history", error);
+  });
+}
+async function listTranscripts() {
+  const db = await openDatabase();
+  const transaction = db.transaction(STORE, "readonly");
+  const values = await requestResult(
+    transaction.objectStore(STORE).getAll()
+  );
+  return values.sort((a, b) => b.createdAt - a.createdAt);
+}
+async function getTranscript(id) {
+  const db = await openDatabase();
+  const transaction = db.transaction(STORE, "readonly");
+  const value = await requestResult(
+    transaction.objectStore(STORE).get(id)
+  );
+  return value ?? null;
+}
+async function deleteTranscript(id) {
+  const db = await openDatabase();
+  const transaction = db.transaction(STORE, "readwrite");
+  transaction.objectStore(STORE).delete(id);
+  await transactionDone(transaction);
+}
+const ui = {
+  accessBadge: element("accessBadge"),
+  copyModelsButton: element("copyModelsButton"),
+  copyModelsStatus: element("copyModelsStatus"),
+  upgradeButton: element("upgradeButton"),
+  dropZone: element("dropZone"),
+  pickFile: element("pickFile"),
+  pasteTextButton: element("pasteTextButton"),
+  fileInput: element("fileInput"),
+  textPanel: element("textPanel"),
+  textPanelClose: element("textPanelClose"),
+  textSource: element("textSource"),
+  textTarget: element("textTarget"),
+  textProvider: element("textProvider"),
+  textInput: element("textInput"),
+  textOutput: element("textOutput"),
+  textTranslate: element("textTranslate"),
+  textCancel: element("textCancel"),
+  textCopy: element("textCopy"),
+  textDownload: element("textDownload"),
+  textStatus: element("textStatus"),
+  textHint: element("textHint"),
+  textProgress: element("textProgress"),
+  textProgressLabel: element("textProgressLabel"),
+  textProgressPercent: element("textProgressPercent"),
+  textProgressBar: element("textProgressBar"),
+  fileCard: element("fileCard"),
+  fileName: element("fileName"),
+  fileDetails: element("fileDetails"),
+  replaceFile: element("replaceFile"),
+  player: element("player"),
+  language: element("language"),
+  studioModel: element("studioModel"),
+  deviceHint: element("deviceHint"),
+  limitNote: element("limitNote"),
+  startButton: element("startButton"),
+  cancelButton: element("cancelButton"),
+  upgradeInline: element("upgradeInline"),
+  progressBox: element("progressBox"),
+  progressLabel: element("progressLabel"),
+  progressPercent: element("progressPercent"),
+  progressBar: element("progressBar"),
+  statusText: element("statusText"),
+  errorBox: element("errorBox"),
+  errorText: element("errorText"),
+  paywall: element("paywall"),
+  upgradeMonthly: element("upgradeMonthly"),
+  upgradeYearly: element("upgradeYearly"),
+  paywallNote: element("paywallNote"),
+  transcriptSection: element("transcriptSection"),
+  transcriptHeading: element("transcriptHeading"),
+  transcriptMeta: element("transcriptMeta"),
+  newFileButton: element("newFileButton"),
+  retrySaveButton: element("retrySaveButton"),
+  exportModeWrap: element("exportModeWrap"),
+  exportMode: element("exportMode"),
+  copyButton: element("copyButton"),
+  exportTxt: element("exportTxt"),
+  exportMd: element("exportMd"),
+  exportSrt: element("exportSrt"),
+  exportVtt: element("exportVtt"),
+  translationBar: element("translationBar"),
+  translateTarget: element("translateTarget"),
+  translateProvider: element("translateProvider"),
+  translateButton: element("translateButton"),
+  translateCancel: element("translateCancel"),
+  selectAllSegments: element("selectAllSegments"),
+  translateProgress: element("translateProgress"),
+  translateProgressLabel: element("translateProgressLabel"),
+  translateProgressPercent: element("translateProgressPercent"),
+  translateProgressBar: element("translateProgressBar"),
+  translateStatus: element("translateStatus"),
+  translateHint: element("translateHint"),
+  segmentList: element("segments"),
+  emptyTranscript: element("emptyTranscript"),
+  refreshHistory: element("refreshHistory"),
+  historyNote: element("historyNote"),
+  historyList: element("historyList"),
+  historyLocked: element("historyLocked"),
+  historyUpgrade: element("historyUpgrade"),
+  noticeButton: element("noticeButton"),
+  diagnosticsButton: element("diagnosticsButton"),
+  siteHome: element("siteHome"),
+  siteHomeDivider: element("siteHomeDivider")
+};
+const host = createStudioHost();
+const isDev = host.isDev;
+const FREE_TRANSLATIONS_EXHAUSTED = "You have used both free transcript translations. Studio Pro has no translation limit.";
+let settings = DEFAULT_SETTINGS;
+let entitlement = null;
+let pro = false;
+let gpu = false;
+let gpuF16 = false;
+let selectedFile = null;
+let selectedDuration = null;
+let durationProbeDone = false;
+let selectedObjectUrl = null;
+let segments = [];
+let currentDocument = null;
+let transcriber = null;
+let decodeController = null;
+let busy = false;
+let cancelRequested = false;
+let historyBacked = false;
+let historySaveFailed = false;
+let historyRequest = 0;
+let historyOpenRequest = 0;
+let fileSelectionRequest = 0;
+let canSeek = false;
+let freeRunsUsed = 0;
+let freeRunCounted = false;
+let freeRunWrite = null;
+let freeTranslationsUsed = 0;
+let freeTranslationCounted = false;
+let freeTranslationWrite = null;
+let studioModelChoice = null;
+let lastCaptionEnd = 0;
+const translator = new StudioTranslator();
+let translationBusy = false;
+let translationRunKind = null;
+let textTranslationResult = "";
+class FreeRunsExhaustedError extends Error {
+}
+const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
+  canSeek: () => canSeek,
+  onSeek: (samples) => seekTo(samples),
+  onEdit: () => {
+    scheduleHistorySave();
+    updateTranscriptHeading();
+  },
+  onCommit: () => void flushScheduledSave(),
+  onSelectionChange: () => paintTranslationControls()
+});
+const historyView = new HistoryView(ui.historyList, ui.historyLocked, {
+  onOpen: (transcript) => void openHistory(transcript),
+  onDelete: (transcript) => void deleteHistoryEntry(transcript)
+});
+const lease = host.createLease((message) => {
+  if (!busy && !translationBusy) return;
+  showError(message);
+  cancelActiveWork();
+});
+const historyQueue = new HistorySaveQueue({
+  save: saveTranscript,
+  onResult: (result, transcript) => {
+    if (currentDocument?.id !== transcript.id) return;
+    if (result.ok) {
+      historyBacked = true;
+      if (historySaveFailed) {
+        historySaveFailed = false;
+        clearError();
+      }
+      updateTranscriptHeading();
+      return;
+    }
+    historySaveFailed = true;
+    console.warn("[brevier studio] history edit was not saved", result.error);
+    updateTranscriptHeading();
+    showError("Could not save this transcript. Use Retry save to try again.");
+  }
+});
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+function formatDuration(seconds) {
+  return formatClock(seconds * TRANSCRIPT_SAMPLE_RATE);
+}
+function fileLimitSeconds() {
+  return pro ? STUDIO_PRO_MAX_SECONDS : STUDIO_FREE_MAX_SECONDS;
+}
+function fileTooLong() {
+  return selectedDuration !== null && selectedDuration > fileLimitSeconds() + 1;
+}
+function selectedLanguage() {
+  return ui.language.value || settings.language;
+}
+function hasTranslations() {
+  return hasTranslatedSegments(segments);
+}
+function translatedLineCount() {
+  return translatedSegmentCount(segments);
+}
+function currentTextMode() {
+  return ui.exportMode.value === "translation" && hasTranslations() ? "translation" : "source";
+}
+function defaultTranslationTarget(sourceLanguage) {
+  const preferred = settings.translation.targetLanguage;
+  if (preferred !== sourceLanguage && TRANSLATION_LANGUAGES.some((language) => language.code === preferred)) {
+    return preferred;
+  }
+  return sourceLanguage === "en" ? "es" : "en";
+}
+function fillLanguageSelect(select, languages, selected) {
+  const fragment = document.createDocumentFragment();
+  let found = false;
+  for (const language of languages) {
+    const option = document.createElement("option");
+    option.value = language.code;
+    option.textContent = language.name;
+    option.selected = language.code === selected;
+    if (option.selected) found = true;
+    fragment.append(option);
+  }
+  if (!found && selected !== "") {
+    const option = document.createElement("option");
+    option.value = selected;
+    option.textContent = selected;
+    option.selected = true;
+    fragment.append(option);
+  }
+  select.replaceChildren(fragment);
+}
+function fillTargetSelect(select, sourceLanguage, selected) {
+  fillLanguageSelect(select, TRANSLATION_LANGUAGES, selected);
+  for (const option of select.options) option.disabled = option.value === sourceLanguage;
+  if (select.value === sourceLanguage) {
+    select.value = defaultTranslationTarget(sourceLanguage);
+  }
+}
+function refreshTranscriptTarget(preferred) {
+  const source = currentDocument?.language ?? selectedLanguage();
+  fillTargetSelect(
+    ui.translateTarget,
+    source,
+    preferred ?? ui.translateTarget.value ?? defaultTranslationTarget(source)
+  );
+}
+function refreshTextTarget() {
+  const source = ui.textSource.value || selectedLanguage();
+  fillTargetSelect(
+    ui.textTarget,
+    source,
+    ui.textTarget.value || defaultTranslationTarget(source)
+  );
+}
+function selectedProvider(select) {
+  return gpu && select.value === "hymt3" ? "hymt3" : "chrome";
+}
+function providerHint(provider) {
+  return provider === "hymt3" ? "Hy-MT3 · nearby lines are used as context · first use downloads about 1.1 GB." : "Chrome's built-in translator · one line at a time · first use may download a language pack.";
+}
+function showError(message) {
+  ui.errorText.textContent = message;
+  setHidden(ui.errorBox, false);
+}
+function clearError() {
+  setHidden(ui.errorBox, true);
+  ui.errorText.textContent = "";
+}
+function setStatus(message) {
+  ui.statusText.textContent = message;
+}
+function setProgress(fraction, label) {
+  setHidden(ui.progressBox, false);
+  ui.progressBox.classList.toggle("indeterminate", fraction === null);
+  ui.progressLabel.textContent = label;
+  if (fraction === null) {
+    ui.progressBar.style.width = "";
+    ui.progressPercent.textContent = "";
+    return;
+  }
+  const clamped = Math.max(0, Math.min(1, fraction));
+  ui.progressBar.style.width = `${Math.round(clamped * 100)}%`;
+  ui.progressPercent.textContent = `${Math.round(clamped * 100)}%`;
+}
+function hideProgress() {
+  setHidden(ui.progressBox, true);
+  ui.progressBox.classList.remove("indeterminate");
+  ui.progressBar.style.width = "";
+  ui.progressPercent.textContent = "";
+}
+function setBarProgress(box, bar, percent, fraction) {
+  setHidden(box, false);
+  box.classList.toggle("indeterminate", fraction === null);
+  if (fraction === null) {
+    bar.style.width = "";
+    percent.textContent = "";
+    return;
+  }
+  const clamped = Math.max(0, Math.min(1, fraction));
+  bar.style.width = `${Math.round(clamped * 100)}%`;
+  percent.textContent = `${Math.round(clamped * 100)}%`;
+}
+function hideBarProgress(box, bar, percent) {
+  setHidden(box, true);
+  box.classList.remove("indeterminate");
+  bar.style.width = "";
+  percent.textContent = "";
+}
+function setTranslationProgress(fraction, label) {
+  ui.translateProgressLabel.textContent = label;
+  setBarProgress(
+    ui.translateProgress,
+    ui.translateProgressBar,
+    ui.translateProgressPercent,
+    fraction
+  );
+}
+function hideTranslationProgress() {
+  hideBarProgress(
+    ui.translateProgress,
+    ui.translateProgressBar,
+    ui.translateProgressPercent
+  );
+}
+function setTextTranslationProgress(fraction, label) {
+  ui.textProgressLabel.textContent = label;
+  setBarProgress(ui.textProgress, ui.textProgressBar, ui.textProgressPercent, fraction);
+}
+function hideTextTranslationProgress() {
+  hideBarProgress(ui.textProgress, ui.textProgressBar, ui.textProgressPercent);
+}
+function countFreeTranslation() {
+  if (pro || freeTranslationCounted) return;
+  freeTranslationCounted = true;
+  freeTranslationWrite = host.freeTranslations.consume().then((used) => {
+    freeTranslationsUsed = used;
+  }).catch((error) => {
+    console.warn("[brevier studio] could not record the free translation", error);
+  });
+}
+function freeTranslationHint(provider) {
+  const left = host.freeTranslations.left(freeTranslationsUsed);
+  if (pro) return providerHint(provider);
+  if (left === 0) {
+    return "No free transcript translations left · Studio Pro has no translation limit.";
+  }
+  return `${left} transcript ${left === 1 ? "translation" : "translations"} left · ${providerHint(
+    provider
+  )}`;
+}
+function paintTranslationControls() {
+  const hasRows = segments.length > 0;
+  const busyWithTranslation = translationBusy || busy;
+  const selected = transcriptView.selectionCount();
+  const textActive = translationBusy || busy;
+  const translationsLeft = host.freeTranslations.left(freeTranslationsUsed);
+  const canTranslate = pro || translationsLeft > 0;
+  const hymt3Options = [ui.translateProvider, ui.textProvider].map(
+    (select) => select.querySelector('option[value="hymt3"]')
+  );
+  for (const option of hymt3Options) {
+    if (option) option.disabled = !gpu;
+  }
+  if (!gpu) {
+    if (ui.translateProvider.value === "hymt3") ui.translateProvider.value = "chrome";
+    if (ui.textProvider.value === "hymt3") ui.textProvider.value = "chrome";
+  }
+  const provider = selectedProvider(ui.translateProvider);
+  setHidden(ui.translationBar, !hasRows);
+  ui.translateTarget.disabled = busyWithTranslation || !hasRows;
+  ui.translateProvider.disabled = busyWithTranslation || !hasRows;
+  ui.selectAllSegments.disabled = busyWithTranslation || !hasRows;
+  ui.translateButton.disabled = busyWithTranslation || !hasRows;
+  const action = selected > 0 ? `Translate ${selected} selected` : "Translate all";
+  ui.translateButton.textContent = canTranslate ? action : `${action} · Pro`;
+  ui.selectAllSegments.checked = hasRows && selected === segments.length;
+  ui.selectAllSegments.indeterminate = selected > 0 && selected < segments.length;
+  setHidden(ui.translateCancel, translationRunKind !== "transcript");
+  transcriptView.setSelectionEnabled(!busyWithTranslation);
+  transcriptView.setEditingEnabled(!busyWithTranslation);
+  ui.translateHint.textContent = hasRows ? freeTranslationHint(provider) : "";
+  ui.pasteTextButton.disabled = busyWithTranslation;
+  ui.pasteTextButton.textContent = "Translate text";
+  ui.pickFile.disabled = busyWithTranslation;
+  ui.newFileButton.disabled = busyWithTranslation;
+  const hasResult = textTranslationResult.trim() !== "";
+  ui.textSource.disabled = textActive;
+  ui.textTarget.disabled = textActive;
+  ui.textProvider.disabled = textActive;
+  ui.textInput.disabled = textActive;
+  ui.textTranslate.textContent = canTranslate ? "Translate" : "Translate · Pro";
+  ui.textTranslate.disabled = textActive || ui.textInput.value.trim() === "";
+  ui.textHint.textContent = freeTranslationHint(selectedProvider(ui.textProvider));
+  setHidden(ui.textCancel, translationRunKind !== "text");
+  ui.textCopy.disabled = textActive || !hasResult;
+  ui.textDownload.disabled = textActive || !hasResult;
+}
+function updateExportMode() {
+  const language = currentDocument?.translationLanguage;
+  const translated = hasTranslations() && language !== void 0;
+  setHidden(ui.exportModeWrap, !translated);
+  const option = ui.exportMode.querySelector(
+    'option[value="translation"]'
+  );
+  if (option) {
+    option.textContent = translated ? `${translationLanguageName(language)} translation` : "Translation";
+  }
+  if (!translated) ui.exportMode.value = "source";
+}
+function clearTranslations() {
+  for (const segment2 of segments) delete segment2.translation;
+  if (currentDocument) delete currentDocument.translationLanguage;
+  transcriptView.render(segments);
+  updateExportMode();
+  updateTranscriptHeading();
+  scheduleHistorySave();
+}
+function paintQuota() {
+  const runsLeft = host.freeRuns.left(freeRunsUsed);
+  ui.accessBadge.textContent = pro ? "Studio Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} left`;
+  ui.accessBadge.classList.toggle("is-pro", pro);
+  updateLimitNote();
+}
+function paintAccess() {
+  setHidden(ui.upgradeButton, pro);
+  setHidden(ui.historyNote, !pro);
+  if (pro) setHidden(ui.paywall, true);
+  paintQuota();
+  for (const button of [ui.exportMd, ui.exportVtt]) {
+    button.classList.toggle("is-unlocked", pro);
+    button.title = pro ? "Export a timed transcript" : "Included with Studio Pro";
+  }
+  ui.paywallNote.textContent = isDev ? "Development build: simulate Studio Pro from the Diagnostics page." : host.kind === "web" ? "Studio Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : "Live captions and caption translation stay free. Studio Pro is a separate upgrade for Studio.";
+  updateStartState();
+  updateTranscriptHeading();
+  if (!pro) {
+    historyRequest += 1;
+    historyView.showLocked();
+  }
+}
+function applyEntitlement(next) {
+  if (next) entitlement = next;
+  const nextPro = entitlement !== null && hasProAccess(entitlement);
+  if (nextPro === pro) return;
+  pro = nextPro;
+  paintAccess();
+  if (pro) void refreshHistory();
+}
+async function refreshEntitlement() {
+  try {
+    applyEntitlement(await host.loadEntitlement());
+  } catch {
+    applyEntitlement(void 0);
+  }
+}
+function updateLimitNote() {
+  if (selectedFile === null) {
+    setHidden(ui.limitNote, true);
+    return;
+  }
+  setHidden(ui.limitNote, false);
+  if (selectedDuration === null) {
+    ui.limitNote.textContent = durationProbeDone ? `${formatBytes(selectedFile.size)} · duration unavailable` : `${formatBytes(selectedFile.size)} · Checking duration…`;
+    return;
+  }
+  const length = formatDuration(selectedDuration);
+  if (fileTooLong()) {
+    ui.limitNote.textContent = pro ? `${length} · This is longer than the 90-minute Studio limit. Choose a shorter file.` : `${length} · The free plan is limited to 30-minute files. Studio Pro accepts files up to 90 minutes each.`;
+    return;
+  }
+  const left = host.freeRuns.left(freeRunsUsed);
+  const translations = host.freeTranslations.left(freeTranslationsUsed);
+  if (!pro && left === 0) {
+    ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left · ${translations} transcript ${translations === 1 ? "translation" : "translations"} left.` : `${length} · No free file transcriptions left.`;
+    return;
+  }
+  ui.limitNote.textContent = pro ? `${length} · Full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left · ${translations} transcript ${translations === 1 ? "translation" : "translations"} left.`;
+}
+function updateStartState() {
+  const tooLong = fileTooLong();
+  const noFreeRuns = !pro && host.freeRuns.left(freeRunsUsed) === 0;
+  const locked = busy || translationBusy;
+  ui.startButton.disabled = locked || selectedFile === null || tooLong || noFreeRuns;
+  ui.language.disabled = locked;
+  ui.studioModel.disabled = locked;
+  ui.replaceFile.disabled = locked;
+  ui.pasteTextButton.disabled = locked;
+  setHidden(ui.startButton, busy);
+  setHidden(ui.cancelButton, !busy);
+  ui.cancelButton.disabled = false;
+  setHidden(ui.upgradeInline, pro || busy || !tooLong && !noFreeRuns);
+  ui.upgradeInline.textContent = noFreeRuns ? "Get Studio Pro" : "Transcribe up to 90 minutes";
+  if (!busy) {
+    ui.startButton.textContent = noFreeRuns && selectedFile !== null ? "No free transcriptions left" : currentDocument ? "Transcribe again" : "Transcribe file";
+  }
+  paintTranslationControls();
+}
+function formatDownload(sizeMB) {
+  if (sizeMB === void 0) return "a model downloads on first use";
+  return sizeMB >= 1e3 ? `~${(sizeMB / 1e3).toFixed(1)} GB on first use` : `~${sizeMB} MB on first use`;
+}
+function modelChoiceValue(candidate) {
+  if (candidate === null) return "auto";
+  return candidate.id === "qwen" ? `qwen:${candidate.qwenModel}` : candidate.id;
+}
+function studioModelOptions(language) {
+  const options2 = [
+    {
+      value: "auto",
+      label: "Auto — best for this language",
+      candidate: null
+    }
+  ];
+  for (const candidate of studioEngineOrder(language, !gpu)) {
+    const config = engineConfig(
+      candidate.id,
+      { ...settings, language },
+      { qwenModel: candidate.qwenModel }
+    );
+    options2.push({
+      value: modelChoiceValue(candidate),
+      label: config.label,
+      candidate
+    });
+  }
+  return options2;
+}
+function populateStudioModelSelect(preferredValue) {
+  const options2 = studioModelOptions(selectedLanguage());
+  const wanted = preferredValue ?? modelChoiceValue(studioModelChoice);
+  const selected = options2.find((option) => option.value === wanted) ?? options2[0];
+  const fragment = document.createDocumentFragment();
+  for (const option of options2) {
+    const element2 = document.createElement("option");
+    element2.value = option.value;
+    element2.textContent = option.label;
+    element2.selected = option.value === selected.value;
+    fragment.append(element2);
+  }
+  ui.studioModel.replaceChildren(fragment);
+  ui.studioModel.value = selected.value;
+  studioModelChoice = selected.candidate;
+  updateEngineHint();
+}
+function updateEngineHint() {
+  const language = selectedLanguage();
+  const candidate = studioModelChoice ?? studioEngineOrder(language, !gpu)[0];
+  if (!candidate) {
+    ui.deviceHint.textContent = "No compatible engine. Choose another spoken language.";
+    ui.deviceHint.classList.add("warn");
+    return;
+  }
+  const config = engineConfig(
+    candidate.id,
+    { ...settings, language },
+    { qwenModel: candidate.qwenModel }
+  );
+  const sizeMB = gpu && (config.family !== "qwen" || gpuF16) ? config.sizeMB : config.cpuSizeMB ?? config.sizeMB;
+  const download = formatDownload(sizeMB);
+  const source = studioModelChoice === null ? `Auto uses ${config.label} · ` : "";
+  ui.deviceHint.classList.toggle("warn", !gpu);
+  ui.deviceHint.textContent = gpu ? `${source}WebGPU · ${download}` : `${source}CPU mode · ${download} · long files take time`;
+}
+function populateLanguages() {
+  const fragment = document.createDocumentFragment();
+  for (const language of SUPPORTED_LANGUAGES) {
+    const option = document.createElement("option");
+    option.value = language.code;
+    option.textContent = language.name;
+    fragment.append(option);
+  }
+  ui.language.replaceChildren(fragment);
+  const preferred = SUPPORTED_LANGUAGES.some(
+    (language) => language.code === settings.language
+  ) ? settings.language : "en";
+  ui.language.value = preferred;
+}
+function populateTranslationOptions() {
+  fillLanguageSelect(ui.textSource, SUPPORTED_LANGUAGES, selectedLanguage());
+  refreshTextTarget();
+  refreshTranscriptTarget();
+}
+function setDefaultTranslationProvider() {
+  const provider = gpu ? "hymt3" : "chrome";
+  ui.translateProvider.value = provider;
+  ui.textProvider.value = provider;
+}
+function releaseObjectUrl() {
+  ui.player.pause();
+  ui.player.removeAttribute("src");
+  ui.player.load();
+  setHidden(ui.player, true);
+  if (selectedObjectUrl !== null) {
+    URL.revokeObjectURL(selectedObjectUrl);
+    selectedObjectUrl = null;
+  }
+}
+function clearTranscriptView() {
+  historyOpenRequest += 1;
+  void flushScheduledSave();
+  currentDocument = null;
+  historyBacked = false;
+  historySaveFailed = false;
+  segments = [];
+  translationRunKind = null;
+  transcriptView.clear();
+  setHidden(ui.transcriptSection, true);
+  hideTranslationProgress();
+  ui.translateStatus.textContent = "";
+  updateExportMode();
+  lastCaptionEnd = 0;
+}
+async function resetForNewFile() {
+  if (busy || translationBusy) return;
+  const request = ++fileSelectionRequest;
+  if (!await flushScheduledSave()) {
+    showError("Could not save the open transcript. Use Retry save before starting a new file.");
+    return;
+  }
+  if (request !== fileSelectionRequest || busy) return;
+  releaseObjectUrl();
+  selectedFile = null;
+  selectedDuration = null;
+  durationProbeDone = false;
+  clearTranscriptView();
+  setHidden(ui.fileCard, true);
+  setHidden(ui.dropZone, false);
+  clearError();
+  hideProgress();
+  setStatus("");
+  setHidden(ui.paywall, true);
+  ui.fileInput.value = "";
+  refreshTranscriptTarget();
+  updateStartState();
+}
+async function acceptFile(file) {
+  if (translationBusy) {
+    showError("Finish or cancel the translation before choosing another file.");
+    return;
+  }
+  if (busy) return;
+  ui.fileInput.value = "";
+  const request = ++fileSelectionRequest;
+  clearError();
+  if (!isStudioFile(file)) {
+    showError(`Choose an audio or video file: ${STUDIO_FORMAT_LIST}.`);
+    return;
+  }
+  if (file.size > STUDIO_MAX_FILE_BYTES) {
+    showError(
+      `This file is ${formatBytes(file.size)}. Studio accepts files up to ${formatBytes(
+        STUDIO_MAX_FILE_BYTES
+      )}.`
+    );
+    return;
+  }
+  if (!await flushScheduledSave()) {
+    showError("Could not save the open transcript. Use Retry save before choosing another file.");
+    return;
+  }
+  if (request !== fileSelectionRequest || busy) return;
+  clearTranscriptView();
+  releaseObjectUrl();
+  setHidden(ui.textPanel, true);
+  selectedFile = file;
+  selectedDuration = null;
+  durationProbeDone = false;
+  selectedObjectUrl = URL.createObjectURL(file);
+  ui.player.src = selectedObjectUrl;
+  setHidden(ui.player, false);
+  canSeek = true;
+  refreshTranscriptTarget();
+  ui.fileName.textContent = file.name;
+  ui.fileDetails.textContent = `${formatBytes(file.size)} · checking duration…`;
+  setHidden(ui.fileCard, false);
+  setHidden(ui.dropZone, true);
+  setHidden(ui.paywall, true);
+  hideProgress();
+  setStatus("");
+  updateLimitNote();
+  updateStartState();
+  updateEngineHint();
+  const target = file;
+  void probeDuration(file).then((duration) => {
+    if (selectedFile !== target) return;
+    selectedDuration = duration;
+    durationProbeDone = true;
+    ui.fileDetails.textContent = duration === null ? `${formatBytes(file.size)} · duration unavailable` : `${formatBytes(file.size)} · ${formatDuration(duration)}`;
+    updateLimitNote();
+    updateStartState();
+  });
+}
+function handleFiles(files) {
+  const file = files?.[0];
+  if (file) void acceptFile(file);
+}
+function seekTo(samples) {
+  if (!canSeek || !ui.player.src) return;
+  ui.player.currentTime = samplesToSeconds(samples);
+  void ui.player.play().catch(() => {
+  });
+}
+function renderSegments() {
+  transcriptView.render(segments);
+  updateTranscriptHeading();
+}
+function updateTranscriptHeading() {
+  const title = currentDocument?.title ?? selectedFile?.name ?? "Transcript";
+  ui.transcriptHeading.textContent = title;
+  const durationSamples = currentDocument?.durationSamples;
+  const duration = durationSamples !== void 0 ? ` · ${formatDuration(durationSamples / TRANSCRIPT_SAMPLE_RATE)}` : selectedDuration !== null ? ` · ${formatDuration(selectedDuration)}` : "";
+  const saveFailed = currentDocument !== null && historyQueue.failedDocumentId === currentDocument.id;
+  const state = !pro ? "free transcription" : saveFailed ? "not saved — retry" : historyBacked ? "saved in history" : "not saved yet";
+  const translatedCount = translatedLineCount();
+  const translated = currentDocument?.translationLanguage !== void 0 && translatedCount > 0 ? translatedCount === segments.length ? ` · ${translationLanguageName(currentDocument.translationLanguage)} translation` : ` · ${translatedCount} of ${segments.length} lines in ${translationLanguageName(
+    currentDocument.translationLanguage
+  )}` : "";
+  ui.transcriptMeta.textContent = `${segments.length} ${segments.length === 1 ? "line" : "lines"}${duration}${translated} · ${state}`;
+  setHidden(ui.retrySaveButton, !saveFailed);
+  updateExportMode();
+}
+function addCaption(event) {
+  if (event.kind !== "final" || !event.text.trim()) return;
+  if (!pro && !freeRunCounted) {
+    freeRunCounted = true;
+    freeRunWrite = host.freeRuns.consume().then((used) => {
+      freeRunsUsed = used;
+      paintAccess();
+    }).catch((error) => {
+      console.warn("[brevier studio] could not record the free run", error);
+    });
+  }
+  const startSample = event.startSample !== void 0 ? event.startSample : lastCaptionEnd;
+  const endSample = event.endSample !== void 0 && event.endSample > startSample ? event.endSample : startSample + 2 * TRANSCRIPT_SAMPLE_RATE;
+  lastCaptionEnd = endSample;
+  const id = event.lineId ?? `line-${segments.length + 1}`;
+  const existing = segments.findIndex((segment2) => segment2.id === id);
+  const next = {
+    id,
+    startSample,
+    endSample,
+    text: event.text.trim(),
+    ...event.pauseSamples && event.pauseSamples.length > 0 ? { pauseSamples: event.pauseSamples } : {}
+  };
+  if (existing >= 0) segments[existing] = next;
+  else segments.push(next);
+  transcriptView.upsert(next);
+  updateTranscriptHeading();
+}
+function scheduleHistorySave() {
+  if (!pro || currentDocument === null) return;
+  currentDocument.segments = segments;
+  historyQueue.schedule(currentDocument);
+}
+function flushScheduledSave() {
+  if (!pro || currentDocument === null) return Promise.resolve(true);
+  currentDocument.segments = segments;
+  return historyQueue.flush();
+}
+async function retryHistorySave() {
+  if (!pro) return;
+  const saved = await historyQueue.retry();
+  updateTranscriptHeading();
+  if (saved) {
+    historySaveFailed = false;
+    clearError();
+    setStatus("Transcript saved in local history.");
+  }
+}
+function showPaywall() {
+  if (pro) return;
+  setHidden(ui.paywall, false);
+  ui.paywall.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+async function openUpgrade(plan) {
+  if (pro) return;
+  if (isDev || plan === void 0) {
+    showPaywall();
+    if (isDev) {
+      ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Studio Pro yearly.";
+    }
+    return;
+  }
+  try {
+    const message = await host.openUpgrade(plan);
+    if (message) setStatus(message);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+async function copyCachedModels() {
+  const copyModels = host.copyModels;
+  if (!copyModels || ui.copyModelsButton.disabled) return;
+  ui.copyModelsButton.disabled = true;
+  ui.copyModelsButton.textContent = "Copying…";
+  setHidden(ui.copyModelsStatus, false);
+  ui.copyModelsStatus.textContent = "Looking for downloaded models…";
+  try {
+    const result = await copyModels((progress) => {
+      ui.copyModelsStatus.textContent = `Copying ${progress.copiedEntries}/${progress.totalEntries} · ${formatBytes(
+        progress.copiedBytes
+      )}`;
+    });
+    if (result.entries > 0) {
+      ui.copyModelsStatus.textContent = result.skipped > 0 ? `Copied ${formatBytes(result.bytes)}; ${result.skipped} already up to date.` : `Copied ${formatBytes(result.bytes)} from Brevier.`;
+      setStatus("Models copied. The next transcription reuses them.");
+    } else if (result.skipped > 0) {
+      ui.copyModelsStatus.textContent = "Models are already up to date.";
+      setStatus("Your models are already downloaded.");
+    } else {
+      ui.copyModelsStatus.textContent = "No downloaded models found in Brevier.";
+    }
+  } catch (error) {
+    showError(errorMessage(error));
+    ui.copyModelsStatus.textContent = "Could not copy the model files. Try again.";
+  } finally {
+    ui.copyModelsButton.disabled = false;
+    ui.copyModelsButton.textContent = "Copy models from Brevier";
+  }
+}
+function currentDocumentOrNull() {
+  if (currentDocument !== null) return currentDocument;
+  if (selectedFile === null || segments.length === 0) return null;
+  return {
+    id: crypto.randomUUID(),
+    title: selectedFile.name,
+    language: selectedLanguage(),
+    durationSamples: Math.round((selectedDuration ?? 0) * TRANSCRIPT_SAMPLE_RATE),
+    createdAt: Date.now(),
+    segments
+  };
+}
+function promotePartialTranscript(file) {
+  if (currentDocument !== null || segments.length === 0) return;
+  segments.sort((a, b) => a.startSample - b.startSample);
+  const document2 = {
+    id: crypto.randomUUID(),
+    title: file.name,
+    language: selectedLanguage(),
+    durationSamples: Math.max(
+      lastCaptionEnd,
+      Math.round((selectedDuration ?? 0) * TRANSCRIPT_SAMPLE_RATE)
+    ),
+    createdAt: Date.now(),
+    segments
+  };
+  currentDocument = document2;
+  transcriptView.finish(segments);
+  updateTranscriptHeading();
+  refreshTranscriptTarget(defaultTranslationTarget(document2.language));
+  paintTranslationControls();
+  if (!pro) return;
+  void historyQueue.saveNow(document2).then((saved) => {
+    if (!saved || currentDocument?.id !== document2.id) return;
+    historyBacked = true;
+    updateTranscriptHeading();
+    void refreshHistory();
+  });
+}
+async function copyTranscript() {
+  const document2 = currentDocumentOrNull();
+  if (!document2) return;
+  try {
+    await navigator.clipboard.writeText(transcriptPlainText(document2, currentTextMode()));
+    ui.copyButton.textContent = "Copied";
+    window.setTimeout(() => {
+      ui.copyButton.textContent = "Copy";
+    }, 1400);
+  } catch {
+    showError("Could not copy to the clipboard. Use an export instead.");
+  }
+}
+function downloadExport(format) {
+  const transcript = currentDocumentOrNull();
+  if (!transcript) return;
+  if (format !== "txt" && format !== "srt" && !pro) {
+    showPaywall();
+    return;
+  }
+  const result = exportTranscript(transcript, format, currentTextMode());
+  const url = URL.createObjectURL(
+    new Blob([result.text], {
+      type: `${result.mime.replace(";charset=utf-8", "")};charset=utf-8`
+    })
+  );
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = result.filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2e3);
+}
+async function deleteHistoryEntry(transcript) {
+  if (translationBusy) {
+    showError("Finish or cancel the translation before deleting transcripts.");
+    return;
+  }
+  if (!window.confirm(`Delete “${transcript.title}” from this device?`)) return;
+  historyOpenRequest += 1;
+  const deletingCurrent = currentDocument?.id === transcript.id;
+  if (deletingCurrent) {
+    historyQueue.discard(transcript);
+    await historyQueue.idle();
+    if (translationBusy) {
+      showError("Finish or cancel the translation before deleting transcripts.");
+      return;
+    }
+    historyQueue.discard(transcript);
+  }
+  try {
+    await deleteTranscript(transcript.id);
+    if (deletingCurrent && currentDocument?.id === transcript.id) {
+      historyBacked = false;
+      updateTranscriptHeading();
+    }
+    await refreshHistory();
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+async function openHistory(entry) {
+  if (translationBusy) {
+    showError("Finish or cancel the translation before switching transcripts.");
+    return;
+  }
+  if (busy) return;
+  const request = ++historyOpenRequest;
+  if (!await flushScheduledSave()) {
+    showError("Could not save the open transcript. Use Retry save before switching files.");
+    return;
+  }
+  if (request !== historyOpenRequest || translationBusy) return;
+  let transcript;
+  try {
+    transcript = await getTranscript(entry.id);
+  } catch (error) {
+    if (request === historyOpenRequest) showError(errorMessage(error));
+    return;
+  }
+  if (request !== historyOpenRequest || translationBusy) return;
+  if (transcript === null) {
+    showError("That transcript was deleted. Refresh the history list and try again.");
+    await refreshHistory();
+    return;
+  }
+  currentDocument = transcript;
+  historyBacked = true;
+  historySaveFailed = false;
+  segments = transcript.segments;
+  canSeek = false;
+  ui.player.pause();
+  setHidden(ui.fileCard, true);
+  setHidden(ui.dropZone, true);
+  setHidden(ui.transcriptSection, false);
+  setHidden(ui.paywall, true);
+  clearError();
+  hideProgress();
+  setStatus(
+    `Opened from history · ${formatDuration(
+      transcript.durationSamples / TRANSCRIPT_SAMPLE_RATE
+    )}. Text and timings are kept; the original audio is not stored.`
+  );
+  lastCaptionEnd = 0;
+  ui.translateStatus.textContent = "";
+  hideTranslationProgress();
+  renderSegments();
+  refreshTranscriptTarget(
+    transcript.translationLanguage ?? defaultTranslationTarget(transcript.language)
+  );
+  paintTranslationControls();
+  updateStartState();
+}
+async function refreshHistory() {
+  if (!pro) return;
+  const request = ++historyRequest;
+  historyView.begin();
+  try {
+    const documents = await listTranscripts();
+    if (request !== historyRequest || !pro) return;
+    historyView.render(documents);
+  } catch (error) {
+    if (request === historyRequest) showError(errorMessage(error));
+  }
+}
+async function startTranscription() {
+  if (busy || translationBusy || selectedFile === null) return;
+  busy = true;
+  cancelRequested = false;
+  historyOpenRequest += 1;
+  clearError();
+  setHidden(ui.paywall, true);
+  setHidden(ui.dropZone, true);
+  updateStartState();
+  setProgress(null, "Starting…");
+  setStatus("Preparing Studio…");
+  const file = selectedFile;
+  try {
+    if (!await flushScheduledSave()) {
+      throw new Error("Could not save the open transcript. Use Retry save before starting.");
+    }
+    const acquiredEntitlement = await lease.acquire();
+    if (cancelRequested) throw new TranscriptionCancelledError();
+    applyEntitlement(acquiredEntitlement);
+    freeRunsUsed = await host.freeRuns.read();
+    if (cancelRequested) throw new TranscriptionCancelledError();
+    if (!pro && host.freeRuns.left(freeRunsUsed) === 0) throw new FreeRunsExhaustedError();
+    const maxSeconds = pro ? STUDIO_PRO_MAX_SECONDS : STUDIO_FREE_MAX_SECONDS;
+    if (selectedDuration !== null && selectedDuration > maxSeconds + 1) {
+      throw new Error(
+        pro ? "This file is longer than the 90-minute Studio limit." : "The free plan accepts files up to 30 minutes long. Studio Pro accepts files up to 90 minutes long."
+      );
+    }
+    setProgress(null, "Decoding audio…");
+    setStatus("Chrome is decoding the file on this device…");
+    decodeController = new AbortController();
+    const decoded = await decodeStudioFile(file, maxSeconds, {
+      signal: decodeController.signal,
+      durationSeconds: selectedDuration ?? void 0
+    });
+    if (cancelRequested) throw new TranscriptionCancelledError();
+    const samples = decoded.samples;
+    segments = [];
+    lastCaptionEnd = 0;
+    freeRunCounted = false;
+    freeRunWrite = null;
+    transcriptView.clear();
+    currentDocument = null;
+    historyBacked = false;
+    historySaveFailed = false;
+    translationRunKind = null;
+    canSeek = true;
+    ui.translateStatus.textContent = "";
+    hideTranslationProgress();
+    setHidden(ui.transcriptSection, false);
+    updateTranscriptHeading();
+    const runLanguage = selectedLanguage();
+    setProgress(0, "Loading the speech model…");
+    setStatus("Loading the best on-device model. First use downloads it once.");
+    const active = new BatchTranscriber();
+    transcriber = active;
+    const result = await active.transcribe(samples, settings, runLanguage, {
+      onStatus: (detail) => {
+        setStatus(detail);
+        if (detail.startsWith("Loading")) setProgress(null, detail);
+      },
+      onProgress: (progress) => {
+        if (progress === null) return;
+        const fraction = progress.total !== null && progress.total > 0 ? progress.loaded / progress.total : null;
+        setProgress(
+          fraction,
+          progress.total === null ? `Loading ${progress.model ?? "model"}…` : `Loading ${progress.model ?? "model"} ${Math.round(
+            progress.loaded / progress.total * 100
+          )}%`
+        );
+      },
+      onEngine: (label) => {
+        ui.deviceHint.textContent = `Using ${label} · ${gpu ? "WebGPU" : "CPU"}`;
+      },
+      onChunk: (fraction) => {
+        setProgress(fraction, "Transcribing audio…");
+      },
+      onCaption: addCaption,
+      onLog: (message) => console.info("[brevier studio]", message)
+    }, {
+      preferSmallModel: !gpu,
+      preferredEngine: studioModelChoice ?? void 0
+    });
+    if (cancelRequested) throw new TranscriptionCancelledError();
+    segments.sort((a, b) => a.startSample - b.startSample);
+    currentDocument = {
+      id: crypto.randomUUID(),
+      title: file.name,
+      language: runLanguage,
+      durationSamples: decoded.samples.length,
+      createdAt: Date.now(),
+      segments
+    };
+    transcriptView.finish(segments);
+    updateTranscriptHeading();
+    refreshTranscriptTarget(defaultTranslationTarget(runLanguage));
+    paintTranslationControls();
+    if (pro) {
+      const saved = await historyQueue.saveNow(currentDocument);
+      if (saved) {
+        historyBacked = true;
+        updateTranscriptHeading();
+        await refreshHistory();
+      }
+    }
+    setProgress(1, "Complete");
+    setStatus(
+      segments.length > 0 ? `Done · ${segments.length} lines · ${result.engine}` : `No speech found · ${result.engine}`
+    );
+  } catch (error) {
+    if (segments.length > 0) promotePartialTranscript(file);
+    if (error instanceof FreeRunsExhaustedError) {
+      paintAccess();
+      hideProgress();
+      showPaywall();
+      setStatus("You have used both free file transcriptions. Studio Pro removes the count limit.");
+    } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
+      setStatus(
+        segments.length > 0 ? `Transcription cancelled · ${segments.length} lines kept.` : "Transcription cancelled."
+      );
+      setProgress(0, "Cancelled");
+    } else {
+      showError(errorMessage(error));
+      setStatus(
+        segments.length > 0 ? `Transcription stopped · ${segments.length} lines kept.` : "Transcription stopped."
+      );
+      hideProgress();
+    }
+    if (segments.length === 0) setHidden(ui.transcriptSection, true);
+  } finally {
+    if (freeRunWrite) await freeRunWrite;
+    transcriber = null;
+    decodeController = null;
+    busy = false;
+    cancelRequested = false;
+    lease.release();
+    setHidden(ui.fileCard, false);
+    setHidden(ui.dropZone, true);
+    setHidden(ui.cancelButton, true);
+    setHidden(ui.startButton, false);
+    updateStartState();
+  }
+}
+async function startTranscriptTranslation() {
+  if (busy || translationBusy || segments.length === 0) return;
+  if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+    ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+    showPaywall();
+    return;
+  }
+  const transcript = currentDocumentOrNull();
+  if (!transcript) return;
+  currentDocument = transcript;
+  const source = transcript.language;
+  const documentId = transcript.id;
+  const rows = segments;
+  const target = ui.translateTarget.value;
+  const provider = selectedProvider(ui.translateProvider);
+  if (target === "" || target === source) {
+    showError("Choose a target language different from the spoken language.");
+    return;
+  }
+  const selected = new Set(transcriptView.selectedIds());
+  const indices = rows.map((_segment, index) => index).filter((index) => {
+    const segment2 = rows[index];
+    if (segment2.text.trim() === "") return false;
+    return selected.size === 0 || selected.has(segment2.id);
+  });
+  if (indices.length === 0) {
+    showError("Select at least one transcript line to translate.");
+    return;
+  }
+  const previousLanguage = transcript.translationLanguage;
+  const replacesTranslations = previousLanguage !== void 0 && previousLanguage !== target && hasTranslations();
+  if (replacesTranslations) {
+    const confirmed = window.confirm(
+      `Changing the target from ${translationLanguageName(
+        previousLanguage
+      )} to ${translationLanguageName(target)} clears the current translations. Continue?`
+    );
+    if (!confirmed) {
+      ui.translateTarget.value = previousLanguage;
+      return;
+    }
+  }
+  historyOpenRequest += 1;
+  translator.begin();
+  translationBusy = true;
+  translationRunKind = "transcript";
+  clearError();
+  ui.translateStatus.textContent = "Preparing translation…";
+  setTranslationProgress(null, "Preparing translation…");
+  paintTranslationControls();
+  updateStartState();
+  let completed = 0;
+  try {
+    if (provider === "chrome") {
+      await prepareChromeTranslation(source, target);
+    }
+    if (translator.isCancelled) return;
+    applyEntitlement(await lease.acquire());
+    freeTranslationsUsed = await host.freeTranslations.read();
+    if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+      ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+      showPaywall();
+      return;
+    }
+    if (currentDocument?.id !== documentId || segments !== rows) {
+      ui.translateStatus.textContent = "The transcript changed before translation started. Try again.";
+      return;
+    }
+    if (translator.isCancelled) return;
+    if (replacesTranslations) clearTranslations();
+    transcript.translationLanguage = target;
+    freeTranslationCounted = false;
+    freeTranslationWrite = null;
+    const result = await translator.run({
+      sourceLanguage: source,
+      targetLanguage: target,
+      providerId: provider,
+      rows,
+      indices,
+      callbacks: {
+        onProviderProgress: (progress) => {
+          if (progress) {
+            setTranslationProgress(progress.fraction, progress.detail);
+          } else {
+            setTranslationProgress(null, "Translating…");
+          }
+        },
+        onStart: (index) => {
+          transcriptView.setTranslating(rows[index].id, true);
+        },
+        onLine: (index, text) => {
+          const segment2 = rows[index];
+          segment2.translation = text;
+          transcriptView.upsert(segment2);
+          transcriptView.setTranslating(segment2.id, false);
+          completed += 1;
+          countFreeTranslation();
+        },
+        onProgress: (done, total) => {
+          setTranslationProgress(done / total, `Translating ${done} of ${total}…`);
+        }
+      }
+    });
+    if (result.cancelled) {
+      ui.translateStatus.textContent = `Translation cancelled · ${result.completed} of ${result.total} lines done.`;
+    } else {
+      ui.translateStatus.textContent = `Translated ${result.completed} ${result.completed === 1 ? "line" : "lines"} to ${translationLanguageName(target)}.`;
+      ui.exportMode.value = "translation";
+    }
+  } catch (error) {
+    showError(errorMessage(error));
+    ui.translateStatus.textContent = completed > 0 ? `Translation stopped after ${completed} lines.` : "Translation failed.";
+  } finally {
+    if (freeTranslationWrite) await freeTranslationWrite;
+    translationBusy = false;
+    translationRunKind = null;
+    hideTranslationProgress();
+    if (currentDocument?.id === documentId) {
+      for (const segment2 of rows) transcriptView.setTranslating(segment2.id, false);
+      if (!hasTranslations()) delete transcript.translationLanguage;
+      scheduleHistorySave();
+    }
+    updateExportMode();
+    updateTranscriptHeading();
+    paintQuota();
+    updateStartState();
+    lease.release();
+  }
+}
+function cancelTranslation() {
+  if (!translationBusy) return;
+  if (translationRunKind === "transcript") {
+    ui.translateStatus.textContent = "Cancelling…";
+  } else {
+    ui.textStatus.textContent = "Cancelling…";
+  }
+  translator.cancel();
+}
+function clearTextResult() {
+  if (translationBusy) return;
+  textTranslationResult = "";
+  ui.textOutput.value = "";
+  ui.textStatus.textContent = "";
+  hideTextTranslationProgress();
+  paintTranslationControls();
+}
+function openTextPanel() {
+  if (translationBusy) return;
+  refreshTextTarget();
+  setHidden(ui.textPanel, false);
+  paintTranslationControls();
+  ui.textInput.focus();
+}
+function closeTextPanel() {
+  if (translationRunKind === "text") cancelTranslation();
+  setHidden(ui.textPanel, true);
+}
+async function startTextTranslation() {
+  if (translationBusy || busy) return;
+  if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+    ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+    showPaywall();
+    return;
+  }
+  const lines = ui.textInput.value.split(/\r?\n/);
+  if (!lines.some((line) => line.trim() !== "")) {
+    showError("Paste a transcript first. One line per subtitle row.");
+    return;
+  }
+  if (hasSubtitleTimestamps(ui.textInput.value)) {
+    showError(
+      "This tool translates plain text. Remove subtitle timestamps (SRT/VTT) first; timed subtitle export is available from a Studio transcript."
+    );
+    return;
+  }
+  const source = ui.textSource.value;
+  const target = ui.textTarget.value;
+  const provider = selectedProvider(ui.textProvider);
+  if (source === "" || source === target) {
+    showError("Choose a target language different from the source language.");
+    return;
+  }
+  const rows = lines.map((text) => ({ text }));
+  const indices = lines.map((_line, index) => index).filter((index) => lines[index].trim() !== "");
+  const output = lines.map(() => "");
+  translator.begin();
+  translationBusy = true;
+  translationRunKind = "text";
+  textTranslationResult = "";
+  ui.textOutput.value = "";
+  clearError();
+  ui.textStatus.textContent = "Preparing translation…";
+  setTextTranslationProgress(null, "Preparing translation…");
+  paintTranslationControls();
+  updateStartState();
+  try {
+    if (provider === "chrome") {
+      await prepareChromeTranslation(source, target);
+    }
+    if (translator.isCancelled) return;
+    applyEntitlement(await lease.acquire());
+    freeTranslationsUsed = await host.freeTranslations.read();
+    if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+      ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+      showPaywall();
+      return;
+    }
+    freeTranslationCounted = false;
+    freeTranslationWrite = null;
+    const result = await translator.run({
+      sourceLanguage: source,
+      targetLanguage: target,
+      providerId: provider,
+      rows,
+      indices,
+      callbacks: {
+        onProviderProgress: (progress) => {
+          if (progress) {
+            setTextTranslationProgress(progress.fraction, progress.detail);
+          } else {
+            setTextTranslationProgress(null, "Translating…");
+          }
+        },
+        onLine: (index, text) => {
+          output[index] = text;
+          textTranslationResult = output.join("\n");
+          ui.textOutput.value = textTranslationResult;
+          countFreeTranslation();
+        },
+        onProgress: (done, total) => {
+          setTextTranslationProgress(done / total, `Translating ${done} of ${total}…`);
+        }
+      }
+    });
+    textTranslationResult = output.join("\n");
+    ui.textOutput.value = textTranslationResult;
+    ui.textStatus.textContent = result.cancelled ? `Translation cancelled · ${result.completed} of ${result.total} lines done.` : `Translated ${result.completed} ${result.completed === 1 ? "line" : "lines"} to ${translationLanguageName(target)}.`;
+  } catch (error) {
+    showError(errorMessage(error));
+    ui.textStatus.textContent = textTranslationResult.trim() === "" ? "Translation failed." : "Translation stopped before the last line.";
+  } finally {
+    if (freeTranslationWrite) await freeTranslationWrite;
+    translationBusy = false;
+    translationRunKind = null;
+    hideTextTranslationProgress();
+    paintQuota();
+    updateStartState();
+    lease.release();
+  }
+}
+async function copyTextTranslation() {
+  if (textTranslationResult.trim() === "") return;
+  try {
+    await navigator.clipboard.writeText(textTranslationResult);
+    ui.textStatus.textContent = "Copied.";
+  } catch {
+    showError("Could not copy to the clipboard. Use the download instead.");
+  }
+}
+function downloadTextTranslation() {
+  if (textTranslationResult.trim() === "") return;
+  const url = URL.createObjectURL(
+    new Blob([textTranslationResult], { type: "text/plain;charset=utf-8" })
+  );
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "translated.txt";
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 2e3);
+}
+function cancelActiveWork() {
+  cancelRequested = true;
+  decodeController?.abort();
+  void transcriber?.cancel();
+  translator.cancel();
+}
+async function cancelTranscription() {
+  if (!busy) return;
+  ui.cancelButton.disabled = true;
+  setStatus("Cancelling…");
+  cancelActiveWork();
+}
+function wireEvents() {
+  ui.pickFile.addEventListener("click", () => ui.fileInput.click());
+  ui.replaceFile.addEventListener("click", () => ui.fileInput.click());
+  ui.fileInput.addEventListener("change", () => handleFiles(ui.fileInput.files));
+  ui.dropZone.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    ui.dropZone.classList.add("is-over");
+  });
+  ui.dropZone.addEventListener("dragleave", () => {
+    ui.dropZone.classList.remove("is-over");
+  });
+  ui.dropZone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    ui.dropZone.classList.remove("is-over");
+    handleFiles(event.dataTransfer?.files ?? null);
+  });
+  ui.startButton.addEventListener("click", () => void startTranscription());
+  ui.cancelButton.addEventListener("click", () => void cancelTranscription());
+  ui.language.addEventListener("change", () => {
+    populateStudioModelSelect();
+    refreshTranscriptTarget();
+    paintTranslationControls();
+  });
+  ui.studioModel.addEventListener("change", () => {
+    studioModelChoice = studioModelOptions(selectedLanguage()).find(
+      (option) => option.value === ui.studioModel.value
+    )?.candidate ?? null;
+    updateEngineHint();
+    void host.writeStudioModel(ui.studioModel.value);
+  });
+  ui.pasteTextButton.addEventListener("click", () => openTextPanel());
+  ui.textPanelClose.addEventListener("click", () => closeTextPanel());
+  ui.textTranslate.addEventListener("click", () => void startTextTranslation());
+  ui.textCancel.addEventListener("click", () => cancelTranslation());
+  ui.textCopy.addEventListener("click", () => void copyTextTranslation());
+  ui.textDownload.addEventListener("click", () => downloadTextTranslation());
+  ui.textInput.addEventListener("input", () => clearTextResult());
+  ui.textSource.addEventListener("change", () => {
+    refreshTextTarget();
+    clearTextResult();
+  });
+  ui.textTarget.addEventListener("change", () => clearTextResult());
+  ui.textProvider.addEventListener("change", () => paintTranslationControls());
+  ui.translateButton.addEventListener("click", () => void startTranscriptTranslation());
+  ui.translateCancel.addEventListener("click", () => cancelTranslation());
+  ui.selectAllSegments.addEventListener(
+    "change",
+    () => transcriptView.setAllSelected(ui.selectAllSegments.checked)
+  );
+  ui.translateTarget.addEventListener("change", () => paintTranslationControls());
+  ui.translateProvider.addEventListener("change", () => paintTranslationControls());
+  for (const button of [ui.upgradeButton, ui.upgradeInline, ui.historyUpgrade]) {
+    button.addEventListener("click", () => void openUpgrade());
+  }
+  ui.upgradeMonthly.addEventListener("click", () => void openUpgrade("pro-monthly"));
+  ui.upgradeYearly.addEventListener("click", () => void openUpgrade("pro-yearly"));
+  ui.newFileButton.addEventListener("click", () => void resetForNewFile());
+  ui.retrySaveButton.addEventListener("click", () => void retryHistorySave());
+  ui.copyButton.addEventListener("click", () => void copyTranscript());
+  ui.exportTxt.addEventListener("click", () => downloadExport("txt"));
+  ui.exportMd.addEventListener("click", () => downloadExport("md"));
+  ui.exportSrt.addEventListener("click", () => downloadExport("srt"));
+  ui.exportVtt.addEventListener("click", () => downloadExport("vtt"));
+  ui.refreshHistory.addEventListener("click", () => void refreshHistory());
+  ui.copyModelsButton.addEventListener("click", () => void copyCachedModels());
+  ui.noticeButton.addEventListener("click", () => host.openPage("notices"));
+  ui.diagnosticsButton.addEventListener("click", () => host.openPage("debug"));
+  window.addEventListener("focus", () => {
+    if (!busy) void refreshEntitlement();
+  });
+  window.addEventListener("pagehide", () => {
+    translator.cancel();
+    void flushScheduledSave();
+    lease.release();
+  });
+}
+async function init() {
+  ui.diagnosticsButton.classList.toggle("hidden", !isDev);
+  if (host.kind === "web") {
+    ui.upgradeMonthly.textContent = "Open Studio in Brevier";
+    setHidden(ui.upgradeYearly, true);
+    setHidden(ui.siteHome, false);
+    setHidden(ui.siteHomeDivider, false);
+    if (host.copyModels && host.onExtensionReady) {
+      host.onExtensionReady(() => setHidden(ui.copyModelsButton, false));
+    }
+  }
+  host.prepare?.();
+  ui.fileInput.accept = STUDIO_ACCEPT;
+  settings = await host.loadSettings().catch(() => DEFAULT_SETTINGS);
+  freeRunsUsed = await host.freeRuns.read();
+  freeTranslationsUsed = await host.freeTranslations.read();
+  const storedModel = await host.readStudioModel();
+  await host.adoptTabOwner(lease);
+  populateLanguages();
+  populateTranslationOptions();
+  setDefaultTranslationProvider();
+  wireEvents();
+  paintAccess();
+  gpu = await hasWebGpu();
+  gpuF16 = gpu && await webGpuSupportsF16();
+  setDefaultTranslationProvider();
+  populateStudioModelSelect(storedModel ?? void 0);
+  paintTranslationControls();
+  await refreshEntitlement();
+}
+void init();

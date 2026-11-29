@@ -6,7 +6,7 @@
     <title>Brevier — Private live captions &amp; file transcription (Chrome extension)</title>
     <meta
       name="description"
-      content="Private on-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro adds unlimited file transcription, transcript translation and MD/VTT export. Audio never leaves your machine."
+      content="Private on-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro makes file transcription and transcript translation unlimited. Audio never leaves your machine."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/" />
     <meta name="theme-color" content="#0b1220" />
@@ -19,7 +19,7 @@
     <meta property="og:title" content="Brevier — Private live captions &amp; file transcription" />
     <meta
       property="og:description"
-      content="On-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro adds unlimited file transcription, transcript translation and MD/VTT export. Audio never leaves your machine."
+      content="On-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro makes file transcription and transcript translation unlimited. Audio never leaves your machine."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png" />
@@ -30,7 +30,7 @@
     <meta name="twitter:title" content="Brevier — Private live captions &amp; file transcription" />
     <meta
       name="twitter:description"
-      content="On-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro adds unlimited file transcription, transcript translation and MD/VTT export."
+      content="On-device live captions and translation for any Chrome tab. Studio transcribes files; Studio Pro makes file transcription and transcript translation unlimited."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png" />
     <script type="application/ld+json">
@@ -42,9 +42,9 @@
         "installUrl": "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa",
         "applicationCategory": "BrowserApplication",
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-        "description": "Private on-device live captions and translation for any Chrome tab, plus 2 free file transcriptions with on-device transcript translation, and optional Studio Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
+        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions and two transcript translations, with optional Studio Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.8.1",
+        "softwareVersion": "0.8.3",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "USD" },
           { "@type": "Offer", "name": "Studio Pro monthly", "price": "4.99", "priceCurrency": "USD" },
@@ -57,7 +57,7 @@
           "All 39 languages free, with bilingual original + translation captions",
           "On-device caption translation with Chrome's built-in translator or Hy-MT3",
           "Draggable, click-through caption overlay above fullscreen video",
-          "2 free file transcriptions and 2 transcript translation passes; Studio Pro adds unlimited file transcription and transcript translation, plus Markdown/VTT export and history"
+          "2 free file transcriptions of up to 30 minutes each and 2 transcript translations; Studio Pro adds unlimited transcription of files up to 90 minutes each, unlimited transcript translation, Markdown and VTT export and local history"
         ]
       }
     </script>
@@ -79,7 +79,7 @@
             "name": "What do I need to run Brevier?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Desktop Chrome 116 or newer. Chrome's built-in translator needs Chrome 138 or newer. Hy-MT3 translation runs on WebGPU, with Chrome translation as the fallback; speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
+              "text": "Desktop Chrome 116 or newer. Chrome's built-in translator needs Chrome 138 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
             }
           },
           {
@@ -92,10 +92,18 @@
           },
           {
             "@type": "Question",
+            "name": "Can I use Studio without installing the extension?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The Web Studio at /studio/ runs the free plan in Chrome: two file transcriptions of up to 30 minutes each, two transcript translations, and TXT or SRT export. Studio Pro is bought and activated in the Chrome extension."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Does Brevier work offline?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.7 GB depending on the engine and model."
+              "text": "After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.7 GB depending on the engine and model. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
             }
           },
           {
@@ -103,7 +111,7 @@
             "name": "Can I transcribe an audio or video file?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. File Transcription Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV and WebM video (only the audio track is transcribed). The free plan includes two file transcriptions of up to 30 minutes each and two on-device translation passes. Studio Pro adds unlimited file transcription and transcript translation, files up to 90 minutes, Markdown and VTT export, and local transcript history. Files are processed on-device and are never uploaded."
+              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV and WebM video (only the audio track is transcribed). The free plan includes two file transcriptions of up to 30 minutes each and two transcript translations. Studio Pro adds unlimited transcription of files up to 90 minutes each, unlimited transcript translation, Markdown and VTT export, and local transcript history. Files are processed on-device and are never uploaded."
             }
           },
           {
@@ -111,7 +119,7 @@
             "name": "Which languages are supported?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "All 39 languages are free — Auto picks an engine that supports the selected language — with no account and no daily limits. Bilingual captions (original + translation together) are free too."
+              "text": "All 39 languages are free, with no account and no daily limits. Auto picks an engine that supports the language you choose. Bilingual captions (original + translation together) are free too."
             }
           },
           {
@@ -135,7 +143,7 @@
             "name": "What is Studio Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $44.99 per year. The free plan includes two free file transcriptions of up to 30 minutes each and two free on-device translation passes; Pro adds unlimited file transcription and transcript translation, files up to 90 minutes, Markdown and VTT export, and local transcript history. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+              "text": "Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $44.99 per year. The free plan includes two file transcriptions of up to 30 minutes each and two transcript translations; Studio Pro adds unlimited transcription of files up to 90 minutes each, unlimited transcript translation, Markdown and VTT export, and local transcript history. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
             }
           },
           {
@@ -143,7 +151,7 @@
             "name": "How is Brevier funded?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Live captions are free. Studio Pro subscriptions and optional one-off tips fund development of the on-device engines. Existing yearly Patrons keep Studio Pro access at their current price; one-off tips and legacy Supporter passes remain thank-you badges."
+              "text": "Live captions are free. Studio Pro subscriptions and optional one-off tips fund development of the on-device engines. Existing yearly Patrons keep Studio Pro access at their current price; one-off tips are thank-you purchases that do not include Studio Pro."
             }
           },
           {
@@ -181,6 +189,7 @@
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
           <a href="#studio">Studio</a>
+          <a href="studio/">Web Studio</a>
           <a href="#engines">Engines</a>
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
@@ -207,13 +216,14 @@
             </p>
             <div class="cta-row">
               <a class="btn btn-primary btn-lg" href="install-dev.html" data-store-link>Add to Chrome</a>
-              <a class="btn btn-secondary btn-lg" href="#studio">See the Studio</a>
+              <a class="btn btn-secondary btn-lg" href="studio/">Try Web Studio free</a>
             </div>
-            <p class="cta-note">Live captions and translation free · Studio Pro optional · Desktop Chrome 116+</p>
+            <p class="cta-note">Live captions and caption translation free · Studio Pro optional · Desktop Chrome 116+</p>
             <ul class="check-list">
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
-              <li>2 free file transcriptions and 2 transcript translation passes; Studio Pro adds unlimited file transcription and transcript translation</li>
+              <li>2 free file transcriptions of up to 30 minutes each, and 2 transcript translations</li>
+              <li>Studio Pro: unlimited transcription of files up to 90 minutes each, and unlimited transcript translation</li>
               <li>No uploads; local processing on every feature</li>
             </ul>
           </div>
@@ -249,7 +259,7 @@
             </li>
             <li>
               <h3>Read along</h3>
-              <p>A caption bar appears over the page. Drag it anywhere, resize the text, and read in real time.</p>
+              <p>A caption bar appears over the page. Drag it anywhere, adjust the text in the popup, and read in real time.</p>
             </li>
           </ol>
         </div>
@@ -278,10 +288,10 @@
               </p>
             </article>
             <article class="card">
-              <h3>Works everywhere</h3>
+              <h3>Works on any site that plays audio</h3>
               <p>
-                Any site that plays audio, including fullscreen video players. The overlay is click-through except
-                for its grip, so buttons and links stay usable.
+                Including fullscreen video players. The overlay is click-through except for its
+                grip, so buttons and links stay usable.
               </p>
             </article>
             <article class="card">
@@ -295,8 +305,8 @@
             <article class="card">
               <h3>Style it yourself</h3>
               <p>
-                Position, font size, number of lines, background opacity, and interim text are all adjustable from
-                the popup or the caption bar itself.
+                Position, font size, line count and background opacity are adjustable from the popup, along with
+                whether words appear as they're recognized. Drag the caption bar to move it.
               </p>
             </article>
             <article class="card">
@@ -345,7 +355,7 @@
             <ul class="check-list">
               <li>Free with Chrome's built-in translator (Chrome 138+)</li>
               <li>Instant, CPU-only, and works on slower machines</li>
-              <li>Hy-MT3, a higher-quality on-device translator, available everywhere (Apache-2.0)</li>
+              <li>Hy-MT3, a higher-quality on-device translator for WebGPU machines (Apache-2.0)</li>
             </ul>
           </div>
         </div>
@@ -367,7 +377,7 @@
           <div>
             <h2>Recordings become editable transcripts</h2>
             <p>
-              File Transcription Studio turns a local audio or video file into timed text without uploading it.
+              Brevier Studio turns a local audio or video file into timed text without uploading it.
               Drop in a lecture, interview, voice memo, podcast or screen recording, then edit lines, replay a
               timestamp, and export the result. Studio prefers Qwen3-ASR 1.7B for quality, falls back to another
               on-device engine when needed, and lets you choose a specific speech model. You can then translate the
@@ -375,12 +385,18 @@
               translated subtitles.
             </p>
             <ul class="check-list">
-              <li>Free plan: 2 file transcriptions of up to 30 minutes and 2 transcript translation passes</li>
-              <li>Studio Pro: unlimited file transcription up to 90 minutes, transcript translation, $4.99/month or $44.99/year</li>
+              <li>Free plan: 2 file transcriptions of up to 30 minutes each and 2 transcript translations</li>
+              <li>Studio Pro: unlimited transcription of files up to 90 minutes each and unlimited transcript translation — $4.99/month or $44.99/year</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
-              <li>TXT and SRT export free; Markdown and VTT with Pro</li>
-              <li>Studio Pro: local transcript history; original files are never copied into storage</li>
+              <li>TXT and SRT export free; Markdown and VTT with Studio Pro</li>
+              <li>Studio Pro: local transcript history (50 most recent). Original files are never copied into storage.</li>
             </ul>
+            <div class="cta-row">
+              <a class="btn btn-secondary" href="studio/">Open Web Studio — free</a>
+            </div>
+            <p class="cta-note">
+              No extension needed for the free plan. Studio Pro is bought and activated in the Chrome extension.
+            </p>
           </div>
         </div>
       </section>
@@ -446,11 +462,11 @@
 
       <section class="section" id="pricing">
         <div class="container">
-          <h2>Live captions free. Studio Pro for unlimited file transcription and transcript translation.</h2>
+          <h2>Live captions free. Studio Pro for unlimited transcription of files up to 90 minutes each.</h2>
           <p class="section-lead">
             Every live-caption feature runs on your device and stays free: all 39 languages, bilingual captions,
-            both translators and every appearance setting. File Transcription Studio includes two free file
-            transcriptions and two transcript translation passes, with an optional Pro upgrade.
+            both translators and every appearance setting. Brevier Studio includes two free file transcriptions of
+            up to 30 minutes each and two transcript translations, with an optional Studio Pro upgrade.
           </p>
           <div class="pricing">
             <article class="price-card featured">
@@ -461,7 +477,7 @@
                 <li>All 39 languages and every live-caption setting</li>
                 <li>Bilingual captions: original + translation together</li>
                 <li>Live translation with Chrome's built-in translator and Hy-MT3</li>
-                <li>Studio: 2 file transcriptions of up to 30 minutes and 2 transcript translation passes</li>
+                <li>Studio: 2 file transcriptions of up to 30 minutes each and 2 transcript translations</li>
               </ul>
               <a class="btn btn-primary" href="install-dev.html" data-store-link>Add to Chrome</a>
             </article>
@@ -470,10 +486,10 @@
               <p class="price">$4.99 <span>per month</span></p>
               <p class="price-note">Or $44.99 per year · save 25% · cancel anytime</p>
               <ul>
-                <li>Unlimited file transcription up to 90 minutes</li>
-                <li>Unlimited on-device transcript translation (Hy-MT3 or Chrome)</li>
+                <li>Unlimited transcription of files up to 90 minutes each</li>
+                <li>Unlimited transcript translation (Hy-MT3 or Chrome's built-in translator)</li>
                 <li>Markdown and VTT export</li>
-                <li>Local transcript history on this device</li>
+                <li>Local transcript history (50 most recent)</li>
               </ul>
               <a class="btn btn-secondary" href="install-dev.html#pro" data-store-pro>Get Studio Pro</a>
             </article>
@@ -513,7 +529,7 @@
             <summary>What do I need to run Brevier?</summary>
             <p>
               Desktop Chrome 116 or newer. Chrome's built-in translator needs Chrome 138 or newer. Hy-MT3
-              translation runs on WebGPU, with Chrome translation as the fallback; speech engines also prefer
+              translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer
               WebGPU and fall back to CPU. WebGPU is recommended for live speed.
             </p>
           </details>
@@ -530,20 +546,32 @@
           </details>
 
           <details>
+            <summary>Can I use Studio without installing the extension?</summary>
+            <p>
+              Yes. The <a href="studio/">Web Studio</a> runs the free plan directly in Chrome: two file
+              transcriptions of up to 30 minutes each, two transcript translations, and TXT or SRT export. Install
+              the extension for Studio Pro: unlimited transcription of files up to 90 minutes each, unlimited
+              transcript translation, Markdown/VTT export and local transcript history. Your files stay on your
+              device either way.
+            </p>
+          </details>
+
+          <details>
             <summary>Does Brevier work offline?</summary>
             <p>
               After the first model download, yes. Models are cached locally and reused — roughly 400 MB to 2.7 GB
-              depending on the engine and model.
+              depending on the engine and model. The Web Studio caches its models the same way; the page itself
+              still needs a connection the first time it loads.
             </p>
           </details>
 
           <details>
             <summary>Can I transcribe an audio or video file?</summary>
             <p>
-              Yes. File Transcription Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V,
+              Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V,
               MOV and WebM video (only the audio track is transcribed). The free plan includes two file
-              transcriptions of up to 30 minutes each and two on-device translation passes. Studio Pro adds
-              unlimited file transcription and transcript translation, files up to 90 minutes, Markdown and VTT
+              transcriptions of up to 30 minutes each and two transcript translations. Studio Pro adds unlimited
+              transcription of files up to 90 minutes each, unlimited transcript translation, Markdown and VTT
               export, and local transcript history. Files are processed on-device and are never uploaded.
             </p>
           </details>
@@ -551,8 +579,8 @@
           <details>
             <summary>Which languages are supported?</summary>
             <p>
-              All 39 languages are free — Auto picks an engine that supports the selected language — with no
-              account and no daily limits. Bilingual captions (original + translation together) are free too.
+              All 39 languages are free, with no account and no daily limits. Auto picks an engine that supports
+              the language you choose. Bilingual captions (original + translation together) are free too.
             </p>
           </details>
 
@@ -576,9 +604,9 @@
             <summary>What is Studio Pro?</summary>
             <p>
               Studio Pro is the optional paid upgrade for file transcription: $4.99 per month or $44.99 per year.
-              The free plan includes two free file transcriptions of up to 30 minutes each and two free on-device
-              translation passes; Pro adds unlimited file transcription and transcript translation, files up to
-              90 minutes, Markdown and VTT export, and local transcript history. Live captions, all 39 languages,
+              The free plan includes two file transcriptions of up to 30 minutes each and two transcript
+              translations; Studio Pro adds unlimited transcription of files up to 90 minutes each, unlimited transcript
+              translation, Markdown and VTT export, and local transcript history. Live captions, all 39 languages,
               bilingual captions and live on-device translation remain free.
             </p>
           </details>
@@ -588,7 +616,7 @@
             <p>
               Live captions are free. Studio Pro subscriptions and optional one-off tips fund
               development of the on-device engines. Existing yearly Patrons keep Studio Pro access at their current price;
-              one-off tips and legacy Supporter passes remain thank-you badges. Checkout is handled by ExtensionPay.
+              one-off tips are thank-you purchases that do not include Studio Pro. Checkout is handled by ExtensionPay.
             </p>
           </details>
 
@@ -618,6 +646,7 @@
             <ul>
               <li><a href="index.html#features">Features</a></li>
               <li><a href="index.html#studio">Studio</a></li>
+              <li><a href="studio/">Web Studio</a></li>
               <li><a href="index.html#engines">Engines</a></li>
               <li><a href="index.html#pricing">Pricing</a></li>
               <li><a href="index.html#faq">FAQ</a></li>
