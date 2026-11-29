@@ -116,8 +116,8 @@
 
           <h2>Studio file transcription</h2>
           <ul>
-            <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV and WebM video (the audio track is transcribed).</li>
-            <li>Studio accepts files up to 1 GB. The free plan includes two file transcriptions of up to 30 minutes each and two transcript translations; Studio Pro adds unlimited transcription of files up to 90 minutes each and unlimited transcript translation.</li>
+            <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
+            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions of any length and two transcript translations; Studio Pro adds unlimited transcription and unlimited transcript translation.</li>
             <li>The two free file transcriptions and two transcript translations are tracked in this browser profile; clearing the extension's data resets both counts.</li>
             <li>
               The <a href="studio/">Web Studio</a> runs the same free plan without installing the extension. It keeps
@@ -126,7 +126,7 @@
             </li>
             <li>Studio starts with Qwen3-ASR 1.7B in Auto, or you can pick another speech model. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
             <li>If live captions are running, stop them before starting Studio. Only one speech engine can run at a time.</li>
-            <li>If Chrome cannot decode a file, try MP3, M4A, WAV or an MP4 with AAC audio. Studio does not use a cloud fallback.</li>
+            <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
             <li>Studio Pro keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list in Studio.</li>
           </ul>
 
@@ -142,7 +142,7 @@
 
           <h2>Studio Pro and thank-you purchases</h2>
           <ul>
-            <li>Live captions are free. Studio Pro is $4.99/month or $44.99/year and unlocks unlimited transcription of files up to 90 minutes each, unlimited transcript translation, Markdown/VTT export and local transcript history.</li>
+            <li>Live captions are free. Studio Pro is $4.99/month or $44.99/year and unlocks unlimited transcription, unlimited transcript translation, Markdown/VTT export and local transcript history.</li>
             <li>Existing yearly Patrons keep Studio Pro access at their current price. One-off tips ($10) are thank-you purchases and do not include Studio Pro.</li>
             <li>
               After checkout, return to Brevier; Studio checks access again when the page regains focus. Use

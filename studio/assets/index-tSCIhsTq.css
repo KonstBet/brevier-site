@@ -142,7 +142,7 @@ button {
   gap: 11px;
 }
 
-.brand h1 {
+.brand-name {
   margin: 0;
   font-size: 19px;
   font-weight: 720;
@@ -207,7 +207,7 @@ button {
   text-transform: uppercase;
 }
 
-.intro h2 {
+.intro h1 {
   max-width: 720px;
   margin: 0 0 9px;
   font-size: clamp(23px, 3vw, 31px);
@@ -1129,6 +1129,50 @@ select {
   text-align: center;
 }
 
+.studio-about {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 28px 26px;
+  border-top: 1px solid var(--lc-border);
+  color: var(--lc-text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.studio-about h2 {
+  margin: 0 0 8px;
+  color: var(--lc-text);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.studio-about p {
+  max-width: 780px;
+  margin: 0 0 9px;
+}
+
+.studio-about details {
+  max-width: 780px;
+  margin-top: 6px;
+}
+
+.studio-about details + details {
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--lc-border) 60%, transparent);
+}
+
+.studio-about summary {
+  color: var(--lc-text);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.studio-about details p {
+  margin: 5px 0 2px;
+  color: var(--lc-text-muted);
+}
+
 .studio-footer {
   display: flex;
   flex-wrap: wrap;
@@ -1189,6 +1233,10 @@ summary:focus-visible {
 
   .studio-main {
     padding: 10px 18px 30px;
+  }
+
+  .studio-about {
+    padding: 18px 18px 22px;
   }
 }
 

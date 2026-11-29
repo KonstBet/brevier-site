@@ -557,8 +557,6 @@ function translationLanguageName(code) {
 const TRANSCRIPT_SAMPLE_RATE = 16e3;
 const STUDIO_FREE_RUNS = 2;
 const STUDIO_FREE_TRANSLATIONS = 2;
-const STUDIO_FREE_MAX_SECONDS = 30 * 60;
-const STUDIO_PRO_MAX_SECONDS = 90 * 60;
 function segmentHasTranslation(segment2) {
   return (segment2.translation ?? "").trim() !== "";
 }
@@ -1224,7 +1222,18 @@ class GpuAsrEngine {
     }
   }
 }
-const CHUNK_SECONDS = 30;
+class AudioSourceError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "AudioSourceError";
+  }
+}
+class AudioSourceUnsupportedError extends AudioSourceError {
+  constructor(message) {
+    super(message);
+    this.name = "AudioSourceUnsupportedError";
+  }
+}
 const SAMPLE_RATE = TRANSCRIPT_SAMPLE_RATE;
 class TranscriptionCancelledError extends Error {
   constructor() {
@@ -1249,8 +1258,11 @@ class BatchTranscriber {
   }
   engine = null;
   cancelled = false;
-  async transcribe(samples, settings2, language, callbacks, options2 = {}) {
+  abortController = null;
+  async transcribe(source, settings2, language, callbacks, options2 = {}) {
     if (this.cancelled) throw new TranscriptionCancelledError();
+    const abortController = new AbortController();
+    this.abortController = abortController;
     const order = studioEngineOrder(
       language,
       options2.preferSmallModel,
@@ -1298,33 +1310,35 @@ class BatchTranscriber {
         callbacks.onEngine?.(label);
         callbacks.onStatus("Transcribing…");
         callbacks.onProgress(null);
-        callbacks.onChunk?.(0);
-        const chunkSamples = CHUNK_SECONDS * SAMPLE_RATE;
+        callbacks.onChunk?.(source.totalSamples === null ? null : 0);
         let sent = 0;
-        let processedSamples = 0;
-        while (sent < samples.length) {
+        for await (const chunk of source.open(abortController.signal)) {
           if (this.cancelled) throw new TranscriptionCancelledError();
-          const end = Math.min(samples.length, sent + chunkSamples);
-          engine.pushBatchAudio(samples.slice(sent, end), SAMPLE_RATE);
-          processedSamples = await engine.flushBatch();
+          if (chunk.length === 0) continue;
+          engine.pushBatchAudio(chunk, SAMPLE_RATE);
+          sent += chunk.length;
+          const processed = await engine.flushBatch();
           if (this.cancelled) throw new TranscriptionCancelledError();
           if (engineError !== null) throw engineError;
           const tolerance = 4096;
-          if (processedSamples < end - tolerance) {
+          if (processed < sent - tolerance) {
             throw new Error("The engine did not process all audio in this chunk.");
           }
-          sent = end;
-          callbacks.onChunk?.(sent / samples.length);
-          callbacks.onStatus(`Transcribing… ${Math.round(sent / samples.length * 100)}%`);
+          const fraction = source.totalSamples !== null && source.totalSamples > 0 ? Math.min(1, sent / source.totalSamples) : null;
+          callbacks.onChunk?.(fraction);
+          callbacks.onStatus(
+            fraction === null ? "Transcribing…" : `Transcribing… ${Math.round(fraction * 100)}%`
+          );
         }
         if (this.cancelled) throw new TranscriptionCancelledError();
         callbacks.onStatus("Finishing the last lines…");
         await engine.stop();
         if (this.cancelled) throw new TranscriptionCancelledError();
         if (engineError !== null) throw engineError;
-        return { engine: label, processedSamples };
+        return { engine: label, processedSamples: sent };
       } catch (error) {
         if (this.cancelled) throw new TranscriptionCancelledError();
+        if (error instanceof AudioSourceError) throw error;
         const failure = engineError ?? error;
         if (engineError === null && failure instanceof TranscriptionCancelledError) {
           throw new TranscriptionCancelledError();
@@ -1345,11 +1359,97 @@ class BatchTranscriber {
   }
   async cancel() {
     this.cancelled = true;
+    this.abortController?.abort();
     const engine = this.engine;
     this.engine = null;
     await engine?.dispose();
   }
 }
+const scriptRel = /* @__PURE__ */ (function detectScriptRel() {
+  const relList = typeof document !== "undefined" && document.createElement("link").relList;
+  return relList && relList.supports && relList.supports("modulepreload") ? "modulepreload" : "preload";
+})();
+const assetsURL = function(dep, importerUrl) {
+  return new URL(dep, importerUrl).href;
+};
+const seen = {};
+const __vitePreload = function preload(baseModule, deps, importerUrl) {
+  let promise = Promise.resolve();
+  if (deps && deps.length > 0) {
+    let allSettled2 = function(promises) {
+      return Promise.all(
+        promises.map(
+          (p) => Promise.resolve(p).then(
+            (value) => ({ status: "fulfilled", value }),
+            (reason) => ({ status: "rejected", reason })
+          )
+        )
+      );
+    };
+    const links = document.getElementsByTagName("link");
+    const cspNonceMeta = document.querySelector(
+      "meta[property=csp-nonce]"
+    );
+    const cspNonce = cspNonceMeta?.nonce || cspNonceMeta?.getAttribute("nonce");
+    promise = allSettled2(
+      deps.map((dep) => {
+        dep = assetsURL(dep, importerUrl);
+        if (dep in seen) return;
+        seen[dep] = true;
+        const isCss = dep.endsWith(".css");
+        const cssSelector = isCss ? '[rel="stylesheet"]' : "";
+        const isBaseRelative = !!importerUrl;
+        if (isBaseRelative) {
+          for (let i = links.length - 1; i >= 0; i--) {
+            const link2 = links[i];
+            if (link2.href === dep && (!isCss || link2.rel === "stylesheet")) {
+              return;
+            }
+          }
+        } else if (document.querySelector(`link[href="${dep}"]${cssSelector}`)) {
+          return;
+        }
+        const link = document.createElement("link");
+        link.rel = isCss ? "stylesheet" : scriptRel;
+        if (!isCss) {
+          link.as = "script";
+        }
+        link.crossOrigin = "";
+        link.href = dep;
+        if (cspNonce) {
+          link.setAttribute("nonce", cspNonce);
+        }
+        document.head.appendChild(link);
+        if (isCss) {
+          return new Promise((res, rej) => {
+            link.addEventListener("load", res);
+            link.addEventListener(
+              "error",
+              () => rej(new Error(`Unable to preload CSS for ${dep}`))
+            );
+          });
+        }
+      })
+    );
+  }
+  function handlePreloadError(err) {
+    const e = new Event("vite:preloadError", {
+      cancelable: true
+    });
+    e.payload = err;
+    window.dispatchEvent(e);
+    if (!e.defaultPrevented) {
+      throw err;
+    }
+  }
+  return promise.then((res) => {
+    for (const item of res || []) {
+      if (item.status !== "rejected") continue;
+      handlePreloadError(item.reason);
+    }
+    return baseModule().catch(handlePreloadError);
+  });
+};
 function resampleTo16k(samples, inputRate) {
   if (inputRate === 16e3 || samples.length === 0) return samples;
   const ratio = inputRate / 16e3;
@@ -1374,8 +1474,8 @@ function resampleTo16k(samples, inputRate) {
   }
   return output;
 }
-const STUDIO_MAX_FILE_BYTES = 1024 * 1024 * 1024;
-const MAX_PRO_SAMPLES = STUDIO_PRO_MAX_SECONDS * TRANSCRIPT_SAMPLE_RATE + TRANSCRIPT_SAMPLE_RATE;
+const STUDIO_LEGACY_MAX_BYTES = 512 * 1024 * 1024;
+const STUDIO_LEGACY_MAX_SECONDS = 30 * 60;
 const STUDIO_FILE_EXTENSIONS = [
   "mp3",
   "m4a",
@@ -1386,26 +1486,29 @@ const STUDIO_FILE_EXTENSIONS = [
   "opus",
   "flac"
 ];
-const STUDIO_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm"];
+const STUDIO_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm", "mkv"];
 const STUDIO_VIDEO_MIME_TYPES = /* @__PURE__ */ new Set([
   "video/mp4",
   "video/x-m4v",
   "video/quicktime",
-  "video/webm"
+  "video/webm",
+  "video/x-matroska",
+  "audio/x-matroska"
 ]);
-const STUDIO_FORMAT_LIST = "MP3, M4A, AAC, WAV, OGG, Opus, FLAC, MP4, M4V, MOV or WebM";
+const STUDIO_FORMAT_LIST = "MP3, M4A, AAC, WAV, OGG, Opus, FLAC, MP4, M4V, MOV, WebM or MKV";
 const STUDIO_ACCEPT = [...STUDIO_FILE_EXTENSIONS, ...STUDIO_VIDEO_EXTENSIONS].map((extension) => `.${extension}`).join(",");
-function abortError() {
+const DECODE_FAILED_MESSAGE = "Chrome couldn't decode the audio in this file. Try MP4, MOV, WebM or MKV video, or MP3, M4A, WAV, OGG, Opus or FLAC audio.";
+function abortError$1() {
   return new DOMException("File decoding was cancelled.", "AbortError");
 }
 function throwIfAborted(signal) {
-  if (signal?.aborted) throw abortError();
+  if (signal?.aborted) throw abortError$1();
 }
 function abortable(promise, signal) {
   if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(abortError());
+  if (signal.aborted) return Promise.reject(abortError$1());
   return new Promise((resolve, reject) => {
-    const onAbort = () => reject(abortError());
+    const onAbort = () => reject(abortError$1());
     signal.addEventListener("abort", onAbort, { once: true });
     promise.then(
       (value) => {
@@ -1423,7 +1526,7 @@ function isStudioFile(file) {
   const lower = file.name.toLowerCase();
   return file.type.startsWith("audio/") || STUDIO_VIDEO_MIME_TYPES.has(file.type) || STUDIO_FILE_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`)) || STUDIO_VIDEO_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`));
 }
-function probeDuration(file, signal) {
+function probeDurationWithAudioElement(file, signal) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
     const audio = document.createElement("audio");
@@ -1438,7 +1541,7 @@ function probeDuration(file, signal) {
       resolve(duration);
     };
     const onAbort = () => finish(null);
-    const timer = window.setTimeout(() => finish(null), 8e3);
+    const timer = window.setTimeout(() => finish(null), 15e3);
     audio.preload = "metadata";
     audio.addEventListener(
       "loadedmetadata",
@@ -1487,23 +1590,28 @@ function mixToMono(channels) {
   for (let i = 0; i < length; i++) output[i] /= channels.length;
   return output;
 }
-async function decodeStudioFile(file, maxDurationSeconds, options2 = {}) {
+function fallbackTooLong(minutes) {
+  return new Error(
+    `This file is ${minutes} minutes long. The fallback decoder is limited to ${STUDIO_LEGACY_MAX_SECONDS / 60} minutes; convert the audio track to AAC in an MP4 or WebM file and try again.`
+  );
+}
+async function decodeWithWebAudio(file, options2 = {}) {
   const { signal, durationSeconds } = options2;
   throwIfAborted(signal);
   if (!isStudioFile(file)) {
     throw new Error(`Choose an audio or video file: ${STUDIO_FORMAT_LIST}.`);
   }
-  if (file.size > STUDIO_MAX_FILE_BYTES) {
-    throw new Error("This file is larger than 1 GB. Choose a smaller file or trim the video.");
-  }
-  const probed = durationSeconds !== void 0 ? durationSeconds : await probeDuration(file, signal);
-  throwIfAborted(signal);
-  if (probed !== null && probed > maxDurationSeconds + 1) {
+  if (file.size > STUDIO_LEGACY_MAX_BYTES) {
     throw new Error(
-      `This file is ${Math.ceil(probed / 60)} minutes long. The current limit is ${Math.floor(
-        maxDurationSeconds / 60
-      )} minutes.`
+      `This file is larger than the ${Math.round(
+        STUDIO_LEGACY_MAX_BYTES / (1024 * 1024)
+      )} MB fallback decoder limit. Convert the audio track to AAC in an MP4 or WebM file and try again.`
     );
+  }
+  const probed = durationSeconds !== void 0 ? durationSeconds : await probeDurationWithAudioElement(file, signal);
+  throwIfAborted(signal);
+  if (probed !== null && probed > STUDIO_LEGACY_MAX_SECONDS) {
+    throw fallbackTooLong(Math.ceil(probed / 60));
   }
   const context = new AudioContext({ sampleRate: TRANSCRIPT_SAMPLE_RATE });
   const closeOnAbort = () => {
@@ -1518,34 +1626,350 @@ async function decodeStudioFile(file, maxDurationSeconds, options2 = {}) {
       throwIfAborted(signal);
       buffer = await abortable(context.decodeAudioData(bytes), signal);
     } catch {
-      if (signal?.aborted) throw abortError();
-      throw new Error(
-        "Chrome couldn't decode the audio in this file. Try MP4, MOV or WebM video, or MP3, M4A, WAV, OGG, Opus or FLAC audio."
-      );
+      if (signal?.aborted) throw abortError$1();
+      throw new Error(DECODE_FAILED_MESSAGE);
     }
     if (!buffer) {
-      throw new Error(
-        "Chrome couldn't decode the audio in this file. Try MP4, MOV or WebM video, or MP3, M4A, WAV, OGG, Opus or FLAC audio."
-      );
+      throw new Error(DECODE_FAILED_MESSAGE);
     }
-    if (buffer.duration > maxDurationSeconds + 1) {
-      throw new Error(
-        `This file is ${Math.ceil(buffer.duration / 60)} minutes long. The current limit is ${Math.floor(
-          maxDurationSeconds / 60
-        )} minutes.`
-      );
+    if (buffer.duration > STUDIO_LEGACY_MAX_SECONDS + 1) {
+      throw fallbackTooLong(Math.ceil(buffer.duration / 60));
     }
     const mono = downmix(buffer);
     const resampled = context.sampleRate === TRANSCRIPT_SAMPLE_RATE ? mono : resampleTo16k(mono, context.sampleRate);
-    if (resampled.length > MAX_PRO_SAMPLES) {
-      throw new Error("This file is longer than the 90-minute Studio limit.");
-    }
     throwIfAborted(signal);
     return { samples: resampled };
   } finally {
     signal?.removeEventListener("abort", closeOnAbort);
     await context.close().catch(() => {
     });
+  }
+}
+const STUDIO_AUDIO_CHUNK_SECONDS = 30;
+class PcmChunker {
+  constructor(sampleRate, chunkSeconds = STUDIO_AUDIO_CHUNK_SECONDS) {
+    this.sampleRate = sampleRate;
+    this.chunkFrames = Math.max(1, Math.round(sampleRate * chunkSeconds));
+    this.native = new Float32Array(this.chunkFrames);
+  }
+  chunkFrames;
+  native;
+  fill = 0;
+  /** Native frames already placed on the output timeline. */
+  written = 0;
+  /** Native frames placed on the timeline so far. */
+  get framesWritten() {
+    return this.written;
+  }
+  /**
+   * Appends mono audio at `targetFrame` (native rate) and yields every full
+   * 16 kHz chunk. Frames before `targetFrame` are skipped and a gap is padded
+   * with silence, so the output keeps the source timeline.
+   */
+  *append(mono, targetFrame) {
+    let source = mono;
+    if (targetFrame > this.written) {
+      yield* this.pad(targetFrame - this.written);
+    } else if (targetFrame < this.written) {
+      const skip = this.written - targetFrame;
+      if (skip >= source.length) return;
+      source = source.subarray(skip);
+    }
+    yield* this.copy(source);
+  }
+  /** Buffers `count` native frames of silence. */
+  *pad(count) {
+    while (count > 0) {
+      const step = Math.min(count, this.chunkFrames - this.fill);
+      this.native.fill(0, this.fill, this.fill + step);
+      this.fill += step;
+      this.written += step;
+      count -= step;
+      yield* this.chunkWhenFull();
+    }
+  }
+  /** Buffers mono frames and yields every full chunk. */
+  *copy(mono) {
+    let offset = 0;
+    while (offset < mono.length) {
+      const step = Math.min(this.chunkFrames - this.fill, mono.length - offset);
+      this.native.set(mono.subarray(offset, offset + step), this.fill);
+      this.fill += step;
+      this.written += step;
+      offset += step;
+      yield* this.chunkWhenFull();
+    }
+  }
+  *chunkWhenFull() {
+    if (this.fill !== this.chunkFrames) return;
+    const chunk = this.flush();
+    if (chunk) yield chunk;
+  }
+  /** Returns the remaining partial chunk, or null when nothing is buffered. */
+  flush() {
+    if (this.fill === 0) return null;
+    const resampled = resampleTo16k(
+      this.native.subarray(0, this.fill),
+      this.sampleRate
+    );
+    const output = resampled.buffer === this.native.buffer ? resampled.slice() : resampled;
+    this.fill = 0;
+    return output.length > 0 ? output : null;
+  }
+}
+let mediabunnyPromise = null;
+let ac3Promise = null;
+function loadMediabunny() {
+  mediabunnyPromise ??= __vitePreload(() => import("./index-eRK9Lukp.js").then((n) => n.i), true ? [] : void 0, import.meta.url).catch((error) => {
+    mediabunnyPromise = null;
+    throw new AudioSourceError(
+      `The streaming audio decoder could not load. ${errorMessage(error)}`
+    );
+  });
+  return mediabunnyPromise;
+}
+function inputFormats(mm) {
+  return [mm.MP4, mm.QTFF, mm.MATROSKA, mm.WEBM, mm.MP3, mm.WAVE, mm.OGG, mm.ADTS, mm.FLAC];
+}
+function ensureAc3(workerUrl) {
+  if (!workerUrl) {
+    return Promise.reject(
+      new AudioSourceUnsupportedError(
+        "Dolby Digital audio needs the bundled AC-3 decoder, which is unavailable in this build."
+      )
+    );
+  }
+  ac3Promise ??= (async () => {
+    globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
+    const { registerAc3Decoder } = await __vitePreload(async () => {
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C-BsVBa4.js");
+      return { registerAc3Decoder: registerAc3Decoder2 };
+    }, true ? [] : void 0, import.meta.url);
+    registerAc3Decoder();
+  })().catch((error) => {
+    ac3Promise = null;
+    throw new AudioSourceError(
+      `The Dolby Digital decoder could not start. ${errorMessage(error)}`
+    );
+  });
+  return ac3Promise;
+}
+function abortError() {
+  return new DOMException("File decoding was cancelled.", "AbortError");
+}
+const CODEC_LABELS = {
+  aac: "AAC",
+  opus: "Opus",
+  mp3: "MP3",
+  vorbis: "Vorbis",
+  flac: "FLAC",
+  ac3: "Dolby Digital (AC-3)",
+  eac3: "Dolby Digital Plus (E-AC-3)",
+  dts: "DTS",
+  truehd: "Dolby TrueHD",
+  alac: "Apple Lossless (ALAC)"
+};
+function codecLabel(codec) {
+  if (!codec) return "This audio format";
+  if (codec.startsWith("pcm-")) return "PCM";
+  return CODEC_LABELS[codec] ?? codec.toUpperCase();
+}
+function unsupportedCodecMessage(codec) {
+  const label = codec ? `${codecLabel(codec)} audio` : "This audio track";
+  return `${label} isn't supported by Chrome's on-device decoder. Convert the audio track to AAC, AC-3 or MP3 and try again.`;
+}
+function noDecoderMessage() {
+  return "This browser doesn't support on-device audio decoding. Try current desktop Chrome.";
+}
+class MediabunnyAudioSource {
+  constructor(file, formats, totalSamples) {
+    this.file = file;
+    this.formats = formats;
+    this.totalSamples = totalSamples;
+  }
+  async *open(signal) {
+    throwIfAborted(signal);
+    const mm = await loadMediabunny();
+    const input = new mm.Input({
+      formats: this.formats,
+      source: new mm.BlobSource(this.file)
+    });
+    const onAbort = () => input.dispose();
+    signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      const track = await input.getPrimaryAudioTrack();
+      if (!track) throw new AudioSourceError("This file has no audio track.");
+      const sampleRate = await track.getSampleRate();
+      if (!Number.isFinite(sampleRate) || sampleRate <= 0) {
+        throw new AudioSourceError("This file has an invalid audio sample rate.");
+      }
+      const sink = new mm.AudioBufferSink(track);
+      const chunker = new PcmChunker(sampleRate);
+      for await (const { buffer, timestamp } of sink.buffers()) {
+        throwIfAborted(signal);
+        const channels = [];
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+          channels.push(buffer.getChannelData(channel));
+        }
+        const target = Number.isFinite(timestamp) ? Math.round(timestamp * sampleRate) : chunker.framesWritten;
+        for (const chunk of chunker.append(mixToMono(channels), target)) {
+          yield chunk;
+        }
+      }
+      const tail = chunker.flush();
+      if (tail) yield tail;
+    } catch (error) {
+      if (signal?.aborted) throw abortError();
+      if (error instanceof AudioSourceError) throw error;
+      throw new AudioSourceError(errorMessage(error));
+    } finally {
+      signal?.removeEventListener("abort", onAbort);
+      input.dispose();
+    }
+  }
+  dispose() {
+  }
+}
+class LegacyAudioSource {
+  constructor(samples, totalSamples) {
+    this.samples = samples;
+    this.totalSamples = totalSamples;
+  }
+  released = false;
+  async *open(signal) {
+    if (this.released) throw new AudioSourceError("The decoded audio was released.");
+    const chunk = STUDIO_AUDIO_CHUNK_SECONDS * TRANSCRIPT_SAMPLE_RATE;
+    for (let offset = 0; offset < this.samples.length; offset += chunk) {
+      throwIfAborted(signal);
+      if (this.released) throw new AudioSourceError("The decoded audio was released.");
+      yield this.samples.slice(
+        offset,
+        Math.min(this.samples.length, offset + chunk)
+      );
+    }
+  }
+  dispose() {
+    this.released = true;
+    this.samples = new Float32Array(0);
+  }
+}
+async function openMediabunny(file, options2) {
+  const mm = await loadMediabunny();
+  const formats = inputFormats(mm);
+  const input = new mm.Input({
+    formats,
+    source: new mm.BlobSource(file)
+  });
+  try {
+    throwIfAborted(options2.signal);
+    if (!await input.canRead()) {
+      throw new AudioSourceUnsupportedError(
+        `This file's container isn't supported. Try ${STUDIO_FORMAT_LIST}.`
+      );
+    }
+    const track = await input.getPrimaryAudioTrack();
+    if (!track) {
+      throw new AudioSourceError("This file has no audio track.");
+    }
+    const codec = await track.getCodec();
+    if (codec === "ac3" || codec === "eac3") {
+      await ensureAc3(options2.ac3WorkerUrl);
+    }
+    let decodable = false;
+    try {
+      decodable = await track.canDecode();
+    } catch {
+      decodable = false;
+    }
+    if (!decodable) {
+      if (typeof AudioDecoder === "undefined") {
+        throw new AudioSourceUnsupportedError(noDecoderMessage());
+      }
+      throw new AudioSourceUnsupportedError(unsupportedCodecMessage(codec));
+    }
+    let end = null;
+    try {
+      const computed = await track.computeDuration();
+      if (Number.isFinite(computed) && computed > 0) end = computed;
+    } catch {
+    }
+    if (end === null && options2.durationSeconds !== void 0) {
+      const hinted = options2.durationSeconds;
+      if (Number.isFinite(hinted) && hinted > 0) end = hinted;
+    }
+    const totalSamples = end === null ? null : Math.round(end * TRANSCRIPT_SAMPLE_RATE);
+    return new MediabunnyAudioSource(file, formats, totalSamples);
+  } catch (error) {
+    if (options2.signal?.aborted) throw abortError();
+    if (error instanceof AudioSourceError) throw error;
+    throw new AudioSourceError(
+      `This file couldn't be read as audio. ${errorMessage(error)}`
+    );
+  } finally {
+    input.dispose();
+  }
+}
+async function openLegacy(file, options2) {
+  const decoded = await decodeWithWebAudio(file, options2);
+  return new LegacyAudioSource(decoded.samples, decoded.samples.length);
+}
+async function openStudioAudio(file, options2 = {}) {
+  throwIfAborted(options2.signal);
+  if (!isStudioFile(file)) {
+    throw new AudioSourceUnsupportedError(
+      `Choose an audio or video file: ${STUDIO_FORMAT_LIST}.`
+    );
+  }
+  let streamingError = null;
+  try {
+    return await openMediabunny(file, options2);
+  } catch (error) {
+    if (options2.signal?.aborted) throw abortError();
+    if (!(error instanceof AudioSourceUnsupportedError)) throw error;
+    streamingError = error;
+  }
+  if (file.size <= STUDIO_LEGACY_MAX_BYTES) {
+    try {
+      return await openLegacy(file, options2);
+    } catch (error) {
+      if (options2.signal?.aborted) throw abortError();
+      throw streamingError;
+    }
+  }
+  throw streamingError;
+}
+async function probeDuration(file, signal) {
+  const lower = file.name.toLowerCase();
+  const matroska = file.type === "video/x-matroska" || file.type === "audio/x-matroska" || lower.endsWith(".mkv");
+  if (matroska) {
+    const parsed = await probeDurationWithMediabunny(file);
+    if (parsed !== null || signal?.aborted) return parsed;
+  }
+  const duration = await probeDurationWithAudioElement(file, signal);
+  if (duration !== null || signal?.aborted) return duration;
+  return probeDurationWithMediabunny(file);
+}
+async function probeDurationWithMediabunny(file, signal) {
+  try {
+    const mm = await loadMediabunny();
+    const input = new mm.Input({
+      formats: inputFormats(mm),
+      source: new mm.BlobSource(file)
+    });
+    try {
+      if (!await input.canRead()) return null;
+      const track = await input.getPrimaryAudioTrack();
+      if (track) {
+        const duration = await track.computeDuration();
+        return Number.isFinite(duration) && duration > 0 ? duration : null;
+      }
+      const containerDuration = await input.computeDuration();
+      return Number.isFinite(containerDuration) && containerDuration > 0 ? containerDuration : null;
+    } finally {
+      input.dispose();
+    }
+  } catch {
+    return null;
   }
 }
 const DEFAULT_DELAY_MS = 600;
@@ -2092,6 +2516,9 @@ function createWebHost() {
       STUDIO_FREE_TRANSLATIONS,
       localStorageQuota
     ),
+    get ac3WorkerUrl() {
+      return new URL("./ac3/mediabunny-ac3.worker.js", window.location.href).href;
+    },
     async readStudioModel() {
       try {
         return globalThis.localStorage?.getItem(STUDIO_MODEL_KEY) ?? null;
@@ -2839,6 +3266,7 @@ let historyRequest = 0;
 let historyOpenRequest = 0;
 let fileSelectionRequest = 0;
 let canSeek = false;
+let previewUnavailable = false;
 let freeRunsUsed = 0;
 let freeRunCounted = false;
 let freeRunWrite = null;
@@ -2898,12 +3326,6 @@ function formatBytes(bytes) {
 }
 function formatDuration(seconds) {
   return formatClock(seconds * TRANSCRIPT_SAMPLE_RATE);
-}
-function fileLimitSeconds() {
-  return pro ? STUDIO_PRO_MAX_SECONDS : STUDIO_FREE_MAX_SECONDS;
-}
-function fileTooLong() {
-  return selectedDuration !== null && selectedDuration > fileLimitSeconds() + 1;
 }
 function selectedLanguage() {
   return ui.language.value || settings.language;
@@ -3179,10 +3601,6 @@ function updateLimitNote() {
     return;
   }
   const length = formatDuration(selectedDuration);
-  if (fileTooLong()) {
-    ui.limitNote.textContent = pro ? `${length} · This is longer than the 90-minute Studio limit. Choose a shorter file.` : `${length} · The free plan is limited to 30-minute files. Studio Pro accepts files up to 90 minutes each.`;
-    return;
-  }
   const left = host.freeRuns.left(freeRunsUsed);
   const translations = host.freeTranslations.left(freeTranslationsUsed);
   if (!pro && left === 0) {
@@ -3192,10 +3610,9 @@ function updateLimitNote() {
   ui.limitNote.textContent = pro ? `${length} · Full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left · ${translations} transcript ${translations === 1 ? "translation" : "translations"} left.`;
 }
 function updateStartState() {
-  const tooLong = fileTooLong();
   const noFreeRuns = !pro && host.freeRuns.left(freeRunsUsed) === 0;
   const locked = busy || translationBusy;
-  ui.startButton.disabled = locked || selectedFile === null || tooLong || noFreeRuns;
+  ui.startButton.disabled = locked || selectedFile === null || noFreeRuns;
   ui.language.disabled = locked;
   ui.studioModel.disabled = locked;
   ui.replaceFile.disabled = locked;
@@ -3203,8 +3620,8 @@ function updateStartState() {
   setHidden(ui.startButton, busy);
   setHidden(ui.cancelButton, !busy);
   ui.cancelButton.disabled = false;
-  setHidden(ui.upgradeInline, pro || busy || !tooLong && !noFreeRuns);
-  ui.upgradeInline.textContent = noFreeRuns ? "Get Studio Pro" : "Transcribe up to 90 minutes";
+  setHidden(ui.upgradeInline, pro || busy || !noFreeRuns);
+  ui.upgradeInline.textContent = "Get Studio Pro";
   if (!busy) {
     ui.startButton.textContent = noFreeRuns && selectedFile !== null ? "No free transcriptions left" : currentDocument ? "Transcribe again" : "Transcribe file";
   }
@@ -3361,14 +3778,6 @@ async function acceptFile(file) {
     showError(`Choose an audio or video file: ${STUDIO_FORMAT_LIST}.`);
     return;
   }
-  if (file.size > STUDIO_MAX_FILE_BYTES) {
-    showError(
-      `This file is ${formatBytes(file.size)}. Studio accepts files up to ${formatBytes(
-        STUDIO_MAX_FILE_BYTES
-      )}.`
-    );
-    return;
-  }
   if (!await flushScheduledSave()) {
     showError("Could not save the open transcript. Use Retry save before choosing another file.");
     return;
@@ -3380,13 +3789,14 @@ async function acceptFile(file) {
   selectedFile = file;
   selectedDuration = null;
   durationProbeDone = false;
+  previewUnavailable = false;
   selectedObjectUrl = URL.createObjectURL(file);
   ui.player.src = selectedObjectUrl;
   setHidden(ui.player, false);
   canSeek = true;
   refreshTranscriptTarget();
   ui.fileName.textContent = file.name;
-  ui.fileDetails.textContent = `${formatBytes(file.size)} · checking duration…`;
+  paintFileDetails(null);
   setHidden(ui.fileCard, false);
   setHidden(ui.dropZone, true);
   setHidden(ui.paywall, true);
@@ -3400,10 +3810,15 @@ async function acceptFile(file) {
     if (selectedFile !== target) return;
     selectedDuration = duration;
     durationProbeDone = true;
-    ui.fileDetails.textContent = duration === null ? `${formatBytes(file.size)} · duration unavailable` : `${formatBytes(file.size)} · ${formatDuration(duration)}`;
+    paintFileDetails(duration);
     updateLimitNote();
     updateStartState();
   });
+}
+function paintFileDetails(duration) {
+  if (selectedFile === null) return;
+  const length = duration !== null ? formatDuration(duration) : durationProbeDone ? "duration unavailable" : "checking duration…";
+  ui.fileDetails.textContent = `${formatBytes(selectedFile.size)} · ${length}${previewUnavailable ? " · preview unavailable" : ""}`;
 }
 function handleFiles(files) {
   const file = files?.[0];
@@ -3710,6 +4125,7 @@ async function startTranscription() {
   setProgress(null, "Starting…");
   setStatus("Preparing Studio…");
   const file = selectedFile;
+  let audioSource = null;
   try {
     if (!await flushScheduledSave()) {
       throw new Error("Could not save the open transcript. Use Retry save before starting.");
@@ -3720,21 +4136,16 @@ async function startTranscription() {
     freeRunsUsed = await host.freeRuns.read();
     if (cancelRequested) throw new TranscriptionCancelledError();
     if (!pro && host.freeRuns.left(freeRunsUsed) === 0) throw new FreeRunsExhaustedError();
-    const maxSeconds = pro ? STUDIO_PRO_MAX_SECONDS : STUDIO_FREE_MAX_SECONDS;
-    if (selectedDuration !== null && selectedDuration > maxSeconds + 1) {
-      throw new Error(
-        pro ? "This file is longer than the 90-minute Studio limit." : "The free plan accepts files up to 30 minutes long. Studio Pro accepts files up to 90 minutes long."
-      );
-    }
-    setProgress(null, "Decoding audio…");
-    setStatus("Chrome is decoding the file on this device…");
+    setProgress(null, "Preparing audio…");
+    setStatus("Reading only the audio track on this device…");
     decodeController = new AbortController();
-    const decoded = await decodeStudioFile(file, maxSeconds, {
+    const source = await openStudioAudio(file, {
       signal: decodeController.signal,
-      durationSeconds: selectedDuration ?? void 0
+      durationSeconds: selectedDuration ?? void 0,
+      ac3WorkerUrl: host.ac3WorkerUrl
     });
+    audioSource = source;
     if (cancelRequested) throw new TranscriptionCancelledError();
-    const samples = decoded.samples;
     segments = [];
     lastCaptionEnd = 0;
     freeRunCounted = false;
@@ -3744,7 +4155,7 @@ async function startTranscription() {
     historyBacked = false;
     historySaveFailed = false;
     translationRunKind = null;
-    canSeek = true;
+    canSeek = !previewUnavailable;
     ui.translateStatus.textContent = "";
     hideTranslationProgress();
     setHidden(ui.transcriptSection, false);
@@ -3752,9 +4163,10 @@ async function startTranscription() {
     const runLanguage = selectedLanguage();
     setProgress(0, "Loading the speech model…");
     setStatus("Loading the best on-device model. First use downloads it once.");
+    if (cancelRequested) throw new TranscriptionCancelledError();
     const active = new BatchTranscriber();
     transcriber = active;
-    const result = await active.transcribe(samples, settings, runLanguage, {
+    const result = await active.transcribe(source, settings, runLanguage, {
       onStatus: (detail) => {
         setStatus(detail);
         if (detail.startsWith("Loading")) setProgress(null, detail);
@@ -3787,7 +4199,7 @@ async function startTranscription() {
       id: crypto.randomUUID(),
       title: file.name,
       language: runLanguage,
-      durationSamples: decoded.samples.length,
+      durationSamples: source.totalSamples ?? result.processedSamples,
       createdAt: Date.now(),
       segments
     };
@@ -3828,6 +4240,7 @@ async function startTranscription() {
     }
     if (segments.length === 0) setHidden(ui.transcriptSection, true);
   } finally {
+    audioSource?.dispose();
     if (freeRunWrite) await freeRunWrite;
     transcriber = null;
     decodeController = null;
@@ -4129,6 +4542,13 @@ function wireEvents() {
   ui.pickFile.addEventListener("click", () => ui.fileInput.click());
   ui.replaceFile.addEventListener("click", () => ui.fileInput.click());
   ui.fileInput.addEventListener("change", () => handleFiles(ui.fileInput.files));
+  ui.player.addEventListener("error", () => {
+    if (selectedFile === null) return;
+    previewUnavailable = true;
+    canSeek = false;
+    setHidden(ui.player, true);
+    paintFileDetails(selectedDuration);
+  });
   ui.dropZone.addEventListener("dragover", (event) => {
     event.preventDefault();
     ui.dropZone.classList.add("is-over");
@@ -4232,3 +4652,6 @@ async function init() {
   await refreshEntitlement();
 }
 void init();
+export {
+  __vitePreload as _
+};

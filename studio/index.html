@@ -7,19 +7,40 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b1220'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='system-ui,sans-serif' font-size='18' font-weight='700' fill='%23ffffff'%3EB%3C/text%3E%3C/svg%3E"
     />
+    <title>Transcribe audio and video to text — Brevier Studio</title>
     <meta
       name="description"
-      content="Turn an audio or video file into a timed transcript locally in Chrome. Free plan: two file transcriptions of up to 30 minutes each. Studio Pro is available in the Brevier extension."
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
     />
-    <title>Brevier Studio — file transcription</title>
-    <script type="module" crossorigin src="./assets/index-Bwdlhlh5.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-uiW2ChCQ.css">
+    <link rel="canonical" href="https://konstbet.github.io/brevier-site/studio/" />
+    <meta name="theme-color" content="#0b1220" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Brevier" />
+    <meta property="og:title" content="Transcribe audio and video to text — Brevier Studio" />
+    <meta
+      property="og:description"
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
+    />
+    <meta property="og:url" content="https://konstbet.github.io/brevier-site/studio/" />
+    <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="800" />
+    <meta property="og:image:alt" content="Brevier Studio showing a timed transcript next to local transcript history" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Transcribe audio and video to text — Brevier Studio" />
+    <meta
+      name="twitter:description"
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
+    />
+    <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
+    <script type="module" crossorigin src="./assets/index-DkF1rr1m.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-tSCIhsTq.css">
   </head>
   <body>
     <header class="studio-header">
       <div class="brand">
         <div>
-          <h1>Brevier Studio</h1>
+          <div class="brand-name">Brevier Studio</div>
           <p>Private file transcription</p>
         </div>
       </div>
@@ -40,7 +61,7 @@
     <main class="studio-main">
       <section class="workspace" aria-labelledby="workspaceHeading">
         <div class="intro">
-          <h2 id="workspaceHeading">Turn a recording into an editable transcript.</h2>
+          <h1 id="workspaceHeading">Transcribe audio and video to text</h1>
           <p>
             Drop in an audio or video file. Brevier transcribes it locally into an editable
             transcript you can copy or export. Nothing is uploaded.
@@ -48,12 +69,12 @@
           <div class="limit-row" aria-label="File limits">
             <span class="limit-item">
               <span class="limit-label">Free</span>
-              <span class="limit-value">30 min · 1 GB per file</span>
+              <span class="limit-value">2 transcriptions</span>
             </span>
             <span class="limit-divider" aria-hidden="true"></span>
             <span class="limit-item">
               <span class="limit-label is-pro">Studio Pro</span>
-              <span class="limit-value">90 min · 1 GB per file</span>
+              <span class="limit-value">Unlimited</span>
             </span>
           </div>
         </div>
@@ -75,7 +96,7 @@
             <path d="M5 20h14" />
           </svg>
           <strong>Drop an audio or video file here</strong>
-          <span>MP3, M4A, AAC, WAV, OGG, Opus, FLAC · MP4, M4V, MOV or WebM</span>
+          <span>MP3, M4A, AAC, WAV, OGG, Opus, FLAC · MP4, M4V, MOV, WebM or MKV</span>
           <div class="drop-actions">
             <button id="pickFile" class="button primary" type="button">Choose file</button>
             <button id="pasteTextButton" class="button ghost" type="button">Translate text</button>
@@ -195,7 +216,7 @@
               Cancel
             </button>
             <button id="upgradeInline" class="button subtle large hidden" type="button">
-              Transcribe up to 90 minutes
+              Get Studio Pro
             </button>
           </div>
 
@@ -219,12 +240,11 @@
         <section id="paywall" class="panel paywall hidden" aria-labelledby="paywallHeading">
           <div>
             <p class="eyebrow">Studio Pro</p>
-            <h3 id="paywallHeading">Longer files, no count limit.</h3>
+            <h3 id="paywallHeading">Unlimited transcription, translation and history.</h3>
             <p>
-              Two free file transcriptions of up to 30 minutes each, plus two transcript
-              translations. Studio Pro gives you unlimited transcription of files up to 90 minutes
-              each, unlimited transcript translation, Markdown/VTT export and local transcript
-              history.
+              Two free file transcriptions and two transcript translations, with TXT and SRT
+              export. Studio Pro gives you unlimited transcription and transcript translation,
+              Markdown/VTT export and local transcript history.
             </p>
           </div>
           <div class="paywall-actions">
@@ -340,6 +360,42 @@
         </div>
       </aside>
     </main>
+
+    <section class="studio-about" aria-labelledby="aboutHeading">
+      <h2 id="aboutHeading">How Brevier Studio transcribes a file</h2>
+      <p>
+        Brevier reads only the audio track of the file you choose, decodes it in chunks, and
+        transcribes it with an on-device speech model. Audio, transcripts and translations never
+        leave this computer. There is no file-size or length limit.
+      </p>
+      <p>
+        Drop in MP3, M4A, AAC, WAV, OGG, Opus or FLAC audio, or MP4, M4V, MOV, WebM or MKV video.
+        Edit the timed lines, click a timestamp to replay that part, then copy or export TXT or SRT;
+        Studio Pro adds Markdown and VTT export plus local transcript history.
+      </p>
+      <details>
+        <summary>Are my files uploaded?</summary>
+        <p>
+          No. The file is read locally in Chrome, transcribed on-device, and released. Nothing is sent to a
+          server.
+        </p>
+      </details>
+      <details>
+        <summary>Does it work offline?</summary>
+        <p>
+          After the speech model has downloaded once (roughly 400 MB to 2.7 GB depending on the model),
+          transcription works without a network connection. On the web, the page itself still needs a
+          connection the first time it loads.
+        </p>
+      </details>
+      <details>
+        <summary>Which languages and formats are supported?</summary>
+        <p>
+          All 39 live-caption languages are available in Studio, and the free plan includes two transcript
+          translations. Supported files are listed above; only the audio track is transcribed.
+        </p>
+      </details>
+    </section>
 
     <footer class="studio-footer">
       <a id="siteHome" class="footer-link hidden" href="../">Brevier home</a>
