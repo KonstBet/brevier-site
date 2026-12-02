@@ -35978,6 +35978,28 @@ function ctcGreedyIds(logits, frames, vocab) {
   }
   return ids;
 }
+function totalSamples(queued, incoming) {
+  let total = incoming;
+  for (const job of queued) total += job.samples;
+  return total;
+}
+function selectDecodeEviction(queued, incomingSamples, budget, batch = false) {
+  if (batch || queued.length === 0) return -1;
+  const total = totalSamples(queued, incomingSamples);
+  if (total <= budget.softSamples) return -1;
+  const oldest = (predicate) => {
+    for (let index = 0; index < queued.length; index += 1) {
+      if (predicate(queued[index])) return index;
+    }
+    return -1;
+  };
+  const partial = oldest((job) => job.kind === "interim");
+  if (partial >= 0) return partial;
+  const correction = oldest((job) => job.kind === "final" && job.hasText);
+  if (correction >= 0) return correction;
+  if (total > budget.hardSamples) return oldest((job) => job.kind === "final");
+  return -1;
+}
 const DEFAULT_SEGMENTATION = {
   // Measured on 12 real Japanese clips through the live pipeline with a music
   // bed: 0.2/0.15 recovered quiet onsets the stock 0.3/0.2 cut off, moved the
@@ -36024,7 +36046,12 @@ const DEFAULT_SEGMENTATION = {
   // narration. Run up to 1.5 s longer until at least a cue pause appears;
   // an 8 s cap measured no CER loss against 6 s, so the extra second is
   // within known-good territory while preserving the 6 s target.
-  maxUtteranceOverrunSamples: 1.5 * 16e3
+  maxUtteranceOverrunSamples: 1.5 * 16e3,
+  // Disabled for live and Studio. Prepared video captions pass the same
+  // values explicitly through the batch init message.
+  startupSamples: 0,
+  startupMaxUtteranceSamples: 6 * 16e3,
+  startupMaxUtteranceOverrunSamples: 1.5 * 16e3
 };
 class SpeechSegmenter {
   config;
@@ -36095,7 +36122,7 @@ class SpeechSegmenter {
       this.emitCurrent(false);
       return;
     }
-    if (this.currentLength >= this.config.maxUtteranceSamples) {
+    if (this.currentLength >= this.currentCap()) {
       this.cutAtMax();
     }
   }
@@ -36132,18 +36159,29 @@ class SpeechSegmenter {
       pauseSamples: this.pauseSamples.slice()
     };
   }
+  /** True while the open utterance started inside the post-reset startup window. */
+  inStartupWindow() {
+    const startup = this.config.startupSamples ?? 0;
+    return startup > 0 && this.currentStartSample < startup;
+  }
+  /** Line cap for the open utterance: short during startup, long afterwards. */
+  currentCap() {
+    return this.inStartupWindow() ? this.config.startupMaxUtteranceSamples ?? this.config.maxUtteranceSamples : this.config.maxUtteranceSamples;
+  }
+  currentOverrun() {
+    return this.inStartupWindow() ? this.config.startupMaxUtteranceOverrunSamples ?? this.config.maxUtteranceOverrunSamples : this.config.maxUtteranceOverrunSamples;
+  }
   /**
    * Ends the open line once the cap is reached. If a completed pause is in
    * the buffer, split there: the first line ends at the speech before the
    * pause and the post-pause audio becomes the start of the next line. This
-   * keeps lines near the 6 s target instead of cutting mid-word. With no
-   * pause, run into the overrun and cut hard only when it expires.
+   * keeps lines near the target instead of cutting mid-word. With no pause,
+   * run into the overrun and cut hard only when it expires.
    */
   cutAtMax() {
-    const minSplit = Math.max(
-      this.config.minSpeechSamples,
-      this.config.maxUtteranceSamples / 2
-    );
+    const cap = this.currentCap();
+    const overrun = this.currentOverrun();
+    const minSplit = Math.max(this.config.minSpeechSamples, cap / 2);
     for (let i = this.pauseSamples.length - 1; i >= 0; i--) {
       const splitEnd = this.pauseStarts[i] - this.currentStartSample;
       const resume = this.pauseSamples[i] - this.currentStartSample;
@@ -36153,7 +36191,7 @@ class SpeechSegmenter {
       this.emitAtPause(i);
       return;
     }
-    if (this.currentLength >= this.config.maxUtteranceSamples + this.config.maxUtteranceOverrunSamples) {
+    if (this.currentLength >= cap + overrun) {
       this.emitCurrent(true);
     }
   }
@@ -36558,8 +36596,10 @@ const CPU_DECODE_TIMEOUT_MS = 12e4;
 const BATCH_DECODE_TIMEOUT_MS = 12e4;
 const VAD_TIMEOUT_MS = 1e4;
 const VAD_RETRY_MS = 3e4;
-const MAX_PENDING_SECONDS = 30;
-const MAX_QUEUED_DECODES = 6;
+const MAX_PENDING_SECONDS = 120;
+const DECODE_SOFT_BUDGET_SAMPLES = 30 * SAMPLE_RATE;
+const DECODE_HARD_BUDGET_SAMPLES = 60 * SAMPLE_RATE;
+const MAX_QUEUED_LAG_MS = 12e3;
 const MAX_DECODE_LAG_MS = 8e3;
 const BATCH_MAX_UTTERANCE_SECONDS = 20;
 class EngineStallError extends Error {
@@ -36589,8 +36629,10 @@ let progressSizeMB;
 let lastProgressPostAt = 0;
 let tdtModel = PARAKEET_TDT_MODEL;
 let overrides = {};
+let initSegmentation;
+let initMinMeanProbability;
 function minMeanProbability() {
-  return overrides.minMeanProbability ?? MIN_MEAN_PROBABILITY;
+  return overrides.minMeanProbability ?? initMinMeanProbability ?? MIN_MEAN_PROBABILITY;
 }
 function interimFirstSamples() {
   return (overrides.interimFirstSeconds ?? INTERIM_DEFAULTS[family].first) * SAMPLE_RATE;
@@ -36642,22 +36684,53 @@ function withTimeout(promise, ms2, message) {
 function activeDecodeCount() {
   return decodeQueue.length + (decodeRunning ? 1 : 0);
 }
-function enqueueDecode(task, kind, lineId) {
-  if (!batchMode && activeDecodeCount() >= MAX_QUEUED_DECODES) {
-    let dropIndex = decodeQueue.findIndex((job) => job.kind === "final");
-    if (dropIndex < 0) dropIndex = 0;
-    const [dropped] = decodeQueue.splice(dropIndex, 1);
-    if (dropped?.kind === "interim" && dropped.lineId === interimLineId) {
-      interimLineId = null;
-      interimQueued = false;
+function enqueueDecode(task, kind, lineId, options2 = {}) {
+  const hasText = options2.hasText === true;
+  const samples = options2.samples ?? 0;
+  if (!batchMode) {
+    for (; ; ) {
+      const index = selectDecodeEviction(
+        decodeQueue,
+        samples,
+        { softSamples: DECODE_SOFT_BUDGET_SAMPLES, hardSamples: DECODE_HARD_BUDGET_SAMPLES },
+        false
+      );
+      if (index < 0) break;
+      const [dropped] = decodeQueue.splice(index, 1);
+      if (dropped.kind === "interim" && dropped.lineId === interimLineId) {
+        interimLineId = null;
+        interimQueued = false;
+      }
+      const now = Date.now();
+      if (now - lastQueueWarnAt > 1e4) {
+        lastQueueWarnAt = now;
+        const what = dropped.kind === "interim" ? "partial" : dropped.hasText ? "correction" : "line";
+        console.warn(`[brevier] dropped a queued ${what} to catch up`);
+      }
     }
-    const now = Date.now();
-    if (now - lastQueueWarnAt > 1e4) {
-      lastQueueWarnAt = now;
-      console.warn("[brevier] dropping an old queued decode to keep captions live");
+    const oldest = decodeQueue[0];
+    if (oldest && Date.now() - oldest.queuedAt > MAX_QUEUED_LAG_MS) {
+      decodeQueue.shift();
+      if (oldest.kind === "interim" && oldest.lineId === interimLineId) {
+        interimLineId = null;
+        interimQueued = false;
+      }
+      const now = Date.now();
+      if (now - lastQueueWarnAt > 1e4) {
+        lastQueueWarnAt = now;
+        console.warn("[brevier] skipped the oldest queued line to stay live");
+      }
     }
   }
-  decodeQueue.push({ task, session, queuedAt: Date.now(), kind, lineId });
+  decodeQueue.push({
+    task,
+    session,
+    queuedAt: Date.now(),
+    kind,
+    lineId,
+    hasText,
+    samples
+  });
   void runDecodeQueue();
 }
 async function runDecodeQueue() {
@@ -36668,13 +36741,8 @@ async function runDecodeQueue() {
       const job = decodeQueue.shift();
       if (!job) break;
       if (job.session !== session) continue;
-      if (!batchMode && Date.now() - job.queuedAt > MAX_DECODE_LAG_MS) {
-        if (job.kind === "interim") {
-          clearInterim(job.lineId);
-          continue;
-        }
-        console.warn("[brevier] decode lane fell behind the live audio; resyncing");
-        dropStaleAudio();
+      if (!batchMode && job.kind === "interim" && Date.now() - job.queuedAt > MAX_DECODE_LAG_MS) {
+        clearInterim(job.lineId);
         continue;
       }
       try {
@@ -36717,16 +36785,22 @@ function reportProgress(progress) {
     sizeMB: progressSizeMB
   });
 }
-function enqueueFinal(utterance, lineId) {
+function enqueueFinal(utterance, lineId, hasText = false) {
   enqueueDecode(
     (jobSession) => decodeUtterance(utterance, lineId, jobSession),
     "final",
-    lineId
+    lineId,
+    { hasText, samples: utterance.audio.length }
   );
 }
 function createSegmenter() {
-  const config = { ...DEFAULT_SEGMENTATION, ...overrides.segmentation };
-  if (batchMode) {
+  const config = {
+    ...DEFAULT_SEGMENTATION,
+    ...initSegmentation,
+    ...overrides.segmentation
+  };
+  const hasExplicitCap = initSegmentation?.maxUtteranceSamples !== void 0 || overrides.segmentation?.maxUtteranceSamples !== void 0;
+  if (batchMode && !hasExplicitCap) {
     config.maxUtteranceSamples = BATCH_MAX_UTTERANCE_SECONDS * SAMPLE_RATE;
   }
   return new SpeechSegmenter(config, (utterance) => {
@@ -36738,7 +36812,7 @@ function createSegmenter() {
     if (posted && posted.lineId === lineId && posted.text) {
       lastPostedInterim = null;
       post({ type: "caption", kind: "final", text: posted.text, lineId, provisional: true });
-      enqueueFinal(utterance, lineId);
+      enqueueFinal(utterance, lineId, true);
       return;
     }
     if (interimQueued && interimLineId === lineId) {
@@ -36896,7 +36970,11 @@ async function transcribeAudio(audio) {
   }
   return "";
 }
-function transcribeWithTimeout(audio) {
+async function transcribeWithTimeout(audio) {
+  const simulatedDelay = overrides.decodeDelayMs ?? 0;
+  if (simulatedDelay > 0) {
+    await new Promise((resolve) => setTimeout(resolve, simulatedDelay));
+  }
   return withTimeout(
     transcribeAudio(audio),
     decodeTimeoutMs,
@@ -36969,7 +37047,7 @@ function compactPending() {
 function enqueue(samples) {
   const maxPending = MAX_PENDING_SECONDS * SAMPLE_RATE;
   if (!batchMode && pendingAvailable() + samples.length > maxPending) {
-    dropStaleAudio();
+    dropStaleAudio(true);
   }
   compactPending();
   if (pendingLength + samples.length > pending.length) {
@@ -37075,7 +37153,7 @@ async function decodeInterim(audio, meanProbability, lineId, jobSession) {
     pendingFinal = null;
     lastPostedInterim = null;
     if (text) post({ type: "caption", kind: "final", text, lineId });
-    enqueueFinal(pending2.utterance, lineId);
+    enqueueFinal(pending2.utterance, lineId, text.length > 0);
     return;
   }
   if (text && lineId === currentLineId) {
@@ -37089,7 +37167,7 @@ function clearInterim(lineId) {
   interimQueued = false;
 }
 function maybeQueueInterim() {
-  if (batchMode || interimQueued || !engineReady() || activeDecodeCount() >= 2) return;
+  if (batchMode || interimQueued || !engineReady() || activeDecodeCount() > 0) return;
   const buffered = segmenter.bufferedSamples;
   const threshold = interimAt === 0 ? interimFirstSamples() : interimAt + interimStepSamples();
   const stepSeconds = overrides.interimStepSeconds ?? INTERIM_DEFAULTS[family].step;
@@ -37108,7 +37186,8 @@ function maybeQueueInterim() {
   enqueueDecode(
     (jobSession) => decodeInterim(snapshot.audio, snapshot.meanProbability, lineId, jobSession),
     "interim",
-    lineId
+    lineId,
+    { samples: snapshot.audio.length }
   );
 }
 function appendAudio(samples, sampleRate) {
@@ -37137,7 +37216,11 @@ async function settleDecodes() {
     await waitForDecodeIdle();
   }
 }
-function dropStaleAudio() {
+function dropStaleAudio(keepOpenLine = false) {
+  const carried = keepOpenLine ? segmenter.snapshot() : null;
+  const carriedPending = keepOpenLine ? pendingFinal : null;
+  const carriedLineId = carried && carried.audio.length > 0 ? currentLineId ?? `w-${linePrefix}${++lineCounter}` : null;
+  const carriedHasText = carriedLineId !== null && lastPostedInterim !== null && lastPostedInterim.lineId === carriedLineId;
   session++;
   pendingStart = 0;
   pendingLength = 0;
@@ -37152,6 +37235,12 @@ function dropStaleAudio() {
   pendingFinal = null;
   decodeQueue.length = 0;
   segmenter = createSegmenter();
+  if (carriedPending) {
+    enqueueFinal(carriedPending.utterance, carriedPending.lineId);
+  }
+  if (carried && carriedLineId !== null) {
+    enqueueFinal(carried, carriedLineId, carriedHasText);
+  }
 }
 function reset() {
   dropStaleAudio();
@@ -37164,6 +37253,8 @@ async function handle(request) {
     case "init": {
       language = request.language;
       batchMode = request.mode === "batch";
+      initSegmentation = request.segmentation;
+      initMinMeanProbability = request.minMeanProbability;
       segmenter = createSegmenter();
       family = request.family ?? "qwen";
       label = request.label ?? "Qwen3-ASR";
@@ -37214,6 +37305,26 @@ async function handle(request) {
       } catch (error) {
         post({ type: "error", id: request.id, message: errorMessage(error) });
       }
+      return;
+    }
+    case "batch-tail": {
+      try {
+        await settleVad();
+        segmenter.flush();
+        await settleDecodes();
+        post({
+          type: "batch-flushed",
+          id: request.id,
+          processedSamples: segmenter.processedSamples
+        });
+      } catch (error) {
+        post({ type: "error", id: request.id, message: errorMessage(error) });
+      }
+      return;
+    }
+    case "batch-reset": {
+      reset();
+      post({ type: "batch-reset-done", id: request.id });
       return;
     }
     case "transcribe": {

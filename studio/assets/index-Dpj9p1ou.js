@@ -226,6 +226,59 @@ function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
 }
+const TRANSLATION_LANGUAGES = [
+  { code: "en", name: "English" },
+  { code: "es", name: "Spanish" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German" },
+  { code: "it", name: "Italian" },
+  { code: "pt", name: "Portuguese" },
+  { code: "nl", name: "Dutch" },
+  { code: "pl", name: "Polish" },
+  { code: "ru", name: "Russian" },
+  { code: "uk", name: "Ukrainian" },
+  { code: "cs", name: "Czech" },
+  { code: "sk", name: "Slovak" },
+  { code: "bg", name: "Bulgarian" },
+  { code: "ro", name: "Romanian" },
+  { code: "hu", name: "Hungarian" },
+  { code: "el", name: "Greek" },
+  { code: "sv", name: "Swedish" },
+  { code: "no", name: "Norwegian" },
+  { code: "da", name: "Danish" },
+  { code: "fi", name: "Finnish" },
+  { code: "tr", name: "Turkish" },
+  { code: "ar", name: "Arabic" },
+  { code: "he", name: "Hebrew" },
+  { code: "fa", name: "Persian" },
+  { code: "hi", name: "Hindi" },
+  { code: "bn", name: "Bengali" },
+  { code: "ta", name: "Tamil" },
+  { code: "ur", name: "Urdu" },
+  { code: "ja", name: "Japanese" },
+  { code: "ko", name: "Korean" },
+  { code: "zh", name: "Chinese (Simplified)" },
+  { code: "zh-Hant", name: "Chinese (Traditional)" },
+  { code: "vi", name: "Vietnamese" },
+  { code: "th", name: "Thai" },
+  { code: "id", name: "Indonesian" },
+  { code: "ms", name: "Malay" },
+  { code: "fil", name: "Filipino" },
+  { code: "sw", name: "Swahili" },
+  { code: "af", name: "Afrikaans" },
+  { code: "is", name: "Icelandic" },
+  { code: "ga", name: "Irish" },
+  { code: "cy", name: "Welsh" },
+  { code: "ca", name: "Catalan" },
+  { code: "gl", name: "Galician" },
+  { code: "eu", name: "Basque" }
+];
+function getTranslationLanguage(code) {
+  return TRANSLATION_LANGUAGES.find((language) => language.code === code);
+}
+function translationLanguageName(code) {
+  return getTranslationLanguage(code)?.name ?? code;
+}
 const SETTINGS_VERSION = 3;
 const DEFAULT_SETTINGS = {
   version: SETTINGS_VERSION,
@@ -246,7 +299,10 @@ const DEFAULT_SETTINGS = {
     opacity: 0.85,
     showInterim: true,
     hideDelayMs: 4500
-  }
+  },
+  preloadDisplay: "overlay",
+  // Opt-in: the in-page panel is useful but should never surprise a viewer.
+  pagePanel: false
 };
 const SAMPLE_RATE$1 = 16e3;
 function hasSubtitleTimestamps(text) {
@@ -450,13 +506,23 @@ function finalize(cues, durationSamples) {
     end = Math.max(start + 1, Math.min(end, nextStart));
     const lines = cue.lines.filter((line) => line !== "");
     if (lines.length > 0 && end > start) {
-      output.push({ startSample: start, endSample: end, lines });
+      output.push({
+        startSample: start,
+        endSample: end,
+        lines,
+        ...cue.text !== void 0 ? { text: cue.text } : {}
+      });
     }
   }
   return output;
 }
-function buildSubtitleCues(segments2, language, durationSamples) {
-  const limit = lineLimit(language);
+function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}) {
+  const lineChars = Math.max(
+    1,
+    Math.round(options2.maxLineChars ?? lineLimit(language))
+  );
+  const rows = Math.max(1, Math.round(options2.maxLines ?? 2));
+  const maxChars = lineChars * rows;
   const cues = [];
   for (const segment2 of segments2) {
     const text = cleanText(segment2.text);
@@ -472,11 +538,11 @@ function buildSubtitleCues(segments2, language, durationSamples) {
       (longest, unit) => Math.max(longest, unit.length),
       0
     );
-    const maxChars = Math.max(
+    const chunkChars = Math.max(
       1,
-      Math.min(limit * 2, Math.max(durationChars, longestUnit))
+      Math.min(maxChars, Math.max(durationChars, longestUnit))
     );
-    const chunks = packText(text, language, maxChars);
+    const chunks = packText(text, language, chunkChars);
     if (chunks.length === 0) continue;
     const totalChars = chunks.reduce((sum, chunk) => sum + chunk.length, 0) || 1;
     const boundaries = [];
@@ -494,65 +560,25 @@ function buildSubtitleCues(segments2, language, durationSamples) {
       cues.push({
         startSample: cueStart,
         endSample: Math.max(cueStart + 1, cueEnd),
-        lines: wrapText(chunks[i], language, limit)
+        lines: wrapText(chunks[i], language, lineChars),
+        text: chunks[i]
       });
       cueStart = Math.max(cueStart + 1, cueEnd);
     }
   }
-  return finalize(cues, durationSamples);
+  return finalize(cues, durationSamples).map((cue) => ({
+    text: cue.text ?? cue.lines.join(isUnspaced(language) ? "" : " "),
+    startSample: cue.startSample,
+    endSample: cue.endSample
+  }));
 }
-const TRANSLATION_LANGUAGES = [
-  { code: "en", name: "English" },
-  { code: "es", name: "Spanish" },
-  { code: "fr", name: "French" },
-  { code: "de", name: "German" },
-  { code: "it", name: "Italian" },
-  { code: "pt", name: "Portuguese" },
-  { code: "nl", name: "Dutch" },
-  { code: "pl", name: "Polish" },
-  { code: "ru", name: "Russian" },
-  { code: "uk", name: "Ukrainian" },
-  { code: "cs", name: "Czech" },
-  { code: "sk", name: "Slovak" },
-  { code: "bg", name: "Bulgarian" },
-  { code: "ro", name: "Romanian" },
-  { code: "hu", name: "Hungarian" },
-  { code: "el", name: "Greek" },
-  { code: "sv", name: "Swedish" },
-  { code: "no", name: "Norwegian" },
-  { code: "da", name: "Danish" },
-  { code: "fi", name: "Finnish" },
-  { code: "tr", name: "Turkish" },
-  { code: "ar", name: "Arabic" },
-  { code: "he", name: "Hebrew" },
-  { code: "fa", name: "Persian" },
-  { code: "hi", name: "Hindi" },
-  { code: "bn", name: "Bengali" },
-  { code: "ta", name: "Tamil" },
-  { code: "ur", name: "Urdu" },
-  { code: "ja", name: "Japanese" },
-  { code: "ko", name: "Korean" },
-  { code: "zh", name: "Chinese (Simplified)" },
-  { code: "zh-Hant", name: "Chinese (Traditional)" },
-  { code: "vi", name: "Vietnamese" },
-  { code: "th", name: "Thai" },
-  { code: "id", name: "Indonesian" },
-  { code: "ms", name: "Malay" },
-  { code: "fil", name: "Filipino" },
-  { code: "sw", name: "Swahili" },
-  { code: "af", name: "Afrikaans" },
-  { code: "is", name: "Icelandic" },
-  { code: "ga", name: "Irish" },
-  { code: "cy", name: "Welsh" },
-  { code: "ca", name: "Catalan" },
-  { code: "gl", name: "Galician" },
-  { code: "eu", name: "Basque" }
-];
-function getTranslationLanguage(code) {
-  return TRANSLATION_LANGUAGES.find((language) => language.code === code);
-}
-function translationLanguageName(code) {
-  return getTranslationLanguage(code)?.name ?? code;
+function buildSubtitleCues(segments2, language, durationSamples) {
+  const limit = lineLimit(language);
+  return buildSubtitleChunks(segments2, language, durationSamples).map((chunk) => ({
+    startSample: chunk.startSample,
+    endSample: chunk.endSample,
+    lines: wrapText(chunk.text, language, limit)
+  }));
 }
 const TRANSCRIPT_SAMPLE_RATE = 16e3;
 const STUDIO_FREE_RUNS = 2;
@@ -721,13 +747,16 @@ function autoEngineOrder(language) {
   return order;
 }
 const STUDIO_QWEN_MODEL = "1.7b";
-const STUDIO_QWEN_FALLBACK_MODEL = "0.6b";
 function studioEngineOrder(language, preferSmall = false, preferred) {
-  const qwenModels = preferSmall ? [STUDIO_QWEN_FALLBACK_MODEL] : [STUDIO_QWEN_MODEL, STUDIO_QWEN_FALLBACK_MODEL];
-  const order = supportsQwenLanguage(language) ? qwenModels.map((qwenModel) => ({ id: "qwen", qwenModel })) : [];
-  for (const id of autoEngineOrder(language)) {
-    if (id === "qwen" && order.some((candidate) => candidate.id === "qwen")) continue;
-    order.push({ id });
+  const order = autoEngineOrder(language).map(
+    (id) => id === "qwen" ? { id, qwenModel: DEFAULT_QWEN_MODEL } : { id }
+  );
+  if (!preferSmall && supportsQwenLanguage(language)) {
+    const index2 = order.findIndex((candidate) => candidate.id === "qwen");
+    if (index2 < 0) order.push({ id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
+    else if (order[index2].qwenModel !== STUDIO_QWEN_MODEL) {
+      order.splice(index2 + 1, 0, { id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
+    }
   }
   if (!preferred) return order;
   const index = order.findIndex(
@@ -946,8 +975,10 @@ class GpuAsrEngine {
   linePrefix = String(++lineSessionCounter);
   stopWaiters = /* @__PURE__ */ new Map();
   batchWaiters = /* @__PURE__ */ new Map();
+  resetWaiters = /* @__PURE__ */ new Map();
   nextStopId = 1;
   nextBatchId = 1;
+  nextResetId = 1;
   batchMode = false;
   initialize(context) {
     return this.startWorker(context, false);
@@ -957,10 +988,10 @@ class GpuAsrEngine {
    * every lossy live-stream queue rule; the caller feeds chunks and awaits
    * flushBatch() before sending the next one.
    */
-  initializeBatch(context) {
-    return this.startWorker(context, true);
+  initializeBatch(context, options2 = {}) {
+    return this.startWorker(context, true, options2);
   }
-  async startWorker(context, batchMode) {
+  async startWorker(context, batchMode, options2 = {}) {
     this.context = context;
     this.disposed = false;
     this.batchMode = batchMode;
@@ -969,7 +1000,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-D6sd5CkK.js", import.meta.url).href,
+      "" + new URL("worker-B94ecJ7f.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -988,6 +1019,7 @@ class GpuAsrEngine {
       if (this.batchMode) {
         this.ready = false;
         this.rejectBatchWaiters(error);
+        this.rejectResetWaiters(error);
         this.settleStopWaiters(error);
         try {
           worker.terminate();
@@ -1017,7 +1049,9 @@ class GpuAsrEngine {
           cpuSizeMB: config.cpuSizeMB,
           cpuDtype: config.cpuDtype,
           linePrefix: this.linePrefix,
-          ortWasmBaseUrl
+          ortWasmBaseUrl,
+          ...options2.segmentation ? { segmentation: options2.segmentation } : {},
+          ...options2.minMeanProbability !== void 0 ? { minMeanProbability: options2.minMeanProbability } : {}
         });
       });
     } finally {
@@ -1067,6 +1101,63 @@ class GpuAsrEngine {
       worker.postMessage({ type: "batch-flush", id });
     });
   }
+  /**
+   * Finishes the open utterance at the end of the media. Unlike flushBatch()
+   * this scores the short final frame and closes the current line, so the last
+   * seconds of a video produce a cue.
+   */
+  flushTail() {
+    const worker = this.worker;
+    if (!worker || !this.ready || !this.batchMode) {
+      return Promise.reject(new Error("The file transcription engine is not ready."));
+    }
+    return new Promise((resolve, reject) => {
+      const id = this.nextBatchId++;
+      const timer = setTimeout(() => {
+        this.batchWaiters.delete(id);
+        reject(new Error("File transcription timed out while finishing the last line."));
+      }, BATCH_FLUSH_TIMEOUT_MS);
+      this.batchWaiters.set(id, {
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      });
+      worker.postMessage({ type: "batch-tail", id });
+    });
+  }
+  /**
+   * Clears the batch segmenter/VAD after a jump to another part of the media.
+   * The worker and loaded model stay alive; only per-run state is dropped.
+   */
+  resetBatch() {
+    const worker = this.worker;
+    if (!worker || !this.ready || !this.batchMode) {
+      return Promise.reject(new Error("The file transcription engine is not ready."));
+    }
+    return new Promise((resolve, reject) => {
+      const id = this.nextResetId++;
+      const timer = setTimeout(() => {
+        this.resetWaiters.delete(id);
+        reject(new Error("The video caption buffer timed out while seeking."));
+      }, 3e4);
+      this.resetWaiters.set(id, {
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        },
+        reject: (error) => {
+          clearTimeout(timer);
+          reject(error);
+        }
+      });
+      worker.postMessage({ type: "batch-reset", id });
+    });
+  }
   stop() {
     const worker = this.worker;
     if (!worker || !this.ready) {
@@ -1103,6 +1194,7 @@ class GpuAsrEngine {
     this.pendingInit = null;
     pending?.reject(new Error("The engine stopped before it finished loading."));
     this.rejectBatchWaiters(new Error("File transcription was cancelled."));
+    this.rejectResetWaiters(new Error("Video caption preparation was cancelled."));
     this.settleStopWaiters(
       this.batchMode ? new Error("File transcription was cancelled.") : null
     );
@@ -1118,6 +1210,10 @@ class GpuAsrEngine {
   rejectBatchWaiters(error) {
     for (const waiter of this.batchWaiters.values()) waiter.reject(error);
     this.batchWaiters.clear();
+  }
+  rejectResetWaiters(error) {
+    for (const waiter of this.resetWaiters.values()) waiter.reject(error);
+    this.resetWaiters.clear();
   }
   /** `null` resolves the stop promises (live stop); an Error rejects them. */
   settleStopWaiters(error) {
@@ -1186,6 +1282,14 @@ class GpuAsrEngine {
         }
         return;
       }
+      case "batch-reset-done": {
+        const waiter = this.resetWaiters.get(message.id);
+        if (waiter) {
+          this.resetWaiters.delete(message.id);
+          waiter.resolve();
+        }
+        return;
+      }
       case "stopped": {
         const waiter = this.stopWaiters.get(message.id);
         if (waiter) {
@@ -1235,6 +1339,11 @@ class AudioSourceUnsupportedError extends AudioSourceError {
   }
 }
 const SAMPLE_RATE = TRANSCRIPT_SAMPLE_RATE;
+const STUDIO_SEGMENTATION = {
+  startThreshold: 0.15,
+  continueThreshold: 0.1,
+  trailingPadSamples: 0.2 * SAMPLE_RATE
+};
 class TranscriptionCancelledError extends Error {
   constructor() {
     super("Transcription cancelled.");
@@ -1305,6 +1414,8 @@ class BatchTranscriber {
             },
             onLog: (message) => callbacks.onLog?.(message)
           }
+        }, {
+          segmentation: STUDIO_SEGMENTATION
         });
         if (this.cancelled) throw new TranscriptionCancelledError();
         callbacks.onEngine?.(label);
@@ -1450,6 +1561,32 @@ const __vitePreload = function preload(baseModule, deps, importerUrl) {
     return baseModule().catch(handlePreloadError);
   });
 };
+function mixToMono(channels) {
+  if (channels.length === 0) return new Float32Array(0);
+  if (channels.length === 1) return channels[0];
+  const length = channels[0].length;
+  if (channels.length === 6 || channels.length === 8) {
+    const center = channels[2];
+    let centerEnergy = 0;
+    for (let i = 0; i < length; i++) centerEnergy += center[i] * center[i];
+    const centerRms = Math.sqrt(centerEnergy / Math.max(1, length));
+    if (centerRms >= 1e-4) {
+      const left = channels[0];
+      const right = channels[1];
+      const output2 = new Float32Array(length);
+      for (let i = 0; i < length; i++) {
+        output2[i] = center[i] * 0.8 + (left[i] + right[i]) * 0.1;
+      }
+      return output2;
+    }
+  }
+  const output = new Float32Array(length);
+  for (const channel of channels) {
+    for (let i = 0; i < length; i++) output[i] += channel[i];
+  }
+  for (let i = 0; i < length; i++) output[i] /= channels.length;
+  return output;
+}
 function resampleTo16k(samples, inputRate) {
   if (inputRate === 16e3 || samples.length === 0) return samples;
   const ratio = inputRate / 16e3;
@@ -1563,32 +1700,6 @@ function downmix(buffer) {
     channels.push(buffer.getChannelData(channel));
   }
   return mixToMono(channels);
-}
-function mixToMono(channels) {
-  if (channels.length === 0) return new Float32Array(0);
-  if (channels.length === 1) return channels[0];
-  const length = channels[0].length;
-  if (channels.length === 6 || channels.length === 8) {
-    const center = channels[2];
-    let centerEnergy = 0;
-    for (let i = 0; i < length; i++) centerEnergy += center[i] * center[i];
-    const centerRms = Math.sqrt(centerEnergy / Math.max(1, length));
-    if (centerRms >= 1e-4) {
-      const left = channels[0];
-      const right = channels[1];
-      const output2 = new Float32Array(length);
-      for (let i = 0; i < length; i++) {
-        output2[i] = center[i] * 0.8 + (left[i] + right[i]) * 0.1;
-      }
-      return output2;
-    }
-  }
-  const output = new Float32Array(length);
-  for (const channel of channels) {
-    for (let i = 0; i < length; i++) output[i] += channel[i];
-  }
-  for (let i = 0; i < length; i++) output[i] /= channels.length;
-  return output;
 }
 function fallbackTooLong(minutes) {
   return new Error(
@@ -1742,7 +1853,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-DLDkgp9d.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-iXYpTb73.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -2112,6 +2223,7 @@ class HistoryView {
     return item;
   }
 }
+Promise.resolve();
 Promise.resolve();
 function createFreeQuota(storageKey, limit, storage) {
   const normalize = (value) => {
@@ -2497,10 +2609,10 @@ function createWebHost() {
     async openUpgrade(plan) {
       const current = extensionBridge();
       if (current.isReady && current.openStudio()) {
-        return "Opened Brevier Studio in a new tab. Get Studio Pro there — your files stay local.";
+        return "Opened Brevier Studio in a new tab. Get Brevier Pro there — your files stay local.";
       }
       window.open(STORE_URL, "_blank", "noopener,noreferrer");
-      return plan === "pro-monthly" || plan === "pro-yearly" ? "Studio Pro is purchased in the Brevier extension. Install it, then open Studio there." : "Install Brevier to use Studio Pro.";
+      return plan === "pro-monthly" || plan === "pro-yearly" ? "Brevier Pro is purchased in the Brevier extension. Install it, then open Studio there." : "Install Brevier to use Brevier Pro.";
     },
     openPage(page) {
       if (page !== "notices") return;
@@ -3245,7 +3357,7 @@ const ui = {
 };
 const host = createStudioHost();
 const isDev = host.isDev;
-const FREE_TRANSLATIONS_EXHAUSTED = "You have used both free transcript translations. Studio Pro removes the limit.";
+const FREE_TRANSLATIONS_EXHAUSTED = "You have used both free transcript translations. Brevier Pro removes the limit.";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
@@ -3486,7 +3598,7 @@ function freeTranslationHint(provider) {
   const left = host.freeTranslations.left(freeTranslationsUsed);
   if (pro) return providerHint(provider);
   if (left === 0) {
-    return "No free transcript translations left · Studio Pro removes the limit.";
+    return "No free transcript translations left · Brevier Pro removes the limit.";
   }
   return `${translationCount(left)} left · ${providerHint(provider)}`;
 }
@@ -3559,7 +3671,7 @@ function clearTranslations() {
 }
 function paintQuota() {
   const runsLeft = host.freeRuns.left(freeRunsUsed);
-  ui.accessBadge.textContent = pro ? "Studio Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} left`;
+  ui.accessBadge.textContent = pro ? "Brevier Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} left`;
   ui.accessBadge.classList.toggle("is-pro", pro);
   updateLimitNote();
 }
@@ -3570,9 +3682,9 @@ function paintAccess() {
   paintQuota();
   for (const button of [ui.exportMd, ui.exportVtt]) {
     button.classList.toggle("is-unlocked", pro);
-    button.title = pro ? "Export a timed transcript" : "Included with Studio Pro";
+    button.title = pro ? "Export a timed transcript" : "Included with Brevier Pro";
   }
-  ui.paywallNote.textContent = isDev ? "Development build: simulate Studio Pro from the Diagnostics page." : host.kind === "web" ? "Studio Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : "Live captions and caption translation stay free. Studio Pro is a separate upgrade for Studio.";
+  ui.paywallNote.textContent = isDev ? "Development build: simulate Brevier Pro from the Diagnostics page." : host.kind === "web" ? "Brevier Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : "Live captions and caption translation stay free. Brevier Pro is a separate upgrade for Studio and prepared video captions.";
   updateStartState();
   updateTranscriptHeading();
   if (!pro) {
@@ -3626,7 +3738,7 @@ function updateStartState() {
   setHidden(ui.cancelButton, !busy);
   ui.cancelButton.disabled = false;
   setHidden(ui.upgradeInline, pro || busy || !noFreeRuns);
-  ui.upgradeInline.textContent = "Get Studio Pro";
+  ui.upgradeInline.textContent = "Get Brevier Pro";
   if (!busy) {
     ui.startButton.textContent = noFreeRuns && selectedFile !== null ? "No free transcriptions left" : currentDocument ? "Transcribe again" : "Transcribe file";
   }
@@ -3912,7 +4024,7 @@ async function openUpgrade(plan) {
   if (isDev || plan === void 0) {
     showPaywall();
     if (isDev) {
-      ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Studio Pro yearly.";
+      ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Brevier Pro yearly.";
     }
     return;
   }
@@ -4230,7 +4342,7 @@ async function startTranscription() {
       paintAccess();
       hideProgress();
       showPaywall();
-      setStatus("You have used both free file transcriptions. Studio Pro removes the count limit.");
+      setStatus("You have used both free file transcriptions. Brevier Pro removes the count limit.");
     } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
       setStatus(
         segments.length > 0 ? `Transcription cancelled · ${lineCount(segments.length)} kept.` : "Transcription cancelled."
