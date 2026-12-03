@@ -775,7 +775,7 @@ async function Ss(a = {}) {
     throw R(e = "Aborted(" + e + ")"), V = true, e = new WebAssembly.RuntimeError(e + ". Build with -sASSERTIONS for more info."), D?.(e), e;
   }
   function Or() {
-    return { a: { qa: $f, f: yi, E: wi, j: vi, p: Ti, l: Ei, fa: Si, b: Ai, da: xi, hc: Cn, r: Li, ea: _n, Wa: Rn, dc: Nn, fc: kn, Xa: Wn, Ua: Fn, Na: Gn, Ta: $n, oa: zn, ec: Vn, bc: jn, Va: Hn, cc: qn, ab: Ii, Da: Oi, Yb: Mi, Wb: Di, Ca: Ui, O: _i, K: Ri, Xb: Ni, ka: Vi, Zb: ji, Qa: Hi, $b: Yi, Ga: Ji, Ub: Xi, Ea: Zi, Pa: Rr, Za: Ki, V: ru, n: iu, c: Ur, sb: uu, w: fu, N: cu, B: du, k: lu, o: to, tb: pu, J: mu, T: hu, g: bu, u: gu, m: yu, i: wu, Ka: vu, La: Tu, Ma: Eu, Ia: ao, Ja: so, Vb: io, cb: Au, $a: Iu, U: Bu, rb: Ou, Fa: Mu, _a: xu, Z: Cu, Ya: Du, ac: Pu, I: Su, fb: Uu, $: _u, pa: Ht, _b: Nu, eb: Ru, db: ku, nb: Zu, A: Ku, sa: Qu, ra: ef, pb: tf, _: rf, v: nf, mb: of, lb: af, kb: sf, ob: uf, ib: ff, hb: cf, gb: df, Ra: wo, Sa: vo, gc: Qe, Y: To, Ha: Eo, ma: So, Oa: Ao, la: xo, Hb: Ic, va: Tc, Ib: Lc, wa: vc, H: ic, e: Hf, s: Vf, x: zf, D: nc, Kb: gc, W: bc, z: Xf, xa: yc, ba: Ec, ha: hc, Lb: mc, Ba: Yf, za: fc, Nb: dc, ya: pc, Ob: cc, ua: xc, ca: wc, d: jf, C: Jf, q: qf, Gb: Bc, t: Kf, y: ac, F: Zf, G: Qf, L: sc, Pb: uc, R: Sc, ia: rc, aa: Ac, Rb: tc, Aa: ec, Mb: lc, Qb: oc, h: pf, a: je, bb: ye, Jb: mf, X: hf, M: bf, na: gf, Fb: yf, ja: wf, S: vf, Cb: Tf, Db: Ef, xb: Sf, yb: Af, P: xf, zb: Lf, Ab: If2, ta: Bf, Tb: Of, qb: Mf, Q: Cf, jb: Df, Eb: Pf, ub: Uf, vb: Rf, wb: Nf, ga: kf, Bb: Wf, Sb: Ff } };
+    return { a: { qa: $f, f: yi, E: wi, j: vi, p: Ti, l: Ei, fa: Si, b: Ai, da: xi, hc: Cn, r: Li, ea: _n, Wa: Rn, dc: Nn, fc: kn, Xa: Wn, Ua: Fn, Na: Gn, Ta: $n, oa: zn, ec: Vn, bc: jn, Va: Hn, cc: qn, ab: Ii, Da: Oi, Yb: Mi, Wb: Di, Ca: Ui, O: _i, K: Ri, Xb: Ni, ka: Vi, Zb: ji, Qa: Hi, $b: Yi, Ga: Ji, Ub: Xi, Ea: Zi, Pa: Rr, Za: Ki, V: ru, n: iu, c: Ur, sb: uu, w: fu, N: cu, B: du, k: lu, o: to, tb: pu, J: mu, T: hu, g: bu, u: gu, m: yu, i: wu, Ka: vu, La: Tu, Ma: Eu, Ia: ao, Ja: so, Vb: io, cb: Au, $a: Iu, U: Bu, rb: Ou, Fa: Mu, _a: xu, Z: Cu, Ya: Du, ac: Pu, I: Su, fb: Uu, $: _u, pa: Ht, _b: Nu, eb: Ru, db: ku, nb: Zu, A: Ku, sa: Qu, ra: ef, pb: tf, _: rf, v: nf, mb: of, lb: af, kb: sf, ob: uf, ib: ff, hb: cf, gb: df, Ra: wo, Sa: vo, gc: Qe, Y: To, Ha: Eo, ma: So, Oa: Ao, la: xo, Hb: Ic, va: Tc, Ib: Lc, wa: vc, H: ic, e: Hf, s: Vf, x: zf, D: nc, Kb: gc, W: bc, z: Xf, xa: yc, ba: Ec, ha: hc, Lb: mc, Ba: Yf, za: fc, Nb: dc, ya: pc, Ob: cc, ua: xc, ca: wc, d: jf, C: Jf, q: qf, Gb: Bc, t: Kf, y: ac, F: Zf, G: Qf, L: sc, Pb: uc, R: Sc, ia: rc, aa: Ac, Rb: tc, Aa: ec2, Mb: lc, Qb: oc, h: pf, a: je, bb: ye, Jb: mf, X: hf, M: bf, na: gf, Fb: yf, ja: wf, S: vf, Cb: Tf, Db: Ef, xb: Sf, yb: Af, P: xf, zb: Lf, Ab: If2, ta: Bf, Tb: Of, qb: Mf, Q: Cf, jb: Df, Eb: Pf, ub: Uf, vb: Rf, wb: Nf, ga: kf, Bb: Wf, Sb: Ff } };
   }
   async function pt() {
     function e(o, u) {
@@ -2168,7 +2168,7 @@ async function Ss(a = {}) {
       W(1, 0);
     }
   }
-  function ec(e, t, n, o, u, c, h) {
+  function ec2(e, t, n, o, u, c, h) {
     var m = _();
     try {
       ca(e, t, n, o, u, c, h);
@@ -10702,14 +10702,14 @@ var Interpreter = class {
       try {
         const evaluated = this.evaluateBlock(node.body, scope);
         result += evaluated.value;
-      } catch (err) {
-        if (err instanceof ContinueControl) {
+      } catch (err2) {
+        if (err2 instanceof ContinueControl) {
           continue;
         }
-        if (err instanceof BreakControl) {
+        if (err2 instanceof BreakControl) {
           break;
         }
-        throw err;
+        throw err2;
       }
       noIteration = false;
     }
@@ -11231,7 +11231,7 @@ var FileResponse = class _FileResponse {
         start(controller) {
           stream.on("data", (chunk2) => controller.enqueue(chunk2));
           stream.on("end", () => controller.close());
-          stream.on("error", (err) => controller.error(err));
+          stream.on("error", (err2) => controller.error(err2));
         },
         cancel() {
           stream.destroy();
@@ -11520,9 +11520,9 @@ var FileCache = class {
           break;
         }
         await new Promise((resolve, reject) => {
-          fileStream.write(value, (err) => {
-            if (err) {
-              reject(err);
+          fileStream.write(value, (err2) => {
+            if (err2) {
+              reject(err2);
               return;
             }
             resolve();
@@ -11533,7 +11533,7 @@ var FileCache = class {
         progress_callback?.({ progress, loaded, total });
       }
       await new Promise((resolve, reject) => {
-        fileStream.close((err) => err ? reject(err) : resolve());
+        fileStream.close((err2) => err2 ? reject(err2) : resolve());
       });
       await node_fs_default.promises.rename(tmpPath, filePath);
     } catch (error) {
@@ -12010,9 +12010,9 @@ function memoizePromise(key, factory) {
   }
   const promise = factory().then(
     (value) => value,
-    (err) => {
+    (err2) => {
       cache.delete(key);
-      return Promise.reject(err);
+      return Promise.reject(err2);
     }
   );
   cache.put(key, promise);
@@ -12194,8 +12194,8 @@ async function storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, 
           headers
         }
       )
-    ).catch((err) => {
-      logger.warn(`Unable to add response to browser cache: ${err}.`);
+    ).catch((err2) => {
+      logger.warn(`Unable to add response to browser cache: ${err2}.`);
     });
   }
 }
@@ -13336,8 +13336,8 @@ async function ensureWasmLoaded() {
             ONNX_ENV.wasm.wasmBinary = wasmBinary;
             wasmBinaryLoaded = true;
           }
-        } catch (err) {
-          logger.warn("Failed to pre-load WASM binary:", err);
+        } catch (err2) {
+          logger.warn("Failed to pre-load WASM binary:", err2);
         }
       })() : Promise.resolve(),
       // Load and cache the WASM factory as a blob URL
@@ -13347,8 +13347,8 @@ async function ensureWasmLoaded() {
           if (wasmFactoryBlob) {
             ONNX_ENV.wasm.wasmPaths.mjs = wasmFactoryBlob;
           }
-        } catch (err) {
-          logger.warn("Failed to pre-load WASM factory:", err);
+        } catch (err2) {
+          logger.warn("Failed to pre-load WASM factory:", err2);
         }
       })() : Promise.resolve()
     ]);
@@ -32858,7 +32858,12 @@ const PARAKEET_TDT_MODEL = {
   encoder: "w4a8/encoder-model.w4a8.onnx",
   cpuEncoder: "int8/encoder-model.int8.onnx",
   decoder: "int8/decoder_joint-model.int8.onnx",
-  vocab: "vocab.txt"
+  vocab: "vocab.txt",
+  encoderSize: 383355483,
+  cpuEncoderSize: 649431593,
+  decoderSize: 18203490,
+  sizeMB: 335,
+  cpuSizeMB: 610
 };
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -32890,7 +32895,749 @@ async function webGpuSupportsF16() {
     return false;
   }
 }
+var ab = ArrayBuffer, u8 = Uint8Array, u16 = Uint16Array, i16 = Int16Array, i32 = Int32Array;
+var slc = function(v, s, e) {
+  if (u8.prototype.slice)
+    return u8.prototype.slice.call(v, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  var n = new u8(e - s);
+  n.set(v.subarray(s, e));
+  return n;
+};
+var fill = function(v, n, s, e) {
+  if (u8.prototype.fill)
+    return u8.prototype.fill.call(v, n, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  for (; s < e; ++s)
+    v[s] = n;
+  return v;
+};
+var cpw = function(v, t, s, e) {
+  if (u8.prototype.copyWithin)
+    return u8.prototype.copyWithin.call(v, t, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  while (s < e) {
+    v[t++] = v[s++];
+  }
+};
+var ec = [
+  "invalid zstd data",
+  "window size too large (>2046MB)",
+  "invalid block type",
+  "FSE accuracy too high",
+  "match distance too far back",
+  "unexpected EOF"
+];
+var err = function(ind, msg, nt) {
+  var e = new Error(msg || ec[ind]);
+  e.code = ind;
+  if (Error.captureStackTrace)
+    Error.captureStackTrace(e, err);
+  if (!nt)
+    throw e;
+  return e;
+};
+var rb = function(d, b, n) {
+  var i = 0, o = 0;
+  for (; i < n; ++i)
+    o |= d[b++] << (i << 3);
+  return o;
+};
+var b4 = function(d, b) {
+  return (d[b] | d[b + 1] << 8 | d[b + 2] << 16 | d[b + 3] << 24) >>> 0;
+};
+var rzfh = function(dat, w) {
+  var n3 = dat[0] | dat[1] << 8 | dat[2] << 16;
+  if (n3 == 3126568 && dat[3] == 253) {
+    var flg = dat[4];
+    var ss2 = flg >> 5 & 1, cc = flg >> 2 & 1, df = flg & 3, fcf = flg >> 6;
+    if (flg & 8)
+      err(0);
+    var bt = 6 - ss2;
+    var db = df == 3 ? 4 : df;
+    var di2 = rb(dat, bt, db);
+    bt += db;
+    var fsb = fcf ? 1 << fcf : ss2;
+    var fss = rb(dat, bt, fsb) + (fcf == 1 && 256);
+    var ws2 = fss;
+    if (!ss2) {
+      var wb = 1 << 10 + (dat[5] >> 3);
+      ws2 = wb + (wb >> 3) * (dat[5] & 7);
+    }
+    if (ws2 > 2145386496)
+      err(1);
+    var buf = new u8(ws2 + 12);
+    buf[0] = 1, buf[4] = 4, buf[8] = 8;
+    return {
+      b: bt + fsb,
+      y: 0,
+      l: 0,
+      d: di2,
+      w: w && w != 1 ? w : buf.subarray(12),
+      e: ws2,
+      o: new i32(buf.buffer, 0, 3),
+      u: fss,
+      c: cc,
+      m: Math.min(131072, ws2)
+    };
+  } else if ((n3 >> 4 | dat[3] << 20) == 25481893) {
+    return b4(dat, 4) + 8;
+  }
+  err(0);
+};
+var msb = function(val) {
+  var bits = 0;
+  for (; 1 << bits <= val; ++bits)
+    ;
+  return bits - 1;
+};
+var rfse = function(dat, bt, mal) {
+  var tpos = (bt << 3) + 4;
+  var al = (dat[bt] & 15) + 5;
+  if (al > mal)
+    err(3);
+  var sz = 1 << al;
+  var probs = sz, sym = -1, re = -1, i = -1, ht = sz;
+  var buf = new ab(512 + (sz << 2));
+  var freq = new i16(buf, 0, 256);
+  var dstate = new u16(buf, 0, 256);
+  var nstate = new u16(buf, 512, sz);
+  var bb1 = 512 + (sz << 1);
+  var syms = new u8(buf, bb1, sz);
+  var nbits = new u8(buf, bb1 + sz);
+  while (sym < 255 && probs > 0) {
+    var bits = msb(probs + 1);
+    var cbt = tpos >> 3;
+    var msk = (1 << bits + 1) - 1;
+    var val = (dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (tpos & 7) & msk;
+    var msk1fb = (1 << bits) - 1;
+    var msv = msk - probs - 1;
+    var sval = val & msk1fb;
+    if (sval < msv)
+      tpos += bits, val = sval;
+    else {
+      tpos += bits + 1;
+      if (val > msk1fb)
+        val -= msv;
+    }
+    freq[++sym] = --val;
+    if (val == -1) {
+      probs += val;
+      syms[--ht] = sym;
+    } else
+      probs -= val;
+    if (!val) {
+      do {
+        var rbt = tpos >> 3;
+        re = (dat[rbt] | dat[rbt + 1] << 8) >> (tpos & 7) & 3;
+        tpos += 2;
+        sym += re;
+      } while (re == 3);
+    }
+  }
+  if (sym > 255 || probs)
+    err(0);
+  var sympos = 0;
+  var sstep = (sz >> 1) + (sz >> 3) + 3;
+  var smask = sz - 1;
+  for (var s = 0; s <= sym; ++s) {
+    var sf = freq[s];
+    if (sf < 1) {
+      dstate[s] = -sf;
+      continue;
+    }
+    for (i = 0; i < sf; ++i) {
+      syms[sympos] = s;
+      do {
+        sympos = sympos + sstep & smask;
+      } while (sympos >= ht);
+    }
+  }
+  if (sympos)
+    err(0);
+  for (i = 0; i < sz; ++i) {
+    var ns2 = dstate[syms[i]]++;
+    var nb = nbits[i] = al - msb(ns2);
+    nstate[i] = (ns2 << nb) - sz;
+  }
+  return [tpos + 7 >> 3, {
+    b: al,
+    s: syms,
+    n: nbits,
+    t: nstate
+  }];
+};
+var rhu = function(dat, bt) {
+  var i = 0, wc = -1;
+  var buf = new u8(292), hb = dat[bt];
+  var hw = buf.subarray(0, 256);
+  var rc = buf.subarray(256, 268);
+  var ri2 = new u16(buf.buffer, 268);
+  if (hb < 128) {
+    var _a = rfse(dat, bt + 1, 6), ebt = _a[0], fdt = _a[1];
+    bt += hb;
+    var epos = ebt << 3;
+    var lb = dat[bt];
+    if (!lb)
+      err(0);
+    var st1 = 0, st2 = 0, btr1 = fdt.b, btr2 = btr1;
+    var fpos = (++bt << 3) - 8 + msb(lb);
+    for (; ; ) {
+      fpos -= btr1;
+      if (fpos < epos)
+        break;
+      var cbt = fpos >> 3;
+      st1 += (dat[cbt] | dat[cbt + 1] << 8) >> (fpos & 7) & (1 << btr1) - 1;
+      hw[++wc] = fdt.s[st1];
+      fpos -= btr2;
+      if (fpos < epos)
+        break;
+      cbt = fpos >> 3;
+      st2 += (dat[cbt] | dat[cbt + 1] << 8) >> (fpos & 7) & (1 << btr2) - 1;
+      hw[++wc] = fdt.s[st2];
+      btr1 = fdt.n[st1];
+      st1 = fdt.t[st1];
+      btr2 = fdt.n[st2];
+      st2 = fdt.t[st2];
+    }
+    if (++wc > 255)
+      err(0);
+  } else {
+    wc = hb - 127;
+    for (; i < wc; i += 2) {
+      var byte = dat[++bt];
+      hw[i] = byte >> 4;
+      hw[i + 1] = byte & 15;
+    }
+    ++bt;
+  }
+  var wes = 0;
+  for (i = 0; i < wc; ++i) {
+    var wt2 = hw[i];
+    if (wt2 > 11)
+      err(0);
+    wes += wt2 && 1 << wt2 - 1;
+  }
+  var mb = msb(wes) + 1;
+  var ts2 = 1 << mb;
+  var rem = ts2 - wes;
+  if (rem & rem - 1)
+    err(0);
+  hw[wc++] = msb(rem) + 1;
+  for (i = 0; i < wc; ++i) {
+    var wt2 = hw[i];
+    ++rc[hw[i] = wt2 && mb + 1 - wt2];
+  }
+  var hbuf = new u8(ts2 << 1);
+  var syms = hbuf.subarray(0, ts2), nb = hbuf.subarray(ts2);
+  ri2[mb] = 0;
+  for (i = mb; i > 0; --i) {
+    var pv = ri2[i];
+    fill(nb, i, pv, ri2[i - 1] = pv + rc[i] * (1 << mb - i));
+  }
+  if (ri2[0] != ts2)
+    err(0);
+  for (i = 0; i < wc; ++i) {
+    var bits = hw[i];
+    if (bits) {
+      var code = ri2[bits];
+      fill(syms, i, code, ri2[bits] = code + (1 << mb - bits));
+    }
+  }
+  return [bt, {
+    n: nb,
+    b: mb,
+    s: syms
+  }];
+};
+var dllt = rfse(/* @__PURE__ */ new u8([
+  81,
+  16,
+  99,
+  140,
+  49,
+  198,
+  24,
+  99,
+  12,
+  33,
+  196,
+  24,
+  99,
+  102,
+  102,
+  134,
+  70,
+  146,
+  4
+]), 0, 6)[1];
+var dmlt = rfse(/* @__PURE__ */ new u8([
+  33,
+  20,
+  196,
+  24,
+  99,
+  140,
+  33,
+  132,
+  16,
+  66,
+  8,
+  33,
+  132,
+  16,
+  66,
+  8,
+  33,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  36,
+  9
+]), 0, 6)[1];
+var doct = rfse(/* @__PURE__ */ new u8([
+  32,
+  132,
+  16,
+  66,
+  102,
+  70,
+  68,
+  68,
+  68,
+  68,
+  36,
+  73,
+  2
+]), 0, 5)[1];
+var b2bl = function(b, s) {
+  var len2 = b.length, bl = new i32(len2);
+  for (var i = 0; i < len2; ++i) {
+    bl[i] = s;
+    s += 1 << b[i];
+  }
+  return bl;
+};
+var llb = /* @__PURE__ */ new u8((/* @__PURE__ */ new i32([
+  0,
+  0,
+  0,
+  0,
+  16843009,
+  50528770,
+  134678020,
+  202050057,
+  269422093
+])).buffer, 0, 36);
+var llbl = /* @__PURE__ */ b2bl(llb, 0);
+var mlb = /* @__PURE__ */ new u8((/* @__PURE__ */ new i32([
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  16843009,
+  50528770,
+  117769220,
+  185207048,
+  252579084,
+  16
+])).buffer, 0, 53);
+var mlbl = /* @__PURE__ */ b2bl(mlb, 3);
+var dhu = function(dat, out, hu) {
+  var len2 = dat.length, ss2 = out.length, lb = dat[len2 - 1], msk = (1 << hu.b) - 1, eb = -hu.b;
+  if (!lb)
+    err(0);
+  var st2 = 0, btr = hu.b, pos = (len2 << 3) - 8 + msb(lb) - btr, i = -1;
+  for (; pos > eb && i < ss2; ) {
+    var cbt = pos >> 3;
+    var val = (dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (pos & 7);
+    st2 = (st2 << btr | val) & msk;
+    out[++i] = hu.s[st2];
+    pos -= btr = hu.n[st2];
+  }
+  if (pos != eb || i + 1 != ss2)
+    err(0);
+};
+var dhu4 = function(dat, out, hu) {
+  var bt = 6;
+  var ss2 = out.length, sz1 = ss2 + 3 >> 2, sz2 = sz1 << 1, sz3 = sz1 + sz2;
+  dhu(dat.subarray(bt, bt += dat[0] | dat[1] << 8), out.subarray(0, sz1), hu);
+  dhu(dat.subarray(bt, bt += dat[2] | dat[3] << 8), out.subarray(sz1, sz2), hu);
+  dhu(dat.subarray(bt, bt += dat[4] | dat[5] << 8), out.subarray(sz2, sz3), hu);
+  dhu(dat.subarray(bt), out.subarray(sz3), hu);
+};
+var rzb = function(dat, st2, out) {
+  var _a;
+  var bt = st2.b;
+  var b0 = dat[bt], btype = b0 >> 1 & 3;
+  st2.l = b0 & 1;
+  var sz = b0 >> 3 | dat[bt + 1] << 5 | dat[bt + 2] << 13;
+  var ebt = (bt += 3) + sz;
+  if (btype == 1) {
+    if (bt >= dat.length)
+      return;
+    st2.b = bt + 1;
+    return fill(new u8(sz), dat[bt]);
+  }
+  if (ebt > dat.length)
+    return;
+  if (btype == 0) {
+    st2.b = ebt;
+    return slc(dat, bt, ebt);
+  }
+  if (btype == 2) {
+    var b3 = dat[bt], lbt = b3 & 3, sf = b3 >> 2 & 3;
+    var lss = b3 >> 4, lcs = 0, s4 = 0;
+    if (lbt < 2) {
+      if (sf & 1)
+        lss |= dat[++bt] << 4 | (sf & 2 && dat[++bt] << 12);
+      else
+        lss = b3 >> 3;
+    } else {
+      s4 = sf;
+      if (sf < 2)
+        lss |= (dat[++bt] & 63) << 4, lcs = dat[bt] >> 6 | dat[++bt] << 2;
+      else if (sf == 2)
+        lss |= dat[++bt] << 4 | (dat[++bt] & 3) << 12, lcs = dat[bt] >> 2 | dat[++bt] << 6;
+      else
+        lss |= dat[++bt] << 4 | (dat[++bt] & 63) << 12, lcs = dat[bt] >> 6 | dat[++bt] << 2 | dat[++bt] << 10;
+    }
+    ++bt;
+    var buf = new u8(st2.m);
+    var spl = buf.length - lss;
+    if (lbt == 0)
+      buf.set(dat.subarray(bt, bt += lss), spl);
+    else if (lbt == 1)
+      fill(buf, dat[bt++], spl);
+    else {
+      var hu = st2.h;
+      if (lbt == 2) {
+        var hud = rhu(dat, bt);
+        lcs += bt - (bt = hud[0]);
+        st2.h = hu = hud[1];
+      } else if (!hu)
+        err(0);
+      (s4 ? dhu4 : dhu)(dat.subarray(bt, bt += lcs), buf.subarray(spl), hu);
+    }
+    var ns2 = dat[bt++];
+    if (ns2) {
+      if (ns2 == 255)
+        ns2 = (dat[bt++] | dat[bt++] << 8) + 32512;
+      else if (ns2 > 127)
+        ns2 = ns2 - 128 << 8 | dat[bt++];
+      var scm = dat[bt++];
+      if (scm & 3)
+        err(0);
+      var dts = [dmlt, doct, dllt];
+      for (var i = 2; i > -1; --i) {
+        var md = scm >> (i << 1) + 2 & 3;
+        if (md == 1) {
+          var rbuf = new u8([0, 0, dat[bt++]]);
+          dts[i] = {
+            s: rbuf.subarray(2, 3),
+            n: rbuf.subarray(0, 1),
+            t: new u16(rbuf.buffer, 0, 1),
+            b: 0
+          };
+        } else if (md == 2) {
+          _a = rfse(dat, bt, 9 - (i & 1)), bt = _a[0], dts[i] = _a[1];
+        } else if (md == 3) {
+          if (!st2.t)
+            err(0);
+          dts[i] = st2.t[i];
+        }
+      }
+      var _b = st2.t = dts, mlt = _b[0], oct = _b[1], llt = _b[2];
+      var lb = dat[ebt - 1];
+      if (!lb)
+        err(0);
+      var spos = (ebt << 3) - 8 + msb(lb) - llt.b, cbt = spos >> 3, oubt = 0;
+      var lst = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << llt.b) - 1;
+      cbt = (spos -= oct.b) >> 3;
+      var ost = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << oct.b) - 1;
+      cbt = (spos -= mlt.b) >> 3;
+      var mst = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << mlt.b) - 1;
+      for (++ns2; --ns2; ) {
+        var llc = llt.s[lst];
+        var lbtr = llt.n[lst];
+        var mlc = mlt.s[mst];
+        var mbtr = mlt.n[mst];
+        var ofc = oct.s[ost];
+        var obtr = oct.n[ost];
+        cbt = (spos -= ofc) >> 3;
+        var ofp = 1 << ofc;
+        var off = ofp + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16 | dat[cbt + 3] << 24) >>> (spos & 7) & ofp - 1);
+        cbt = (spos -= mlb[mlc]) >> 3;
+        var ml = mlbl[mlc] + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (spos & 7) & (1 << mlb[mlc]) - 1);
+        cbt = (spos -= llb[llc]) >> 3;
+        var ll = llbl[llc] + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (spos & 7) & (1 << llb[llc]) - 1);
+        cbt = (spos -= lbtr) >> 3;
+        lst = llt.t[lst] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << lbtr) - 1);
+        cbt = (spos -= mbtr) >> 3;
+        mst = mlt.t[mst] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << mbtr) - 1);
+        cbt = (spos -= obtr) >> 3;
+        ost = oct.t[ost] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << obtr) - 1);
+        if (off > 3) {
+          st2.o[2] = st2.o[1];
+          st2.o[1] = st2.o[0];
+          st2.o[0] = off -= 3;
+        } else {
+          var idx = off - (ll != 0);
+          if (idx) {
+            off = idx == 3 ? st2.o[0] - 1 : st2.o[idx];
+            if (idx > 1)
+              st2.o[2] = st2.o[1];
+            st2.o[1] = st2.o[0];
+            st2.o[0] = off;
+          } else
+            off = st2.o[0];
+        }
+        for (var i = 0; i < ll; ++i) {
+          buf[oubt + i] = buf[spl + i];
+        }
+        oubt += ll, spl += ll;
+        var stin = oubt - off;
+        if (stin < 0) {
+          var len2 = -stin;
+          var bs2 = st2.e + stin;
+          if (len2 > ml)
+            len2 = ml;
+          for (var i = 0; i < len2; ++i) {
+            buf[oubt + i] = st2.w[bs2 + i];
+          }
+          oubt += len2, ml -= len2, stin = 0;
+        }
+        for (var i = 0; i < ml; ++i) {
+          buf[oubt + i] = buf[stin + i];
+        }
+        oubt += ml;
+      }
+      if (oubt != spl) {
+        while (spl < buf.length) {
+          buf[oubt++] = buf[spl++];
+        }
+      } else
+        oubt = buf.length;
+      buf = slc(buf, 0, oubt);
+    } else {
+      var i;
+      if (spl)
+        buf = slc(buf, spl);
+    }
+    st2.b = ebt;
+    return buf;
+  }
+  err(2);
+};
+var cct = function(bufs, ol) {
+  if (bufs.length == 1)
+    return bufs[0];
+  var buf = new u8(ol);
+  for (var i = 0, b = 0; i < bufs.length; ++i) {
+    var chk = bufs[i];
+    buf.set(chk, b);
+    b += chk.length;
+  }
+  return buf;
+};
+var Decompress = /* @__PURE__ */ (function() {
+  function Decompress2(ondata) {
+    this.ondata = ondata;
+    this.c = [];
+    this.l = 0;
+    this.z = 0;
+  }
+  Decompress2.prototype.push = function(chunk2, final) {
+    if (typeof this.s == "number") {
+      var sub = Math.min(chunk2.length, this.s);
+      chunk2 = chunk2.subarray(sub);
+      this.s -= sub;
+    }
+    var sl = chunk2.length;
+    var ncs = sl + this.l;
+    if (!this.s) {
+      if (final) {
+        if (!ncs) {
+          this.ondata(new u8(0), true);
+          return;
+        }
+        if (ncs < 5)
+          err(5);
+      } else if (ncs < 18) {
+        this.c.push(chunk2);
+        this.l = ncs;
+        return;
+      }
+      if (this.l) {
+        this.c.push(chunk2);
+        chunk2 = cct(this.c, ncs);
+        this.c = [];
+        this.l = 0;
+      }
+      if (typeof (this.s = rzfh(chunk2)) == "number")
+        return this.push(chunk2, final);
+    }
+    if (typeof this.s != "number") {
+      if (ncs < (this.z || 3)) {
+        if (final)
+          err(5);
+        this.c.push(chunk2);
+        this.l = ncs;
+        return;
+      }
+      if (this.l) {
+        this.c.push(chunk2);
+        chunk2 = cct(this.c, ncs);
+        this.c = [];
+        this.l = 0;
+      }
+      if (!this.z && ncs < (this.z = chunk2[this.s.b] & 2 ? 4 : 3 + (chunk2[this.s.b] >> 3 | chunk2[this.s.b + 1] << 5 | chunk2[this.s.b + 2] << 13))) {
+        if (final)
+          err(5);
+        this.c.push(chunk2);
+        this.l = ncs;
+        return;
+      } else
+        this.z = 0;
+      for (; ; ) {
+        var blk = rzb(chunk2, this.s);
+        if (!blk) {
+          if (final)
+            err(5);
+          var adc = chunk2.subarray(this.s.b);
+          this.s.b = 0;
+          this.c.push(adc), this.l += adc.length;
+          return;
+        } else {
+          this.ondata(blk, false);
+          cpw(this.s.w, 0, blk.length);
+          this.s.w.set(blk, this.s.w.length - blk.length);
+        }
+        if (this.s.l) {
+          var rest = chunk2.subarray(this.s.b);
+          this.s = this.s.c * 4;
+          this.push(rest, final);
+          return;
+        }
+      }
+    } else if (final)
+      err(5);
+  };
+  return Decompress2;
+})();
+function zstdResponse(source, rawSize, file) {
+  if (!source.body) throw new Error(`No body to decompress for ${file}.`);
+  const reader = source.body.getReader();
+  const body = new ReadableStream({
+    async start(controller) {
+      let produced = 0;
+      let finished = false;
+      let failure = null;
+      const decoder = new Decompress((chunk2, isLast) => {
+        if (finished || failure) return;
+        produced += chunk2.byteLength;
+        if (produced > rawSize) {
+          failure = new Error(`${file} is larger than expected.`);
+          return;
+        }
+        if (chunk2.byteLength > 0) controller.enqueue(chunk2);
+        if (isLast) {
+          finished = true;
+          if (produced !== rawSize) {
+            failure = new Error(
+              `${file} decompressed to ${produced} bytes, expected ${rawSize}.`
+            );
+            return;
+          }
+          controller.close();
+        }
+      });
+      try {
+        for (; ; ) {
+          const { done, value } = await reader.read();
+          if (done || failure) break;
+          decoder.push(value);
+        }
+        if (!failure) decoder.push(new Uint8Array(0), true);
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error(String(error));
+      }
+      if (failure) {
+        await reader.cancel().catch(() => {
+        });
+        controller.error(failure);
+      }
+    },
+    cancel(reason) {
+      void reader.cancel(reason);
+    }
+  });
+  return new Response(body, {
+    headers: {
+      "content-type": "application/octet-stream",
+      "content-length": String(rawSize)
+    }
+  });
+}
 const QWEN_CACHE = "qwen-asr-v1";
+const QWEN_ASR_TEXT_ID = 151704;
+const QWEN_LANGUAGE_PROMPT_IDS = {
+  ar: [11528, 34117, 151704],
+  cs: [11528, 33150, 151704],
+  da: [11528, 43680, 151704],
+  de: [11528, 5938, 151704],
+  el: [11528, 17860, 151704],
+  en: [11528, 6364, 151704],
+  es: [11528, 15154, 151704],
+  fa: [11528, 49861, 151704],
+  fi: [11528, 57853, 151704],
+  fil: [11528, 62417, 151704],
+  fr: [11528, 8585, 151704],
+  hi: [11528, 43980, 151704],
+  hu: [11528, 56769, 151704],
+  id: [11528, 58829, 151704],
+  it: [11528, 14811, 151704],
+  ja: [11528, 10769, 151704],
+  ko: [11528, 16134, 151704],
+  mk: [11528, 56452, 75491, 151704],
+  ms: [11528, 79140, 151704],
+  nl: [11528, 23234, 151704],
+  pl: [11528, 31984, 151704],
+  pt: [11528, 42188, 151704],
+  ro: [11528, 73597, 151704],
+  ru: [11528, 8522, 151704],
+  sv: [11528, 30109, 151704],
+  th: [11528, 26392, 151704],
+  tr: [11528, 23734, 151704],
+  vi: [11528, 48477, 151704],
+  yue: [11528, 72366, 2367, 151704],
+  zh: [11528, 8453, 151704]
+};
+function resolveQwenLanguagePrefix(language2, configured, asrTextId) {
+  if (!language2) return void 0;
+  const fromConfig = configured[language2];
+  if (fromConfig && fromConfig.length > 0) return fromConfig;
+  if (asrTextId !== QWEN_ASR_TEXT_ID) return void 0;
+  return QWEN_LANGUAGE_PROMPT_IDS[language2];
+}
 const N_FFT$1 = 400;
 const HOP = 160;
 const N_FREQS = N_FFT$1 / 2 + 1;
@@ -33373,7 +34120,11 @@ class QwenRuntime {
     const audioStart = ids.length;
     for (let i = 0; i < nAudio; i++) ids.push(this.prompt.audio_pad_id);
     ids.push(...this.prompt.suffix_ids);
-    const forced = generation.forceLanguage === false ? void 0 : language2 ? this.languagePrefixes[language2] : void 0;
+    const forced = generation.forceLanguage === false ? void 0 : resolveQwenLanguagePrefix(
+      language2,
+      this.languagePrefixes,
+      this.prompt.asr_text_id
+    );
     if (forced) ids.push(...forced);
     const inputEmbeds = new Float32Array(ids.length * this.hidden);
     const row = new Float32Array(this.hidden);
@@ -33545,7 +34296,7 @@ async function saveFileToDb(key, blob) {
   });
 }
 async function getModelFile(repoId, filename, options2 = {}) {
-  const { revision = "main", subfolder = "", progress } = options2;
+  const { revision = "main", subfolder = "", progress, fetchModel } = options2;
   const encodedRevision = encodeURIComponent(revision);
   const encodedSubfolder = subfolder ? subfolder.split("/").map((part) => encodeURIComponent(part)).join("/") : "";
   const encodedFilename = filename.split("/").map((part) => encodeURIComponent(part)).join("/");
@@ -33567,7 +34318,7 @@ async function getModelFile(repoId, filename, options2 = {}) {
     }
   }
   console.log(`[Hub] Downloading ${filename} from ${repoId}...`);
-  const response = await fetch(url);
+  const response = await (fetchModel ? fetchModel(url) : fetch(url));
   if (!response.ok) {
     throw new Error(`Failed to download ${filename}: ${response.status} ${response.statusText}`);
   }
@@ -35772,8 +36523,8 @@ class ParakeetModel {
           }
         }
         summary[file] = { gpu_us: gpu, cpu_us: cpu, total_us: gpu + cpu };
-      } catch (err) {
-        console.warn("[Parakeet] Failed to parse profile file", file, err);
+      } catch (err2) {
+        console.warn("[Parakeet] Failed to parse profile file", file, err2);
       }
     }
     console.table(summary);
@@ -36870,6 +37621,29 @@ function chooseBackend(gpu, f16) {
 function reportDownload(progress) {
   reportProgress({ status: "progress", loaded: progress.loaded, total: progress.total, file: progress.file });
 }
+async function getTdtFile(path, rawSize) {
+  if (!rawSize) {
+    return getModelFile(tdtModel.id, path, { progress: reportDownload });
+  }
+  const options2 = {
+    progress: reportDownload,
+    fetchModel: async (url) => {
+      const response = await fetch(`${url}.zst`);
+      if (!response.ok) {
+        console.info("[tdt] compressed model missing, using raw", path);
+        return fetch(url);
+      }
+      console.info("[tdt] compressed model", path);
+      return zstdResponse(response, rawSize, path);
+    }
+  };
+  try {
+    return await getModelFile(tdtModel.id, path, options2);
+  } catch (error) {
+    console.warn("[tdt] compressed model failed, using raw", path, error);
+    return getModelFile(tdtModel.id, path, { progress: reportDownload });
+  }
+}
 async function loadTranscriber() {
   const gpu = forceCpu ? false : await hasWebGpu();
   const qwenF16 = family === "qwen" && gpu ? await webGpuSupportsF16() : false;
@@ -36889,10 +37663,11 @@ async function loadTranscriber() {
   if (family === "parakeet-tdt") {
     if (tdt) return;
     const encoder = gpu ? tdtModel.encoder : tdtModel.cpuEncoder ?? tdtModel.encoder;
+    const encoderSize = gpu ? tdtModel.encoderSize : tdtModel.cpuEncoderSize;
     const [encoderUrl, decoderUrl, tokenizerUrl] = await Promise.all([
-      getModelFile(tdtModel.id, encoder, { progress: reportDownload }),
-      getModelFile(tdtModel.id, tdtModel.decoder, { progress: reportDownload }),
-      getModelFile(tdtModel.id, tdtModel.vocab, { progress: reportDownload })
+      getTdtFile(encoder, encoderSize),
+      getTdtFile(tdtModel.decoder, tdtModel.decoderSize),
+      getTdtFile(tdtModel.vocab)
     ]);
     tdt = await ParakeetModel.fromUrls({
       encoderUrl,

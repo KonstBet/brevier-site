@@ -155,8 +155,8 @@ const PARAKEET_JA_MODEL = {
 };
 const PARAKEET_TDT_MODEL = {
   id: "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx",
-  sizeMB: 402,
-  cpuSizeMB: 640
+  sizeMB: 335,
+  cpuSizeMB: 610
 };
 function engineConfig(id, settings2, options2 = {}) {
   switch (id) {
@@ -1000,7 +1000,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-B94ecJ7f.js", import.meta.url).href,
+      "" + new URL("worker-C2uoCFNv.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -1853,7 +1853,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-iXYpTb73.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Dijk-6oS.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
