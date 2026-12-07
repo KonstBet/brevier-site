@@ -130,8 +130,9 @@
           <h2>Studio file transcription</h2>
           <ul>
             <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
-            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions of any length and two transcript translations; Brevier Pro adds unlimited transcriptions and unlimited transcript translations.</li>
-            <li>The two free file transcriptions and two transcript translations are tracked in this browser profile; clearing the extension's data resets both counts.</li>
+            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions a month, two transcript translations a month, three Studio summaries a month and three note summaries a month; Brevier Pro adds unlimited transcriptions, translations and summaries.</li>
+            <li>The free Studio and note summary counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
+            <li><strong>On-device summaries need Chrome 138 or newer and its built-in AI model.</strong> Brevier offers <strong>Install summary model</strong> when Chrome can download it. Keep Chrome online while it downloads once; progress is also shown at <code>chrome://on-device-internals</code>. Then reload the page and choose Check again. The Web Studio needs Chrome 148 or newer. Managed devices may block built-in AI by policy.</li>
             <li>
               The <a href="studio/">Web Studio</a> runs the same free plan without installing the extension. It keeps
               its own free counts and model cache in this site's browser storage; install the extension for Brevier
@@ -140,7 +141,7 @@
             <li>Studio's Auto picks the same per-language engine as live captions, or you can pick another speech model, including Qwen3-ASR 1.7B. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
             <li>If live captions are running, stop them before starting Studio. Only one speech engine can run at a time.</li>
             <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
-            <li>Brevier Pro keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list in Studio.</li>
+            <li>Studio keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list, and finished transcripts can be combined in the order you choose.</li>
           </ul>
 
           <h2>Translation isn't working</h2>
@@ -155,7 +156,7 @@
 
           <h2>Brevier Pro and thank-you purchases</h2>
           <ul>
-            <li>Live captions are free. Brevier Pro is $4.99/month or $44.99/year and unlocks unlimited Studio transcriptions, unlimited prepared video captions, unlimited transcript translations, Markdown/VTT export and local transcript history.</li>
+            <li>Live captions are free. Brevier Pro is $4.99/month or $44.99/year and unlocks unlimited Studio transcriptions, unlimited prepared video captions, unlimited transcript translations, unlimited Studio summaries, unlimited AI note summaries and formatted HTML note reports.</li>
             <li>Existing yearly Patrons keep Brevier Pro access at their current price. One-off tips ($10) are thank-you purchases and do not include Brevier Pro.</li>
             <li>
               After checkout, return to Brevier; Studio checks access again when the page regains focus. Use

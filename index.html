@@ -42,9 +42,9 @@
         "installUrl": "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa",
         "applicationCategory": "BrowserApplication",
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions, prepared captions for two videos a day and two transcript translations, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
+        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three Studio summaries a month, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.9.1",
+        "softwareVersion": "0.9.5",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "USD" },
           { "@type": "Offer", "name": "Brevier Pro monthly", "price": "4.99", "priceCurrency": "USD" },
@@ -56,9 +56,11 @@
           "Three on-device engines: Parakeet, Parakeet TDT, and Qwen3-ASR",
           "All 39 languages free, with bilingual original + translation captions",
           "On-device caption translation with Chrome's built-in translator or Hy-MT3",
+          "Local text notes with free TXT and Markdown export",
+          "Optional on-device AI summaries, three free per month, with two Pro-style summaries or HTML reports; Brevier Pro makes them unlimited",
           "Draggable, click-through caption overlay above fullscreen video",
           "Prepared captions for recorded video, generated ahead of playback",
-          "2 free file transcriptions of any length, prepared captions for 2 videos a day and 2 transcript translations; Brevier Pro adds unlimited transcriptions, unlimited prepared video captions, unlimited transcript translations, Markdown and VTT export and local history"
+          "2 free file transcriptions a month of any length, prepared captions for 2 videos a day, 2 transcript translations a month and 3 Studio summaries a month; local history and all exports are free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and Studio summaries, plus unlimited AI note summaries and HTML reports"
         ]
       }
     </script>
@@ -80,7 +82,7 @@
             "name": "What do I need to run Brevier?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Desktop Chrome 116 or newer. Chrome's built-in translator needs Chrome 138 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
+              "text": "Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
             }
           },
           {
@@ -96,7 +98,7 @@
             "name": "Can I use Studio without installing the extension?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. The Web Studio at /studio/ runs the free plan in Chrome: two file transcriptions of any length, two transcript translations, and TXT or SRT export. Brevier Pro is bought and activated in the Chrome extension."
+              "text": "Yes. The Web Studio at /studio/ runs the free plan in Chrome: two file transcriptions a month, two transcript translations a month, three Studio summaries a month, local history and every export. Brevier Pro is bought and activated in the Chrome extension."
             }
           },
           {
@@ -112,7 +114,7 @@
             "name": "Can I transcribe an audio or video file?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Files of any size are accepted, and Studio decodes the audio in chunks instead of loading the whole movie. The free plan includes two file transcriptions of any length, prepared captions for two videos a day on webpages, and two transcript translations. Brevier Pro adds unlimited transcriptions, unlimited prepared video captions, unlimited transcript translations, Markdown and VTT export, and local transcript history. Files are processed on-device and are never uploaded."
+              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Files of any size are accepted, and Studio decodes the audio in chunks instead of loading the whole movie. The free plan includes two file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three Studio summaries a month, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and Studio summaries. Files are processed on-device and are never uploaded."
             }
           },
           {
@@ -144,7 +146,7 @@
             "name": "What is Brevier Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Brevier Pro is the optional paid upgrade for transcription: $4.99 per month or $44.99 per year. The free plan includes two file transcriptions of any length, prepared captions for two videos a day on webpages, and two transcript translations; Brevier Pro adds unlimited transcriptions, unlimited prepared video captions, unlimited transcript translations, Markdown and VTT export, and local transcript history. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: $4.99 per month or $44.99 per year. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three Studio summaries a month, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and Studio summaries, plus unlimited AI note summaries with styles and focus and formatted HTML note reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
             }
           },
           {
@@ -223,8 +225,11 @@
             <ul class="check-list">
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
-              <li>2 free file transcriptions of any length, prepared captions for 2 videos a day and 2 transcript translations</li>
-              <li>Brevier Pro: unlimited transcriptions, prepared video captions and transcript translations</li>
+              <li>2 free Studio files a month, prepared captions for 2 videos a day, 2 transcript translations a month and 3 Studio summaries a month</li>
+              <li>Studio history and TXT, SRT, Markdown or VTT export free</li>
+              <li>Save live-caption notes locally; export TXT or Markdown free</li>
+              <li>Optional on-device AI summaries, three free per month with two Pro summary/report uses</li>
+              <li>Brevier Pro: unlimited transcriptions, prepared video captions, transcript translations, Studio summaries, AI note summaries and HTML reports</li>
               <li>No uploads; local processing on every feature</li>
             </ul>
           </div>
@@ -397,11 +402,11 @@
               translated subtitles.
             </p>
             <ul class="check-list">
-              <li>Free plan: 2 file transcriptions of any length and 2 transcript translations</li>
-              <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions and transcript translations — $4.99/month or $44.99/year</li>
+              <li>Free plan: 2 file transcriptions a month, 2 transcript translations a month, 3 Studio summaries a month and 3 note summaries a month</li>
+              <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions, transcript translations and Studio summaries — $4.99/month or $44.99/year</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
-              <li>TXT and SRT export free; Markdown and VTT with Brevier Pro</li>
-              <li>Brevier Pro: local transcript history (50 most recent). Original files are never copied into storage.</li>
+              <li>Local history and TXT, SRT, Markdown or VTT export free</li>
+              <li>Combine transcripts split across files, in the order you choose. Original files are never copied into storage.</li>
             </ul>
             <div class="cta-row">
               <a class="btn btn-secondary" href="studio/">Open Web Studio — free</a>
@@ -474,12 +479,12 @@
 
       <section class="section" id="pricing">
         <div class="container">
-          <h2>Live captions free. Brevier Pro for unlimited transcriptions, prepared video captions and transcript translations.</h2>
+          <h2>Live captions free. Brevier Pro for unlimited transcriptions, translations and summaries.</h2>
           <p class="section-lead">
             Every live-caption feature runs on your device and stays free: all 39 languages, bilingual captions,
             both translators and every appearance setting. Brevier prepares captions for two web videos a day
-            and includes two free Studio file transcriptions of any length and two transcript translations, with
-            an optional Brevier Pro upgrade.
+            and includes two free Studio files and two transcript translations a month, plus three on-device
+            Studio summaries, with an optional Brevier Pro upgrade.
           </p>
           <div class="pricing">
             <article class="price-card featured">
@@ -491,7 +496,8 @@
                 <li>Bilingual captions: original + translation together</li>
                 <li>Live translation with Chrome's built-in translator and Hy-MT3</li>
                 <li>Prepared video captions: 2 videos a day</li>
-                <li>Studio: 2 file transcriptions of any length and 2 transcript translations</li>
+                <li>Studio: 2 file transcriptions a month, 2 transcript translations a month and 3 Studio summaries a month</li>
+                <li>Studio history, TXT, SRT, Markdown and VTT export free</li>
               </ul>
               <a class="btn btn-primary" href="install-dev.html" data-store-link>Add to Chrome</a>
             </article>
@@ -503,8 +509,9 @@
                 <li>Unlimited Studio transcriptions</li>
                 <li>Unlimited prepared video captions</li>
                 <li>Unlimited transcript translations (Hy-MT3 or Chrome's built-in translator)</li>
-                <li>Markdown and VTT export</li>
-                <li>Local transcript history (50 most recent)</li>
+                <li>Unlimited Studio summaries</li>
+                <li>Unlimited AI note summaries with styles and focus</li>
+                <li>Formatted HTML note reports</li>
               </ul>
               <a class="btn btn-secondary" href="install-dev.html#pro" data-store-pro>Get Brevier Pro</a>
             </article>
@@ -520,6 +527,7 @@
           <ul class="check-list">
             <li>Audio is captured only from the tab you start captions on, and only while captions are running.</li>
             <li>Studio reads only the file you choose; the original file is not copied into history.</li>
+            <li>Saved notes are text only and stay in this browser. AI summaries run on Chrome's built-in on-device model; the transcript is never sent to a server.</li>
             <li>Speech, captions, files, transcripts, and translations are processed in Chrome on your machine — nothing is transmitted.</li>
             <li>The overlay only draws the caption bar; it never reads page content.</li>
             <li>No account needed for free captions, and no analytics, tracking, or advertising.</li>
@@ -543,9 +551,9 @@
           <details>
             <summary>What do I need to run Brevier?</summary>
             <p>
-              Desktop Chrome 116 or newer. Chrome's built-in translator needs Chrome 138 or newer. Hy-MT3
-              translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer
-              WebGPU and fall back to CPU. WebGPU is recommended for live speed.
+              Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer.
+              Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also
+              prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed.
             </p>
           </details>
 
@@ -564,9 +572,9 @@
             <summary>Can I use Studio without installing the extension?</summary>
             <p>
               Yes. The <a href="studio/">Web Studio</a> runs the free plan directly in Chrome: two file
-              transcriptions of any length, two transcript translations, and TXT or SRT export. Install
-              the extension for Brevier Pro: unlimited transcriptions, unlimited prepared video captions,
-              unlimited transcript translations, Markdown/VTT export and local transcript history. Your files stay on your
+              transcriptions a month, two transcript translations a month, three Studio summaries a month,
+              local history and every export. Install the extension for Brevier Pro: unlimited transcriptions,
+              prepared video captions, transcript translations and Studio summaries. Your files stay on your
               device either way.
             </p>
           </details>
@@ -586,9 +594,10 @@
               Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V,
               MOV, WebM and MKV video (only the audio track is read). Files of any size are accepted,
               and the audio is decoded in chunks instead of loading the whole movie. The free plan includes two file
-              transcriptions of any length, prepared captions for two videos a day and two transcript translations. Brevier Pro adds unlimited
-              transcriptions, unlimited prepared video captions, unlimited transcript translations, Markdown and VTT
-              export, and local transcript history. Files are processed on-device and are never uploaded.
+              transcriptions a month, prepared captions for two videos a day, two transcript translations a month and
+              three Studio summaries a month, with local history and every export free. Brevier Pro adds unlimited
+              transcriptions, prepared video captions, transcript translations and Studio summaries. Files are
+              processed on-device and are never uploaded.
             </p>
           </details>
 
@@ -619,11 +628,12 @@
           <details>
             <summary>What is Brevier Pro?</summary>
             <p>
-              Brevier Pro is the optional paid upgrade for transcription: $4.99 per month or $44.99 per year.
-              The free plan includes two file transcriptions of any length, prepared captions for two videos a day and two transcript
-              translations; Brevier Pro adds unlimited transcriptions, unlimited prepared video captions, unlimited transcript
-              translations, Markdown and VTT export, and local transcript history. Live captions, all 39 languages,
-              bilingual captions and live on-device translation remain free.
+              Brevier Pro is the optional paid upgrade for transcription and notes: $4.99 per month or $44.99 per year.
+              The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
+              two transcript translations a month and three Studio summaries a month, with local history and every
+              export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations
+              and Studio summaries, plus unlimited AI note summaries with styles and focus and formatted HTML note
+              reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free.
             </p>
           </details>
 

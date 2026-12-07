@@ -10,7 +10,7 @@
     <title>Transcribe audio and video to text — Brevier Studio</title>
     <meta
       name="description"
-      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files a month free, any length. Nothing is uploaded."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/studio/" />
     <meta name="theme-color" content="#0b1220" />
@@ -19,7 +19,7 @@
     <meta property="og:title" content="Transcribe audio and video to text — Brevier Studio" />
     <meta
       property="og:description"
-      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files a month free, any length. Nothing is uploaded."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/studio/" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
@@ -30,11 +30,11 @@
     <meta name="twitter:title" content="Transcribe audio and video to text — Brevier Studio" />
     <meta
       name="twitter:description"
-      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files free, any length. Nothing is uploaded."
+      content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files a month free, any length. Nothing is uploaded."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
-    <script type="module" crossorigin src="./assets/index-BhOL6Q1S.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-tSCIhsTq.css">
+    <script type="module" crossorigin src="./assets/index-CBKOl6KZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CpQOpYh6.css">
   </head>
   <body>
     <header class="studio-header">
@@ -69,7 +69,7 @@
           <div class="limit-row" aria-label="File limits">
             <span class="limit-item">
               <span class="limit-label">Free</span>
-              <span class="limit-value">2 transcriptions</span>
+              <span class="limit-value">2 transcriptions / month</span>
             </span>
             <span class="limit-divider" aria-hidden="true"></span>
             <span class="limit-item">
@@ -240,11 +240,11 @@
         <section id="paywall" class="panel paywall hidden" aria-labelledby="paywallHeading">
           <div>
             <p class="eyebrow">Brevier Pro</p>
-            <h3 id="paywallHeading">Unlimited Studio transcriptions, prepared video captions and transcript translations, plus local history.</h3>
+            <h3 id="paywallHeading">Unlimited Studio transcriptions, transcript translations and AI summaries.</h3>
             <p>
-              The free plan includes two Studio files, prepared captions for two videos a day and two transcript
-              translations, with TXT and SRT export. Brevier Pro adds unlimited Studio transcriptions,
-              unlimited prepared video captions, Markdown/VTT export and local transcript history.
+              The free plan includes two Studio files and two transcript translations a month, plus three
+              on-device summaries. History and every export stay free. Brevier Pro removes the monthly
+              limits and makes Studio and note summaries unlimited.
             </p>
           </div>
           <div class="paywall-actions">
@@ -281,11 +281,66 @@
               </label>
               <button id="copyButton" class="button subtle" type="button">Copy</button>
               <button id="exportTxt" class="button subtle" type="button">TXT</button>
-              <button id="exportMd" class="button subtle" type="button" data-pro="true">MD</button>
+              <button id="exportMd" class="button subtle" type="button">MD</button>
               <button id="exportSrt" class="button subtle" type="button">SRT</button>
-              <button id="exportVtt" class="button subtle" type="button" data-pro="true">VTT</button>
+              <button id="exportVtt" class="button subtle" type="button">VTT</button>
             </div>
           </div>
+
+          <details id="summaryPanel" class="summary-panel hidden">
+            <summary class="summary-toggle">
+              <span id="summaryHeading" class="summary-heading">Summary</span>
+              <span id="summaryHint" class="summary-hint"></span>
+            </summary>
+            <div class="summary-head">
+              <p class="eyebrow">On-device AI</p>
+              <div class="summary-actions">
+                <button id="summaryAction" class="button subtle" type="button">Generate summary</button>
+                <button id="summaryCancel" class="button ghost hidden" type="button">Cancel</button>
+                <button id="summaryUpgrade" class="button support-outline hidden" type="button">
+                  Get Brevier Pro
+                </button>
+              </div>
+            </div>
+            <div id="summaryOptions" class="summary-options">
+              <label for="summaryStyle">
+                Style
+                <select id="summaryStyle">
+                  <option value="standard">Standard</option>
+                  <option value="meeting">Meeting notes</option>
+                  <option value="study">Study notes</option>
+                  <option value="interview">Interview notes</option>
+                </select>
+              </label>
+              <label for="summaryLength">
+                Length
+                <select id="summaryLength">
+                  <option value="brief">Brief</option>
+                  <option value="standard">Standard</option>
+                  <option value="detailed">Detailed</option>
+                </select>
+              </label>
+              <label class="summary-focus" for="summaryFocus">
+                Focus (optional)
+                <input id="summaryFocus" type="text" maxlength="200" placeholder="Names, dates, decisions…" />
+              </label>
+            </div>
+            <p id="summaryStatus" class="summary-status" role="status"></p>
+            <p id="summaryDetail" class="summary-detail"></p>
+            <details id="summaryHelp" class="summary-help hidden">
+              <summary>How to install the summary model</summary>
+              <p>Chrome downloads its built-in model once, then summaries run locally.</p>
+              <ol>
+                <li>Update desktop Chrome to version 138 or newer (148 or newer for the Web Studio).</li>
+                <li>Open <code>chrome://on-device-internals</code> in a new tab and check the built-in model status. Install it if offered, and keep Chrome online while it downloads.</li>
+                <li>Make sure the device has enough free disk space and meets Chrome's built-in AI requirements.</li>
+                <li>Reload this page, then choose <strong>Check again</strong>.</li>
+                <li>On a managed device, your administrator may need to allow built-in AI.</li>
+              </ol>
+              <button id="summaryRecheck" class="summary-recheck" type="button">Check again</button>
+            </details>
+            <div id="summaryContent" class="summary-content"></div>
+          </details>
 
           <div id="translationBar" class="translation-bar hidden">
             <div class="translation-row">
@@ -337,14 +392,19 @@
             <p class="eyebrow">On this device</p>
             <h2 id="historyHeading">Recent transcripts</h2>
           </div>
-          <button id="refreshHistory" class="icon-button" type="button" title="Refresh history" aria-label="Refresh history">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-              <path d="M21 3v6h-6" />
-            </svg>
-          </button>
+          <div class="history-head-actions">
+            <button id="combineStart" class="button ghost hidden" type="button">
+              Combine
+            </button>
+            <button id="refreshHistory" class="icon-button" type="button" title="Refresh history" aria-label="Refresh history">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            </button>
+          </div>
         </div>
-        <p id="historyNote" class="history-note hidden">
+        <p id="historyNote" class="history-note">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3 2.5 20h19z" />
             <path d="M12 9v5" />
@@ -352,12 +412,18 @@
           </svg>
           <span>History is stored only in this browser. Export anything you want to keep long-term.</span>
         </p>
-        <div id="historyList" class="history-list"></div>
-        <div id="historyLocked" class="history-locked">
-          <strong>Transcript history is a Brevier Pro feature</strong>
-          <p>Brevier Pro keeps your 50 most recent transcripts in this browser, so you can reopen them after closing Studio. On the free plan, copy or export a transcript before you close the tab.</p>
-          <button id="historyUpgrade" class="button support-outline" type="button">Get Brevier Pro</button>
+        <div id="combinePanel" class="combine-panel hidden" aria-label="Combine transcripts">
+          <p id="combineMessage" class="combine-message"></p>
+          <p id="combineError" class="combine-error hidden" role="alert"></p>
+          <div class="combine-actions">
+            <button id="combineAction" class="button primary" type="button" disabled>
+              Continue
+            </button>
+            <button id="combineCancel" class="button ghost" type="button">Cancel</button>
+          </div>
         </div>
+        <p id="combineStatus" class="combine-status" role="status"></p>
+        <div id="historyList" class="history-list"></div>
       </aside>
     </main>
 
@@ -370,8 +436,9 @@
       </p>
       <p>
         Drop in MP3, M4A, AAC, WAV, OGG, Opus or FLAC audio, or MP4, M4V, MOV, WebM or MKV video.
-        Edit the timed lines, click a timestamp to replay that part, then copy or export TXT or SRT;
-        Brevier Pro adds Markdown and VTT export plus local transcript history.
+        Edit the timed lines, click a timestamp to replay that part, then copy or export TXT, SRT,
+        Markdown or VTT. Finished transcripts stay in local history, and Chrome's built-in AI can
+        summarize one on request in Chrome 138 or newer.
       </p>
       <details>
         <summary>Are my files uploaded?</summary>
@@ -389,10 +456,18 @@
         </p>
       </details>
       <details>
+        <summary>Can Studio summarize a transcript?</summary>
+        <p>
+          Yes. After a transcript finishes, ask Chrome's built-in on-device AI for a summary. It needs Chrome
+          138 or newer. The free plan includes three Studio summaries a month; Brevier Pro makes them unlimited.
+          The transcript is passed only to that local model, never to a server.
+        </p>
+      </details>
+      <details>
         <summary>Which languages and formats are supported?</summary>
         <p>
           All 39 live-caption languages are available in Studio, and the free plan includes two transcript
-          translations. Supported files are listed above; only the audio track is transcribed.
+          translations a month. Supported files are listed above; only the audio track is transcribed.
         </p>
       </details>
     </section>

@@ -98,6 +98,13 @@
               storage for this browser session so a seek does not have to transcribe the same part again.
             </li>
             <li>
+              <strong>Saved notes and AI summaries.</strong> If you turn on Save notes, final caption text and its
+              on-device translation are written to a local notes database as text. Audio is never recorded for
+              notes. When you ask for a summary, the note text is passed only to Chrome's built-in on-device
+              language model; it is not sent to a server. Chrome may download that model once, and the summary
+              stays in the note until you delete it.
+            </li>
+            <li>
               <strong>Page content.</strong> The caption overlay does not read, collect, or transmit page content.
               It only draws the caption bar on top of the page.
             </li>
@@ -112,14 +119,19 @@
             <li>Your settings: engine, language, translation options, caption appearance, and Studio speech-model choice.</li>
             <li>The caption bar position.</li>
             <li>Your Brevier Pro or tip status, if you bought one.</li>
-            <li>The number of free Studio transcriptions and transcript translations used.</li>
+            <li>The number of free Studio transcriptions and transcript translations used this month.</li>
             <li>The number of free videos with prepared captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
+            <li>The number of free Studio summaries, note summaries and Pro-tool uses this month.</li>
+            <li>
+              Saved notes: caption text, translations and any summary you generated, in IndexedDB on this device.
+              Notes are deleted only when you delete them in the Notes page. The original audio is never stored.
+            </li>
             <li>A local count of caption sessions used only to decide when to show an occasional support reminder, and whether its review link was opened. It stays on this device and is never sent anywhere.</li>
             <li>
-              Finished Studio transcripts, only when Brevier Pro is active. Up to 50 recent transcripts are stored
-              in IndexedDB on this device; older ones are removed automatically. Brevier Pro can delete any
-              transcript from its history. Free file transcriptions are not saved to history, and the original file
-              is not stored.
+              Finished Studio transcripts. Up to 50 recent transcripts are stored in IndexedDB on this device;
+              older ones are removed automatically. You can delete any transcript from its history. The original
+              file is not stored. A Studio summary is saved with its transcript and passed only to Chrome's
+              built-in on-device language model, never to a server.
             </li>
             <li>
               Prepared video caption text and timestamps, in session storage only. This is cleared when the
