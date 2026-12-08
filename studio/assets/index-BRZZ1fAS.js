@@ -181,7 +181,7 @@ function engineConfig(id, settings2, options2 = {}) {
       };
     case "parakeet":
       return {
-        label: "Parakeet Japanese",
+        label: "Parakeet JA",
         model: PARAKEET_JA_MODEL.id,
         family: "parakeet",
         dtype: PARAKEET_JA_MODEL.dtype,
@@ -194,6 +194,179 @@ function engineConfig(id, settings2, options2 = {}) {
       return exhaustive;
     }
   }
+}
+function monthKey(date = /* @__PURE__ */ new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+const FREE_LIMITS = {
+  studioRuns: 2,
+  studioTranslations: 2,
+  summaries: 3,
+  preparedVideos: 2
+};
+function localDayKey(date = /* @__PURE__ */ new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+function hashText(value) {
+  let first = 2166136261;
+  let second = 16777619;
+  for (let index = 0; index < value.length; index++) {
+    const code = value.charCodeAt(index);
+    first ^= code;
+    first = Math.imul(first, 16777619) >>> 0;
+    second = Math.imul(second ^ code, 2246822507) >>> 0;
+  }
+  return `${first.toString(36)}${second.toString(36)}`;
+}
+const VOLATILE_QUERY_KEYS = /* @__PURE__ */ new Set([
+  "auth",
+  "awsaccesskeyid",
+  "exp",
+  "expires",
+  "googleaccessid",
+  "hdnts",
+  "key",
+  "key-pair-id",
+  "policy",
+  "se",
+  "sig",
+  "signature",
+  "ske",
+  "skoid",
+  "sks",
+  "skt",
+  "sktid",
+  "skv",
+  "sp",
+  "spr",
+  "sr",
+  "st",
+  "sv",
+  "token",
+  "wsref"
+]);
+const VOLATILE_QUERY_PREFIXES = ["response-content-", "x-amz-", "x-goog-", "x-ms-"];
+function isVolatileQueryKey(name) {
+  const lower = name.toLowerCase();
+  return VOLATILE_QUERY_KEYS.has(lower) || VOLATILE_QUERY_PREFIXES.some((prefix) => lower.startsWith(prefix));
+}
+function videoQuotaKey(url) {
+  try {
+    const parsed = new URL(url);
+    const params = [...parsed.searchParams].filter(([name]) => !isVolatileQueryKey(name)).sort(([a], [b]) => a.localeCompare(b));
+    const query = new URLSearchParams(params).toString();
+    return hashText(`${parsed.origin}${parsed.pathname}${query ? `?${query}` : ""}`);
+  } catch {
+    return hashText(url);
+  }
+}
+function legacyVideoQuotaKey(url) {
+  try {
+    const parsed = new URL(url);
+    return hashText(`${parsed.origin}${parsed.pathname}`);
+  } catch {
+    return hashText(url);
+  }
+}
+function videoQuotaKeyCandidates(url) {
+  const current = videoQuotaKey(url);
+  const legacy = legacyVideoQuotaKey(url);
+  return current === legacy ? [current] : [current, legacy];
+}
+function emptyAccessUsage(now = /* @__PURE__ */ new Date()) {
+  return {
+    month: monthKey(now),
+    day: localDayKey(now),
+    studioRuns: 0,
+    studioTranslations: 0,
+    summaries: 0,
+    preparedVideoKeys: []
+  };
+}
+function clampCount(value, limit) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(limit, Math.floor(value))) : 0;
+}
+function normalizeAccessUsage(value, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
+  const clean2 = emptyAccessUsage(now);
+  if (typeof value !== "object" || value === null) return clean2;
+  const raw = value;
+  const sameMonth = raw.month === clean2.month;
+  const sameDay = raw.day === clean2.day;
+  return {
+    month: clean2.month,
+    day: clean2.day,
+    studioRuns: sameMonth ? clampCount(raw.studioRuns, limits.studioRuns) : 0,
+    studioTranslations: sameMonth ? clampCount(raw.studioTranslations, limits.studioTranslations) : 0,
+    summaries: sameMonth ? clampCount(raw.summaries, limits.summaries) : 0,
+    preparedVideoKeys: sameDay && Array.isArray(raw.preparedVideoKeys) ? [
+      ...new Set(
+        raw.preparedVideoKeys.filter(
+          (key) => typeof key === "string" && key !== ""
+        )
+      )
+    ].slice(0, limits.preparedVideos) : []
+  };
+}
+function meterLimit(limits, meter) {
+  return limits[meter];
+}
+function meterUsed(usage2, meter) {
+  return meter === "preparedVideos" ? usage2.preparedVideoKeys.length : usage2[meter];
+}
+function meterLeft(usage2, limits, meter, pro2 = false) {
+  if (pro2) return null;
+  return Math.max(0, meterLimit(limits, meter) - meterUsed(usage2, meter));
+}
+function canUseMeter(usage2, limits, meter, pro2 = false) {
+  return pro2 || (meterLeft(usage2, limits, meter) ?? 0) > 0;
+}
+function recordMeter(usage2, meter, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
+  const current = normalizeAccessUsage(usage2, now, limits);
+  if (current[meter] >= limits[meter]) return current;
+  return { ...current, [meter]: current[meter] + 1 };
+}
+function recordPreparedVideo(usage2, url, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
+  const current = normalizeAccessUsage(usage2, now, limits);
+  const key = videoQuotaKey(url);
+  const keys = videoQuotaKeyCandidates(url);
+  if (keys.some((candidate) => current.preparedVideoKeys.includes(candidate))) {
+    return current;
+  }
+  if (current.preparedVideoKeys.length >= limits.preparedVideos) return current;
+  return { ...current, preparedVideoKeys: [...current.preparedVideoKeys, key] };
+}
+function legacyMonthlyUsage(value, now) {
+  if (typeof value !== "object" || value === null) return 0;
+  const raw = value;
+  if (raw.month !== monthKey(now)) return 0;
+  return clampCount(raw.used, Number.MAX_SAFE_INTEGER);
+}
+function legacyAccessUsage(input, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
+  const usage2 = emptyAccessUsage(now);
+  usage2.studioRuns = Math.min(limits.studioRuns, legacyMonthlyUsage(input.studioRuns, now));
+  usage2.studioTranslations = Math.min(
+    limits.studioTranslations,
+    legacyMonthlyUsage(input.studioTranslations, now)
+  );
+  usage2.summaries = Math.min(
+    limits.summaries,
+    Math.max(
+      legacyMonthlyUsage(input.studioSummaries, now),
+      legacyMonthlyUsage(input.notesSummaries, now)
+    )
+  );
+  if (typeof input.preparedVideos === "object" && input.preparedVideos !== null) {
+    const raw = input.preparedVideos;
+    if (raw.day === usage2.day && Array.isArray(raw.keys)) {
+      usage2.preparedVideoKeys = [
+        ...new Set(raw.keys.filter((key) => typeof key === "string" && key !== ""))
+      ].slice(0, limits.preparedVideos);
+    }
+  }
+  return usage2;
 }
 function languageModelApi() {
   const scope = globalThis;
@@ -639,9 +812,6 @@ const DEFAULT_SUMMARY_OPTIONS = {
   style: "standard",
   length: "standard"
 };
-function isProSummary(options2) {
-  return options2.style !== "standard" || options2.length !== "standard" || (options2.focus?.length ?? 0) > 0;
-}
 function summaryActionName(options2) {
   switch (options2.style) {
     case "meeting":
@@ -785,57 +955,15 @@ ${part}`).join("\n\n")}`;
 function cleanSummary(raw) {
   return raw.trim().replace(/^```(?:markdown|md)?\s*/i, "").replace(/\s*```$/, "").trim();
 }
-function monthKey(date = /* @__PURE__ */ new Date()) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-}
-const FREE_SUMMARIES_PER_MONTH = 3;
-const FREE_PRO_USES_PER_MONTH = 2;
-function normalizeSummaryQuota(raw, now = /* @__PURE__ */ new Date()) {
-  const month = monthKey(now);
-  if (typeof raw !== "object" || raw === null) return { month, used: 0, proUsed: 0 };
-  const value = raw;
-  if (value.month !== month) return { month, used: 0, proUsed: 0 };
-  const used = typeof value.used === "number" && Number.isFinite(value.used) ? Math.max(0, Math.min(FREE_SUMMARIES_PER_MONTH, Math.floor(value.used))) : 0;
-  const proUsed = typeof value.proUsed === "number" && Number.isFinite(value.proUsed) ? Math.max(0, Math.min(FREE_PRO_USES_PER_MONTH, Math.floor(value.proUsed))) : 0;
-  return { month, used, proUsed };
+function summaryQuota(usage2, limits) {
+  return { used: usage2.summaries, limit: limits.summaries };
 }
 function summariesLeft(quota, pro2) {
   if (pro2) return null;
-  return Math.max(0, FREE_SUMMARIES_PER_MONTH - quota.used);
+  return Math.max(0, quota.limit - quota.used);
 }
 function canSummarize(quota, pro2) {
-  return pro2 || quota.used < FREE_SUMMARIES_PER_MONTH;
-}
-function proUsesLeft(quota, pro2) {
-  if (pro2) return null;
-  return Math.max(0, FREE_PRO_USES_PER_MONTH - (quota.proUsed ?? 0));
-}
-function canUsePro(quota, pro2) {
-  return pro2 || (quota.proUsed ?? 0) < FREE_PRO_USES_PER_MONTH;
-}
-function proToolsLeft(quota, pro2) {
-  if (pro2) return null;
-  return Math.min(summariesLeft(quota, pro2) ?? 0, proUsesLeft(quota, pro2) ?? 0);
-}
-function canUseProTools(quota, pro2) {
-  return canSummarize(quota, pro2) && canUsePro(quota, pro2);
-}
-function recordSummaryUse(quota, now = /* @__PURE__ */ new Date()) {
-  const current = normalizeSummaryQuota(quota, now);
-  if (current.used >= FREE_SUMMARIES_PER_MONTH) return current;
-  return { ...current, used: current.used + 1 };
-}
-function recordProUse(quota, now = /* @__PURE__ */ new Date()) {
-  const current = normalizeSummaryQuota(quota, now);
-  if (current.proUsed >= FREE_PRO_USES_PER_MONTH) return current;
-  return { ...current, proUsed: current.proUsed + 1 };
-}
-function recordSummaryRun(quota, usesProTools, now = /* @__PURE__ */ new Date()) {
-  const current = normalizeSummaryQuota(quota, now);
-  if (usesProTools && !canUsePro(current, false)) return current;
-  const next = recordSummaryUse(current, now);
-  if (!usesProTools || next.used === current.used) return next;
-  return recordProUse(next, now);
+  return pro2 || quota.used < quota.limit;
 }
 const SUMMARY_DATE = new Intl.DateTimeFormat(void 0, {
   month: "short",
@@ -859,12 +987,10 @@ function describeSummaryCard(input) {
   const downloadable = aiState === "downloadable";
   const busy2 = input.blocked;
   const left = summariesLeft(quota, pro2);
-  const proLeft = proToolsLeft(quota, pro2);
   const allowed = canSummarize(quota, pro2);
-  const proAllowed = canUseProTools(quota, pro2);
-  const optionsUsable = input.aiChecked && available && allowed && proAllowed;
+  const optionsUsable = input.aiChecked && available && allowed && pro2;
   const reset = summaryResetLabel(input.now);
-  const noun = "Studio summaries";
+  const noun = "AI summaries";
   let hint = "";
   if (running) hint = "Writing…";
   else if (failed) hint = "Failed";
@@ -889,7 +1015,7 @@ function describeSummaryCard(input) {
     status = "Installing the summary model…";
     detail = "Chrome is downloading it once.";
   } else if (!allowed) {
-    status = `You've used this month's ${FREE_SUMMARIES_PER_MONTH} free ${noun}.`;
+    status = `You've used this month's ${quota.limit} free ${noun}.`;
     detail = `Resets ${reset}.`;
   } else if (failed) {
     status = "Couldn't write the summary.";
@@ -897,26 +1023,22 @@ function describeSummaryCard(input) {
   } else if (downloadable) {
     status = "Chrome's built-in summary model isn't installed. Install it once to use summaries.";
     detail = "One-time download, then the summary starts.";
-  } else if (!proAllowed) {
-    status = `You've used this month's ${FREE_PRO_USES_PER_MONTH} free Pro uses. Standard summaries are still available.`;
-    detail = `Resets ${reset}.`;
   } else if (saved) {
     detail = `Generated ${SUMMARY_DATE.format(new Date(saved.createdAt))}${pro2 ? "" : ` · ${left ?? 0} left this month`}`;
   } else if (pro2) {
-    detail = "Unlimited with Brevier Pro.";
+    detail = "Unlimited with Brevier Pro. Styles, length and focus are included.";
   } else {
-    detail = `${left ?? 0} of ${FREE_SUMMARIES_PER_MONTH} left this month · resets ${reset}`;
+    detail = `${left ?? 0} of ${quota.limit} left this month · resets ${reset}`;
   }
-  const proRun = isProSummary(options2);
-  const remaining = proRun ? proLeft : left;
-  const suffix = remaining === null ? "" : ` · ${remaining}${proRun ? " Pro" : ""} left`;
+  const suffix = left === null ? "" : ` · ${left} left`;
+  const actionName = summaryActionName(pro2 ? options2 : DEFAULT_SUMMARY_OPTIONS);
   let action = "";
   if (downloadable) action = "Install summary model";
   else if (failed) action = "Try again";
-  else if (saved) action = `Regenerate ${summaryActionName(options2)}${suffix}`;
-  else action = `Generate ${summaryActionName(options2)}${suffix}`;
+  else if (saved) action = `Regenerate ${actionName}${suffix}`;
+  else action = `Generate ${actionName}${suffix}`;
   const showAction = !running && true && input.aiChecked && allowed && !unavailable && !downloading;
-  const showUpgrade = !pro2 && !unavailable && (!allowed || !proAllowed);
+  const showUpgrade = !pro2 && !unavailable && (!allowed || saved !== null);
   return {
     hint,
     status,
@@ -1077,8 +1199,6 @@ function renderSummaryBody(container, summary) {
   }
 }
 const TRANSCRIPT_SAMPLE_RATE = 16e3;
-const STUDIO_FREE_RUNS = 2;
-const STUDIO_FREE_TRANSLATIONS = 2;
 function segmentHasTranslation(segment2) {
   return (segment2.translation ?? "").trim() !== "";
 }
@@ -2399,7 +2519,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-BK6dj060.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D8si66W3.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -2814,70 +2934,69 @@ class HistoryView {
     return item;
   }
 }
-function createSummaryQuotaStore(key, storage) {
+function createAccessStore({
+  storage,
+  key,
+  limits = FREE_LIMITS,
+  legacy,
+  now = () => /* @__PURE__ */ new Date()
+}) {
   let writeChain = Promise.resolve();
-  return {
-    async read(now = /* @__PURE__ */ new Date()) {
-      try {
-        return normalizeSummaryQuota(await storage.get(key), now);
-      } catch {
-        return normalizeSummaryQuota(void 0, now);
-      }
-    },
-    save(quota) {
-      const run = writeChain.then(() => storage.set(key, quota));
-      writeChain = run.catch(() => void 0);
-      return run;
-    }
-  };
-}
-Promise.resolve();
-Promise.resolve();
-function normalizeCount(value, month) {
-  if (typeof value !== "object" || value === null) return { month, used: 0 };
-  const raw = value;
-  if (raw.month !== month) return { month, used: 0 };
-  const used = typeof raw.used === "number" && Number.isFinite(raw.used) ? Math.max(0, Math.floor(raw.used)) : 0;
-  return { month, used };
-}
-function createFreeQuota(storageKey, limit, storage, now = () => /* @__PURE__ */ new Date()) {
-  const normalize = (value) => {
-    if (typeof value !== "number" || !Number.isFinite(value)) return 0;
-    return Math.min(limit, Math.max(0, Math.floor(value)));
-  };
-  const readCount = async () => {
-    const month = monthKey(now());
-    try {
-      return normalizeCount(await storage.get(storageKey), month);
-    } catch {
-      return { month, used: 0 };
-    }
-  };
-  return {
-    left: (used) => limit - normalize(used),
-    read: async () => (await readCount()).used,
-    consume: async () => {
-      const current = await readCount();
-      const used = Math.min(limit, current.used + 1);
-      try {
-        await storage.set(storageKey, { month: current.month, used });
-      } catch {
-      }
-      return used;
-    }
-  };
-}
-const SUMMARY_QUOTA_KEY$1 = "studioSummaryQuota";
-const chromeQuotaStorage = {
-  async get(key) {
-    const stored = await chrome.storage.local.get(key);
-    return stored[key];
-  },
-  async set(key, value) {
-    await chrome.storage.local.set({ [key]: value });
+  let unsaved = null;
+  const lockName = `brevier-access:${key}`;
+  async function withCrossContextLock(run) {
+    const locks = globalThis.navigator?.locks;
+    if (locks === void 0) return run();
+    return await locks.request(lockName, () => run());
   }
-};
-createSummaryQuotaStore(SUMMARY_QUOTA_KEY$1, chromeQuotaStorage);
+  async function read() {
+    if (unsaved !== null) {
+      unsaved = normalizeAccessUsage(unsaved, now(), limits);
+      return unsaved;
+    }
+    try {
+      const stored = await storage.get(key);
+      if (stored !== void 0) return normalizeAccessUsage(stored, now(), limits);
+      const migrated = legacy ? await legacy().catch(() => null) : null;
+      if (migrated === null) return emptyAccessUsage(now());
+      const usage2 = legacyAccessUsage(migrated, now(), limits);
+      try {
+        await storage.set(key, usage2);
+      } catch {
+        unsaved = usage2;
+      }
+      return usage2;
+    } catch {
+      return emptyAccessUsage(now());
+    }
+  }
+  function mutate(update) {
+    const run = writeChain.then(
+      () => withCrossContextLock(async () => {
+        const current = await read();
+        const next = update(current);
+        try {
+          await storage.set(key, next);
+          unsaved = null;
+        } catch {
+          unsaved = next;
+        }
+        return next;
+      })
+    );
+    writeChain = run.catch(() => void 0);
+    return run;
+  }
+  return {
+    limits,
+    read,
+    consume: (meter) => mutate((usage2) => recordMeter(usage2, meter, now(), limits)),
+    recordVideo: (url) => mutate((usage2) => recordPreparedVideo(usage2, url, now(), limits)),
+    resetVideos: () => mutate((usage2) => ({ ...usage2, preparedVideoKeys: [] }))
+  };
+}
+Promise.resolve();
+Promise.resolve();
 const BRIDGE_READY = "brevier:bridge-ready";
 const BRIDGE_OPEN_STUDIO = "brevier:bridge-open-studio";
 const BRIDGE_ERROR = "brevier:bridge-error";
@@ -3204,8 +3323,13 @@ class WebStudioLease {
   }
 }
 const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
-const SUMMARY_QUOTA_KEY = "brevier:studioSummaryQuota";
-const localStorageQuota = {
+const ACCESS_KEY = "brevier:freeAccess";
+const LEGACY_KEYS = [
+  "brevier:studioFreeRunsUsed",
+  "brevier:studioFreeTranslationsUsed",
+  "brevier:studioSummaryQuota"
+];
+const localStorageAccess = {
   async get(key) {
     const raw = globalThis.localStorage?.getItem(key);
     if (raw === null || raw === void 0) return void 0;
@@ -3219,16 +3343,32 @@ const localStorageQuota = {
     globalThis.localStorage?.setItem(key, JSON.stringify(value));
   }
 };
-const summaryQuota$1 = createSummaryQuotaStore(SUMMARY_QUOTA_KEY, localStorageQuota);
 let bridge = null;
 function extensionBridge() {
   if (bridge === null) bridge = new ExtensionBridge();
   return bridge;
 }
 function createWebHost() {
+  const access = createAccessStore({
+    storage: localStorageAccess,
+    key: ACCESS_KEY,
+    legacy: async () => {
+      const raw = await Promise.all(
+        LEGACY_KEYS.map(async (key) => [key, await localStorageAccess.get(key)])
+      );
+      if (raw.every(([, value]) => value === void 0)) return null;
+      const stored = new Map(raw);
+      return {
+        studioRuns: stored.get("brevier:studioFreeRunsUsed"),
+        studioTranslations: stored.get("brevier:studioFreeTranslationsUsed"),
+        studioSummaries: stored.get("brevier:studioSummaryQuota")
+      };
+    }
+  });
   return {
     kind: "web",
     isDev: false,
+    access,
     async loadSettings() {
       return DEFAULT_SETTINGS;
     },
@@ -3248,17 +3388,6 @@ function createWebHost() {
       const url = new URL("../licenses.html", window.location.href).href;
       window.open(url, "_blank", "noopener,noreferrer");
     },
-    freeRuns: createFreeQuota(
-      "brevier:studioFreeRunsUsed",
-      STUDIO_FREE_RUNS,
-      localStorageQuota
-    ),
-    freeTranslations: createFreeQuota(
-      "brevier:studioFreeTranslationsUsed",
-      STUDIO_FREE_TRANSLATIONS,
-      localStorageQuota
-    ),
-    summaryQuota: summaryQuota$1,
     get ac3WorkerUrl() {
       return new URL("./ac3/mediabunny-ac3.worker.js", window.location.href).href;
     },
@@ -4085,10 +4214,9 @@ let historyOpenRequest = 0;
 let fileSelectionRequest = 0;
 let canSeek = false;
 let previewUnavailable = false;
-let freeRunsUsed = 0;
+let usage = emptyAccessUsage();
 let freeRunCounted = false;
 let freeRunWrite = null;
-let freeTranslationsUsed = 0;
 let freeTranslationCounted = false;
 let freeTranslationWrite = null;
 let studioModelChoice = null;
@@ -4097,7 +4225,6 @@ const translator = new StudioTranslator();
 let translationBusy = false;
 let translationRunKind = null;
 let textTranslationResult = "";
-let summaryQuota = normalizeSummaryQuota(void 0);
 let summaryAi = null;
 let summaryAiChecked = false;
 let summaryRunning = false;
@@ -4172,13 +4299,12 @@ function syncSummaryOptions(summary) {
   ui.summaryFocus.value = typeof summary?.focus === "string" ? summary.focus : "";
 }
 function currentSummaryOptions() {
-  const allowed = canUseProTools(normalizeSummaryQuota(summaryQuota), pro);
-  const style = allowed ? ui.summaryStyle.value : "standard";
-  const length = allowed ? ui.summaryLength.value : "standard";
+  const style = pro ? ui.summaryStyle.value : "standard";
+  const length = pro ? ui.summaryLength.value : "standard";
   return {
     style: style === "meeting" || style === "study" || style === "interview" ? style : "standard",
     length: length === "brief" || length === "detailed" ? length : "standard",
-    focus: allowed ? ui.summaryFocus.value.trim().slice(0, SUMMARY_FOCUS_MAX_CHARS) : ""
+    focus: pro ? ui.summaryFocus.value.trim().slice(0, SUMMARY_FOCUS_MAX_CHARS) : ""
   };
 }
 function renderSummary() {
@@ -4211,7 +4337,7 @@ function renderSummary() {
   }
   const view = describeSummaryCard({
     saved,
-    quota: normalizeSummaryQuota(summaryQuota),
+    quota: summaryQuota(usage, host.access.limits),
     pro,
     ai: summaryAi,
     aiChecked: summaryAiChecked,
@@ -4241,13 +4367,13 @@ async function generateSummary() {
     renderSummary();
     return;
   }
-  const quota = normalizeSummaryQuota(summaryQuota);
+  usage = await host.access.read();
+  const options2 = currentSummaryOptions();
+  const quota = summaryQuota(usage, host.access.limits);
   if (!pro && !canSummarize(quota, pro)) {
     renderSummary();
     return;
   }
-  const options2 = currentSummaryOptions();
-  const proRun = isProSummary(options2);
   const controller = new AbortController();
   summaryAbort = controller;
   summaryRunning = true;
@@ -4285,8 +4411,7 @@ async function generateSummary() {
     summaryError = false;
     if (saved && !pro) {
       try {
-        summaryQuota = recordSummaryRun(quota, proRun);
-        await host.summaryQuota.save(summaryQuota);
+        usage = await host.access.consume("summaries");
       } catch {
       }
     }
@@ -4545,14 +4670,16 @@ function hideTextTranslationProgress() {
 function countFreeTranslation() {
   if (pro || freeTranslationCounted) return;
   freeTranslationCounted = true;
-  freeTranslationWrite = host.freeTranslations.consume().then((used) => {
-    freeTranslationsUsed = used;
+  freeTranslationWrite = host.access.consume("studioTranslations").then((next) => {
+    usage = next;
+    return next;
   }).catch((error) => {
     console.warn("[brevier studio] could not record the free translation", error);
+    return usage;
   });
 }
 function freeTranslationHint(provider) {
-  const left = host.freeTranslations.left(freeTranslationsUsed);
+  const left = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (pro) return providerHint(provider);
   if (left === 0) {
     return `No free transcript translations left this month · resets ${summaryResetLabel()}.`;
@@ -4564,7 +4691,7 @@ function paintTranslationControls() {
   const busyWithTranslation = translationBusy || busy || summaryRunning || combineMode !== "off";
   const selected = transcriptView.selectionCount();
   const textActive = translationBusy || busy || summaryRunning || combineMode !== "off";
-  const translationsLeft = host.freeTranslations.left(freeTranslationsUsed);
+  const translationsLeft = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   const canTranslate = pro || translationsLeft > 0;
   const hymt3Options = [ui.translateProvider, ui.textProvider].map(
     (select) => select.querySelector('option[value="hymt3"]')
@@ -4629,7 +4756,7 @@ function clearTranslations() {
   scheduleHistorySave();
 }
 function paintQuota() {
-  const runsLeft = host.freeRuns.left(freeRunsUsed);
+  const runsLeft = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
   ui.accessBadge.textContent = pro ? "Brevier Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} this month`;
   ui.accessBadge.classList.toggle("is-pro", pro);
   updateLimitNote();
@@ -4660,9 +4787,7 @@ async function refreshEntitlement() {
   }
 }
 async function refreshLocalQuotas() {
-  freeRunsUsed = await host.freeRuns.read();
-  freeTranslationsUsed = await host.freeTranslations.read();
-  summaryQuota = await host.summaryQuota.read().catch(() => normalizeSummaryQuota(void 0));
+  usage = await host.access.read();
   paintQuota();
   paintTranslationControls();
   renderSummary();
@@ -4678,8 +4803,8 @@ function updateLimitNote() {
     return;
   }
   const length = formatDuration(selectedDuration);
-  const left = host.freeRuns.left(freeRunsUsed);
-  const translations = host.freeTranslations.left(freeTranslationsUsed);
+  const left = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
+  const translations = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (!pro && left === 0) {
     ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left this month · ${translationCount(
       translations
@@ -4689,7 +4814,7 @@ function updateLimitNote() {
   ui.limitNote.textContent = pro ? `${length} · The full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month · ${translations === 0 ? "no transcript translations left this month" : `${translationCount(translations)} left`}.`;
 }
 function updateStartState() {
-  const noFreeRuns = !pro && host.freeRuns.left(freeRunsUsed) === 0;
+  const noFreeRuns = !canUseMeter(usage, host.access.limits, "studioRuns", pro);
   const locked = busy || translationBusy || summaryRunning || combineMode !== "off";
   ui.startButton.disabled = locked || selectedFile === null || noFreeRuns;
   ui.language.disabled = locked;
@@ -4942,11 +5067,13 @@ function addCaption(event) {
   if (event.kind !== "final" || !event.text.trim()) return;
   if (!pro && !freeRunCounted) {
     freeRunCounted = true;
-    freeRunWrite = host.freeRuns.consume().then((used) => {
-      freeRunsUsed = used;
+    freeRunWrite = host.access.consume("studioRuns").then((next2) => {
+      usage = next2;
       paintAccess();
+      return next2;
     }).catch((error) => {
       console.warn("[brevier studio] could not record the free run", error);
+      return usage;
     });
   }
   const startSample = event.startSample !== void 0 ? event.startSample : lastCaptionEnd;
@@ -5243,9 +5370,11 @@ async function startTranscription() {
     const acquiredEntitlement = await lease.acquire();
     if (cancelRequested) throw new TranscriptionCancelledError();
     applyEntitlement(acquiredEntitlement);
-    freeRunsUsed = await host.freeRuns.read();
+    usage = await host.access.read();
     if (cancelRequested) throw new TranscriptionCancelledError();
-    if (!pro && host.freeRuns.left(freeRunsUsed) === 0) throw new FreeRunsExhaustedError();
+    if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
+      throw new FreeRunsExhaustedError();
+    }
     setProgress(null, "Preparing audio…");
     setStatus("Reading only the audio track on this device…");
     decodeController = new AbortController();
@@ -5374,7 +5503,7 @@ async function startTranscriptTranslation() {
   if (busy || translationBusy || summaryRunning || combineMode !== "off" || segments.length === 0) {
     return;
   }
-  if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+  if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
     ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
     showPaywall();
     return;
@@ -5430,8 +5559,8 @@ async function startTranscriptTranslation() {
     }
     if (translator.isCancelled) return;
     applyEntitlement(await lease.acquire());
-    freeTranslationsUsed = await host.freeTranslations.read();
-    if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+    usage = await host.access.read();
+    if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
       ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
       showPaywall();
       return;
@@ -5533,7 +5662,7 @@ function closeTextPanel() {
 }
 async function startTextTranslation() {
   if (translationBusy || busy || summaryRunning || combineMode !== "off") return;
-  if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+  if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
     ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
     showPaywall();
     return;
@@ -5575,8 +5704,8 @@ async function startTextTranslation() {
     }
     if (translator.isCancelled) return;
     applyEntitlement(await lease.acquire());
-    freeTranslationsUsed = await host.freeTranslations.read();
-    if (!pro && host.freeTranslations.left(freeTranslationsUsed) === 0) {
+    usage = await host.access.read();
+    if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
       ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
       showPaywall();
       return;
@@ -5795,9 +5924,7 @@ async function init() {
   host.prepare?.();
   ui.fileInput.accept = STUDIO_ACCEPT;
   settings = await host.loadSettings().catch(() => DEFAULT_SETTINGS);
-  freeRunsUsed = await host.freeRuns.read();
-  freeTranslationsUsed = await host.freeTranslations.read();
-  summaryQuota = await host.summaryQuota.read().catch(() => normalizeSummaryQuota(void 0));
+  usage = await host.access.read();
   const storedModel = await host.readStudioModel();
   await host.adoptTabOwner(lease);
   populateLanguages();
