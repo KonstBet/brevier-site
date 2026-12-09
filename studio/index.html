@@ -33,8 +33,8 @@
       content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files a month free, any length. Nothing is uploaded."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
-    <script type="module" crossorigin src="./assets/index-BRZZ1fAS.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CpQOpYh6.css">
+    <script type="module" crossorigin src="./assets/index-BCa2z8hM.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C9nQNFMW.css">
   </head>
   <body>
     <header class="studio-header">
@@ -63,8 +63,8 @@
         <div class="intro">
           <h1 id="workspaceHeading">Transcribe audio and video to text</h1>
           <p>
-            Drop in an audio or video file. Brevier transcribes it locally into an editable
-            transcript you can copy or export. Nothing is uploaded.
+            Drop in one or more audio or video files. Brevier transcribes them locally, one at a
+            time, into editable transcripts you can copy or export. Nothing is uploaded.
           </p>
           <div class="limit-row" aria-label="File limits">
             <span class="limit-item">
@@ -95,14 +95,54 @@
             <path d="m7 9 5-5 5 5" />
             <path d="M5 20h14" />
           </svg>
-          <strong>Drop an audio or video file here</strong>
+          <strong>Drop audio or video files here</strong>
+          <span>One file opens the editor. Several start a batch.</span>
           <span>MP3, M4A, AAC, WAV, OGG, Opus, FLAC · MP4, M4V, MOV, WebM or MKV</span>
           <div class="drop-actions">
-            <button id="pickFile" class="button primary" type="button">Choose file</button>
+            <button id="pickFile" class="button primary" type="button">Choose files</button>
             <button id="pasteTextButton" class="button ghost" type="button">Translate text</button>
           </div>
-          <input id="fileInput" class="visually-hidden" type="file" />
+          <input id="fileInput" class="visually-hidden" type="file" multiple />
         </div>
+
+        <section id="batchPanel" class="panel batch-panel hidden" aria-labelledby="batchHeading">
+          <div class="batch-head">
+            <div>
+              <p class="eyebrow">Batch</p>
+              <h2 id="batchHeading">Transcribe several files</h2>
+              <p id="batchHint" class="note"></p>
+            </div>
+            <div class="batch-head-actions">
+              <button id="batchAdd" class="button subtle" type="button">Add files</button>
+              <button id="batchClose" class="button ghost" type="button">Close</button>
+            </div>
+          </div>
+
+          <div class="form-grid batch-settings">
+            <label for="batchLanguage">
+              Spoken language
+              <select id="batchLanguage"></select>
+            </label>
+            <div class="quality-box">
+              <label class="quality-label" for="batchModel">Transcription model</label>
+              <select id="batchModel"></select>
+              <small id="batchDeviceHint">The selected model is used for every file.</small>
+            </div>
+          </div>
+
+          <ol id="batchList" class="batch-list"></ol>
+          <p id="batchEmpty" class="note hidden">Add audio or video files to the queue.</p>
+
+          <div class="batch-actions">
+            <button id="batchStart" class="button primary large" type="button">Transcribe all</button>
+            <button id="batchCancel" class="button danger large hidden" type="button">Cancel</button>
+            <button id="batchUpgrade" class="button support-outline large hidden" type="button">
+              Get Brevier Pro
+            </button>
+            <button id="batchClear" class="button ghost large" type="button">Clear finished</button>
+          </div>
+          <p id="batchStatus" class="status-text" role="status"></p>
+        </section>
 
         <section id="textPanel" class="panel text-panel hidden" aria-labelledby="textPanelHeading">
           <div class="text-panel-head">

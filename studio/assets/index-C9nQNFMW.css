@@ -25,9 +25,22 @@
   --lc-on-accent: #04121f;
 
   /*
+   * Prepared video captions use a second accent, so the two caption paths are
+   * recognisable at a glance: blue for live tab audio, violet for a recorded
+   * video on the page. It stays confined to icon tiles, edge rails and badges.
+   */
+  --lc-video: #a78bfa;
+  --lc-video-strong: #8b5cf6;
+  --lc-video-text: #c4b5fd;
+  --lc-on-video: #140a2e;
+
+  /*
    * Warm accent for "support the project" surfaces (the Supporter card, tip
    * prompts). Deliberately distinct from the blue actions, green success and
    * red danger so the ask reads as an invitation, not an alert.
+   *
+   * Use --lc-support for filled buttons and borders; small text on the dark
+   * surface uses the lighter --lc-support-hover instead of the fill tone.
    */
   --lc-support: #f59e0b;
   --lc-support-hover: #fbbf24;
@@ -42,6 +55,7 @@
   --lc-warning: #facc15;
   --lc-warning-text: #fbbf24;
   --lc-danger: #f87171;
+  --lc-danger-text: #f87171;
   --lc-danger-strong: #ef4444;
   --lc-on-danger: #2b0505;
 
@@ -447,6 +461,114 @@ button {
   margin-top: 1px;
   color: var(--lc-text-muted);
   font-size: 12.5px;
+}
+
+.batch-panel {
+  margin-top: 14px;
+  padding: 15px;
+}
+
+/* The batch panel replaces the drop zone, so it must accept drops too. */
+.batch-panel.is-over {
+  border-color: var(--lc-accent-hover);
+  background-color: color-mix(in srgb, var(--lc-accent) 7%, var(--lc-surface));
+}
+
+.batch-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.batch-head h2 {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.batch-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.batch-settings {
+  margin-top: 12px;
+}
+
+.batch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batch-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 9px 10px;
+  border: 1px solid var(--lc-border);
+  border-radius: 8px;
+  background: var(--lc-bg);
+}
+
+.batch-item.is-done {
+  border-color: color-mix(in srgb, var(--lc-accent) 35%, var(--lc-border));
+}
+
+.batch-item.is-failed {
+  border-color: color-mix(in srgb, var(--lc-danger-strong) 55%, var(--lc-border));
+}
+
+.batch-item-main {
+  min-width: 0;
+}
+
+.batch-item-name {
+  display: block;
+  overflow: hidden;
+  color: var(--lc-text);
+  font-size: 13.5px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.batch-item-meta {
+  display: block;
+  margin-top: 1px;
+  color: var(--lc-text-muted);
+  font-size: 12px;
+}
+
+.batch-item .progress-track {
+  height: 5px;
+  margin-top: 7px;
+}
+
+.batch-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.batch-item-actions .button {
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 .player {
@@ -1613,6 +1735,18 @@ summary:focus-visible {
 
   .drop-zone {
     padding: 28px 14px 22px;
+  }
+
+  .batch-head {
+    flex-direction: column;
+  }
+
+  .batch-item {
+    grid-template-columns: 1fr;
+  }
+
+  .batch-item-actions {
+    justify-content: flex-start;
   }
 
   .start-row {

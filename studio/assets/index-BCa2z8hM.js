@@ -2519,7 +2519,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D8si66W3.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D9IU5L6s.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -2748,6 +2748,100 @@ async function probeDurationWithMediabunny(file, signal) {
   } catch {
     return null;
   }
+}
+const FALLBACK_SECONDS = 2;
+function appendCaptionSegment(segments2, lastEnd, event) {
+  if (event.kind !== "final" || !event.text.trim()) return null;
+  const startSample = event.startSample !== void 0 ? event.startSample : lastEnd;
+  const endSample = event.endSample !== void 0 && event.endSample > startSample ? event.endSample : startSample + FALLBACK_SECONDS * TRANSCRIPT_SAMPLE_RATE;
+  const id = event.lineId ?? `line-${segments2.length + 1}`;
+  const existing = segments2.findIndex((segment22) => segment22.id === id);
+  const segment2 = {
+    id,
+    startSample,
+    endSample,
+    text: event.text.trim(),
+    ...event.pauseSamples && event.pauseSamples.length > 0 ? { pauseSamples: event.pauseSamples } : {}
+  };
+  if (existing >= 0) segments2[existing] = segment2;
+  else segments2.push(segment2);
+  return { segment: segment2, lastEnd: endSample, replaced: existing >= 0 };
+}
+function buildDocument(file, language, segments2, source, processedSamples, lastEnd) {
+  return {
+    id: crypto.randomUUID(),
+    title: file.name,
+    language,
+    durationSamples: source?.totalSamples ?? Math.max(lastEnd, processedSamples),
+    createdAt: Date.now(),
+    segments: segments2
+  };
+}
+function runBatchFile(file, settings2, language, options2) {
+  const transcriber2 = new BatchTranscriber();
+  const decode = new AbortController();
+  let source = null;
+  const result = (async () => {
+    const segments2 = [];
+    let lastEnd = 0;
+    let processedSamples = 0;
+    let firstFinal = false;
+    try {
+      source = await openStudioAudio(file, {
+        signal: decode.signal,
+        ...options2.durationSeconds !== void 0 ? { durationSeconds: options2.durationSeconds } : {},
+        ...options2.ac3WorkerUrl ? { ac3WorkerUrl: options2.ac3WorkerUrl } : {}
+      });
+      const batch = await transcriber2.transcribe(
+        source,
+        settings2,
+        language,
+        {
+          onStatus: options2.onStatus,
+          onProgress: options2.onProgress,
+          ...options2.onEngine ? { onEngine: options2.onEngine } : {},
+          ...options2.onChunk ? { onChunk: options2.onChunk } : {},
+          onCaption: (event) => {
+            const appended = appendCaptionSegment(segments2, lastEnd, event);
+            if (!appended) return;
+            lastEnd = appended.lastEnd;
+            if (!firstFinal) {
+              firstFinal = true;
+              options2.onFirstFinal?.();
+            }
+          },
+          ...options2.onLog ? { onLog: options2.onLog } : {}
+        },
+        {
+          ...options2.preferSmallModel !== void 0 ? { preferSmallModel: options2.preferSmallModel } : {},
+          ...options2.preferredEngine ? { preferredEngine: options2.preferredEngine } : {}
+        }
+      );
+      processedSamples = batch.processedSamples;
+      segments2.sort((a, b) => a.startSample - b.startSample);
+      return {
+        document: buildDocument(file, language, segments2, source, processedSamples, lastEnd),
+        partial: false
+      };
+    } catch (error) {
+      if (segments2.length === 0) throw error;
+      segments2.sort((a, b) => a.startSample - b.startSample);
+      return {
+        document: buildDocument(file, language, segments2, source, processedSamples, lastEnd),
+        partial: true,
+        error: errorMessage(error)
+      };
+    } finally {
+      source?.dispose();
+    }
+  })();
+  return {
+    result,
+    cancel: () => {
+      decode.abort();
+      void transcriber2.cancel();
+    }
+  };
 }
 const DEFAULT_DELAY_MS = 600;
 class HistorySaveQueue {
@@ -2995,6 +3089,7 @@ function createAccessStore({
     resetVideos: () => mutate((usage2) => ({ ...usage2, preparedVideoKeys: [] }))
   };
 }
+Promise.resolve();
 Promise.resolve();
 Promise.resolve();
 const BRIDGE_READY = "brevier:bridge-ready";
@@ -4081,6 +4176,20 @@ const ui = {
   pickFile: element("pickFile"),
   pasteTextButton: element("pasteTextButton"),
   fileInput: element("fileInput"),
+  batchPanel: element("batchPanel"),
+  batchAdd: element("batchAdd"),
+  batchClose: element("batchClose"),
+  batchHint: element("batchHint"),
+  batchLanguage: element("batchLanguage"),
+  batchModel: element("batchModel"),
+  batchDeviceHint: element("batchDeviceHint"),
+  batchList: element("batchList"),
+  batchEmpty: element("batchEmpty"),
+  batchStart: element("batchStart"),
+  batchCancel: element("batchCancel"),
+  batchUpgrade: element("batchUpgrade"),
+  batchClear: element("batchClear"),
+  batchStatus: element("batchStatus"),
   textPanel: element("textPanel"),
   textPanelClose: element("textPanelClose"),
   textSource: element("textSource"),
@@ -4236,6 +4345,12 @@ let historyDocuments = [];
 let combineMode = "off";
 const combineSelected = /* @__PURE__ */ new Set();
 let combineBusy = false;
+let batchItems = [];
+let batchRunning = false;
+let batchCancelRequested = false;
+let batchRun = null;
+let batchModelChoice = null;
+const batchRows = /* @__PURE__ */ new Map();
 class FreeRunsExhaustedError extends Error {
 }
 const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
@@ -4760,6 +4875,7 @@ function paintQuota() {
   ui.accessBadge.textContent = pro ? "Brevier Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} this month`;
   ui.accessBadge.classList.toggle("is-pro", pro);
   updateLimitNote();
+  updateBatchState();
 }
 function paintAccess() {
   setHidden(ui.upgradeButton, pro);
@@ -4822,7 +4938,7 @@ function updateStartState() {
   ui.replaceFile.disabled = locked;
   ui.pasteTextButton.disabled = locked;
   setHidden(ui.startButton, busy);
-  setHidden(ui.cancelButton, !busy);
+  setHidden(ui.cancelButton, !busy || batchRunning);
   ui.cancelButton.disabled = false;
   setHidden(ui.upgradeInline, pro || busy || !noFreeRuns);
   ui.upgradeInline.textContent = "Get Brevier Pro";
@@ -4830,6 +4946,7 @@ function updateStartState() {
     ui.startButton.textContent = noFreeRuns && selectedFile !== null ? "No free transcriptions left this month" : currentDocument ? "Transcribe again" : "Transcribe file";
   }
   paintTranslationControls();
+  updateBatchState();
 }
 function formatDownload(sizeMB) {
   if (sizeMB === void 0) return "a model downloads on first use";
@@ -4963,6 +5080,11 @@ async function resetForNewFile() {
   selectedDuration = null;
   durationProbeDone = false;
   clearTranscriptView();
+  batchItems = [];
+  batchRows.clear();
+  setHidden(ui.batchPanel, true);
+  setHidden(ui.batchEmpty, true);
+  setBatchStatus("");
   setHidden(ui.fileCard, true);
   setHidden(ui.dropZone, false);
   clearError();
@@ -4972,6 +5094,7 @@ async function resetForNewFile() {
   ui.fileInput.value = "";
   refreshTranscriptTarget();
   updateStartState();
+  updateBatchState();
 }
 async function acceptFile(file) {
   if (summaryRunning) {
@@ -5034,8 +5157,423 @@ function paintFileDetails(duration) {
   ui.fileDetails.textContent = `${formatBytes(selectedFile.size)} · ${length}${previewUnavailable ? " · preview unavailable" : ""}`;
 }
 function handleFiles(files) {
-  const file = files?.[0];
-  if (file) void acceptFile(file);
+  if (!files || files.length === 0) return;
+  const list = Array.from(files);
+  ui.fileInput.value = "";
+  if (!ui.batchPanel.classList.contains("hidden") || batchItems.length > 0) {
+    addBatchFiles(list);
+    return;
+  }
+  if (list.length === 1) {
+    void acceptFile(list[0]);
+    return;
+  }
+  addBatchFiles(list);
+}
+function populateBatchLanguages() {
+  const fragment = document.createDocumentFragment();
+  for (const option of ui.language.options) fragment.append(option.cloneNode(true));
+  ui.batchLanguage.replaceChildren(fragment);
+  ui.batchLanguage.value = ui.language.value || settings.language;
+}
+function populateBatchModelSelect() {
+  const language = ui.batchLanguage.value || selectedLanguage();
+  const options2 = studioModelOptions(language);
+  const wanted = modelChoiceValue(batchModelChoice);
+  const selected = options2.find((option) => option.value === wanted) ?? options2[0];
+  const fragment = document.createDocumentFragment();
+  for (const option of options2) {
+    const item = document.createElement("option");
+    item.value = option.value;
+    item.textContent = option.label;
+    item.selected = option.value === selected.value;
+    fragment.append(item);
+  }
+  ui.batchModel.replaceChildren(fragment);
+  ui.batchModel.value = selected.value;
+  batchModelChoice = selected.candidate;
+  updateBatchDeviceHint();
+}
+function updateBatchDeviceHint() {
+  const label = ui.batchModel.selectedOptions[0]?.textContent ?? "Auto";
+  ui.batchDeviceHint.textContent = `${label} · used for every file`;
+}
+function newBatchItem(file) {
+  return {
+    id: crypto.randomUUID(),
+    file,
+    status: "queued",
+    progress: null,
+    detail: "Waiting",
+    error: null,
+    transcriptId: null,
+    counted: false
+  };
+}
+function addBatchFiles(files) {
+  if (batchRunning || busy) return;
+  const valid = files.filter(isStudioFile);
+  const rejected = files.length - valid.length;
+  if (valid.length === 0) {
+    showError(`Choose audio or video files: ${STUDIO_FORMAT_LIST}.`);
+    return;
+  }
+  if (rejected > 0) {
+    showError(
+      `${rejected} file${rejected === 1 ? "" : "s"} skipped — choose audio or video files.`
+    );
+  } else {
+    clearError();
+  }
+  for (const file of valid) batchItems.push(newBatchItem(file));
+  releaseObjectUrl();
+  selectedFile = null;
+  selectedDuration = null;
+  durationProbeDone = false;
+  previewUnavailable = false;
+  setHidden(ui.textPanel, true);
+  setHidden(ui.dropZone, true);
+  setHidden(ui.fileCard, true);
+  setHidden(ui.batchPanel, false);
+  if (ui.batchLanguage.options.length === 0) populateBatchLanguages();
+  if (ui.batchModel.options.length === 0) populateBatchModelSelect();
+  renderBatchQueue();
+  updateStartState();
+  setBatchStatus(
+    `${valid.length} file${valid.length === 1 ? "" : "s"} queued.`
+  );
+}
+function batchItemMeta(item) {
+  return `${formatBytes(item.file.size)} · ${item.detail}`;
+}
+function renderBatchQueue() {
+  batchRows.clear();
+  ui.batchList.replaceChildren();
+  for (const item of batchItems) {
+    const root = document.createElement("li");
+    root.className = `batch-item${item.status === "done" ? " is-done" : item.status === "failed" ? " is-failed" : ""}`;
+    if (item.error) root.title = item.error;
+    const main = document.createElement("div");
+    main.className = "batch-item-main";
+    const name = document.createElement("strong");
+    name.className = "batch-item-name";
+    name.textContent = item.file.name;
+    const meta = document.createElement("span");
+    meta.className = "batch-item-meta";
+    meta.textContent = batchItemMeta(item);
+    const track = document.createElement("div");
+    track.className = "progress-track";
+    const bar = document.createElement("div");
+    bar.className = "progress-bar";
+    const fraction = item.status === "done" ? 1 : item.progress ?? 0;
+    bar.style.width = `${Math.round(fraction * 100)}%`;
+    track.append(bar);
+    main.append(name, meta, track);
+    const actions = document.createElement("div");
+    actions.className = "batch-item-actions";
+    if (item.transcriptId !== null) {
+      const open = document.createElement("button");
+      open.type = "button";
+      open.className = "button subtle";
+      open.textContent = "Open";
+      open.disabled = batchRunning;
+      open.addEventListener("click", () => void openBatchTranscript(item.transcriptId));
+      actions.append(open);
+    }
+    if ((item.status === "failed" || item.status === "cancelled") && item.transcriptId === null) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "button ghost";
+      retry.textContent = "Retry";
+      retry.disabled = batchRunning;
+      retry.addEventListener("click", () => {
+        item.status = "queued";
+        item.progress = null;
+        item.detail = "Waiting";
+        item.error = null;
+        renderBatchQueue();
+        updateBatchState();
+      });
+      actions.append(retry);
+    }
+    if (item.status !== "running") {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button ghost";
+      remove.textContent = "Remove";
+      remove.disabled = batchRunning;
+      remove.addEventListener("click", () => {
+        batchItems = batchItems.filter((candidate) => candidate.id !== item.id);
+        renderBatchQueue();
+        updateBatchState();
+      });
+      actions.append(remove);
+    }
+    root.append(main, actions);
+    batchRows.set(item.id, { meta, bar });
+    ui.batchList.append(root);
+  }
+  setHidden(ui.batchEmpty, batchItems.length > 0);
+}
+function updateBatchRow(item) {
+  const row = batchRows.get(item.id);
+  if (!row) return;
+  row.meta.textContent = batchItemMeta(item);
+  const fraction = item.status === "done" ? 1 : item.progress ?? 0;
+  row.bar.style.width = `${Math.round(fraction * 100)}%`;
+}
+function updateBatchState() {
+  const queued = batchItems.filter((item) => item.status === "queued").length;
+  const left = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
+  const runnable = pro ? queued : Math.min(queued, left);
+  ui.batchStart.textContent = batchRunning ? "Transcribing…" : runnable > 0 ? `Transcribe ${runnable} file${runnable === 1 ? "" : "s"}` : "Transcribe all";
+  ui.batchStart.disabled = batchRunning || busy || translationBusy || summaryRunning || combineMode !== "off" || queued === 0 || !pro && left === 0;
+  setHidden(ui.batchCancel, !batchRunning);
+  ui.batchCancel.disabled = batchCancelRequested;
+  ui.batchAdd.disabled = batchRunning;
+  ui.batchClose.disabled = batchRunning;
+  ui.batchClear.disabled = batchRunning;
+  ui.batchLanguage.disabled = batchRunning;
+  ui.batchModel.disabled = batchRunning;
+  setHidden(ui.batchUpgrade, pro || left > 0 || batchItems.length === 0);
+  ui.batchHint.textContent = batchItems.length === 0 ? "Add audio or video files to the queue." : pro ? `${batchItems.length} file${batchItems.length === 1 ? "" : "s"} · Brevier Pro` : `${batchItems.length} file${batchItems.length === 1 ? "" : "s"} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month`;
+  setHidden(ui.batchEmpty, batchItems.length > 0);
+}
+function setBatchStatus(text) {
+  ui.batchStatus.textContent = text;
+}
+async function openBatchTranscript(id) {
+  if (id === null || batchRunning) return;
+  try {
+    const transcript = await getTranscript(id);
+    if (transcript === null) {
+      showError("That transcript was deleted. Refresh the history list and try again.");
+      await refreshHistory();
+      return;
+    }
+    await openHistory(transcript);
+  } catch (error) {
+    showError(errorMessage(error));
+  }
+}
+async function startBatch() {
+  if (batchRunning || busy || translationBusy || summaryRunning || combineMode !== "off") {
+    return;
+  }
+  const queued = batchItems.filter((item) => item.status === "queued");
+  if (queued.length === 0) return;
+  if (!pro) {
+    usage = await host.access.read();
+    if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
+      paintAccess();
+      showPaywall();
+      setBatchStatus(
+        "No free file transcriptions left this month. Brevier Pro runs the whole queue."
+      );
+      updateBatchState();
+      return;
+    }
+  }
+  batchRunning = true;
+  batchCancelRequested = false;
+  busy = true;
+  clearError();
+  setHidden(ui.paywall, true);
+  setHidden(ui.dropZone, true);
+  setHidden(ui.fileCard, true);
+  setHidden(ui.batchPanel, false);
+  updateStartState();
+  updateBatchState();
+  setBatchStatus("Preparing Studio…");
+  let done = 0;
+  let failed = 0;
+  let cancelled = 0;
+  let limitReached = false;
+  let index = 0;
+  const total = queued.length;
+  try {
+    if (!await flushScheduledSave()) {
+      throw new Error("Could not save the open transcript. Use Retry save before starting.");
+    }
+    const acquired = await lease.acquire();
+    applyEntitlement(acquired);
+    const language = ui.batchLanguage.value || selectedLanguage();
+    const model = batchModelChoice;
+    for (const item of batchItems) {
+      if (batchCancelRequested) {
+        if (item.status === "queued") {
+          item.status = "cancelled";
+          item.detail = "Cancelled";
+          cancelled += 1;
+        }
+        continue;
+      }
+      if (item.status !== "queued") continue;
+      if (!pro) {
+        usage = await host.access.read();
+        if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
+          limitReached = true;
+          paintAccess();
+          showPaywall();
+          setBatchStatus(
+            "Free transcriptions used. The rest of the queue needs Brevier Pro."
+          );
+          break;
+        }
+      }
+      index += 1;
+      item.status = "running";
+      item.progress = 0;
+      item.detail = "Preparing audio…";
+      item.error = null;
+      renderBatchQueue();
+      updateBatchState();
+      setBatchStatus(`File ${index} of ${total} · ${item.file.name}`);
+      const writes = [];
+      const run = runBatchFile(
+        item.file,
+        { ...settings, language },
+        language,
+        {
+          preferSmallModel: !gpu,
+          ...model ? { preferredEngine: model } : {},
+          ...host.ac3WorkerUrl ? { ac3WorkerUrl: host.ac3WorkerUrl } : {},
+          onStatus: (detail) => {
+            item.detail = detail;
+            updateBatchRow(item);
+          },
+          onProgress: (progress) => {
+            if (progress === null) return;
+            const fraction = progress.total !== null && progress.total > 0 ? progress.loaded / progress.total : null;
+            item.progress = fraction;
+            item.detail = progress.total === null ? `Downloading ${progress.model ?? "model"}…` : `Downloading ${progress.model ?? "model"} ${Math.round(
+              progress.loaded / progress.total * 100
+            )}%`;
+            updateBatchRow(item);
+          },
+          onEngine: (label) => {
+            item.detail = `Using ${label}`;
+            updateBatchRow(item);
+          },
+          onChunk: (fraction) => {
+            item.progress = fraction;
+            item.detail = fraction === null ? "Transcribing…" : `Transcribing ${Math.round(fraction * 100)}%`;
+            updateBatchRow(item);
+          },
+          onFirstFinal: () => {
+            if (pro || item.counted) return;
+            item.counted = true;
+            writes.push(
+              host.access.consume("studioRuns").then((next) => {
+                usage = next;
+                paintAccess();
+                updateBatchState();
+                return next;
+              }).catch((error) => {
+                console.warn("[brevier studio] could not record the free batch run", error);
+                return usage;
+              })
+            );
+          },
+          onLog: (message) => console.info("[brevier studio]", message)
+        }
+      );
+      batchRun = run;
+      try {
+        const batch = await run.result;
+        await saveTranscript(batch.document);
+        item.transcriptId = batch.document.id;
+        item.progress = 1;
+        if (batch.partial) {
+          if (batchCancelRequested) {
+            item.status = "cancelled";
+            item.detail = `Cancelled · ${lineCount(batch.document.segments.length)} kept`;
+            cancelled += 1;
+          } else {
+            item.status = "failed";
+            item.detail = `Partial · ${lineCount(batch.document.segments.length)}`;
+            item.error = batch.error ?? "Stopped before the end.";
+            failed += 1;
+          }
+        } else {
+          item.status = "done";
+          item.detail = `${lineCount(batch.document.segments.length)} saved`;
+          done += 1;
+        }
+        void refreshHistory();
+      } catch (error) {
+        if (batchCancelRequested || error instanceof TranscriptionCancelledError) {
+          item.status = "cancelled";
+          item.detail = "Cancelled";
+          cancelled += 1;
+        } else {
+          item.status = "failed";
+          item.detail = "Failed";
+          item.error = errorMessage(error);
+          failed += 1;
+        }
+      } finally {
+        batchRun = null;
+        if (writes.length > 0) await Promise.allSettled(writes);
+      }
+      renderBatchQueue();
+      updateBatchState();
+    }
+  } catch (error) {
+    if (batchCancelRequested || error instanceof TranscriptionCancelledError) {
+      setBatchStatus("Batch cancelled.");
+    } else {
+      showError(errorMessage(error));
+      setBatchStatus("Batch stopped.");
+    }
+  } finally {
+    if (batchCancelRequested) {
+      for (const item of batchItems) {
+        if (item.status === "queued" || item.status === "running") {
+          item.status = "cancelled";
+          item.detail = "Cancelled";
+          cancelled += 1;
+        }
+      }
+    }
+    batchRunning = false;
+    batchRun = null;
+    busy = false;
+    lease.release();
+    renderBatchQueue();
+    updateBatchState();
+    updateStartState();
+    if (!limitReached) {
+      const parts = [`${done} saved`];
+      if (failed > 0) parts.push(`${failed} stopped early`);
+      if (cancelled > 0) parts.push(`${cancelled} cancelled`);
+      if (done + failed + cancelled > 0) setBatchStatus(parts.join(" · "));
+    }
+  }
+}
+function cancelBatch() {
+  if (!batchRunning) return;
+  batchCancelRequested = true;
+  setBatchStatus("Cancelling…");
+  updateBatchState();
+  batchRun?.cancel();
+}
+function clearFinishedBatch() {
+  if (batchRunning) return;
+  batchItems = batchItems.filter((item) => item.status === "queued");
+  renderBatchQueue();
+  updateBatchState();
+  if (batchItems.length === 0) setBatchStatus("");
+}
+function closeBatchPanel() {
+  if (batchRunning) return;
+  batchItems = [];
+  renderBatchQueue();
+  updateBatchState();
+  setBatchStatus("");
+  setHidden(ui.batchPanel, true);
+  setHidden(ui.dropZone, false);
+  updateStartState();
 }
 function seekTo(samples) {
   if (!canSeek || !ui.player.src) return;
@@ -5067,30 +5605,19 @@ function addCaption(event) {
   if (event.kind !== "final" || !event.text.trim()) return;
   if (!pro && !freeRunCounted) {
     freeRunCounted = true;
-    freeRunWrite = host.access.consume("studioRuns").then((next2) => {
-      usage = next2;
+    freeRunWrite = host.access.consume("studioRuns").then((next) => {
+      usage = next;
       paintAccess();
-      return next2;
+      return next;
     }).catch((error) => {
       console.warn("[brevier studio] could not record the free run", error);
       return usage;
     });
   }
-  const startSample = event.startSample !== void 0 ? event.startSample : lastCaptionEnd;
-  const endSample = event.endSample !== void 0 && event.endSample > startSample ? event.endSample : startSample + 2 * TRANSCRIPT_SAMPLE_RATE;
-  lastCaptionEnd = endSample;
-  const id = event.lineId ?? `line-${segments.length + 1}`;
-  const existing = segments.findIndex((segment2) => segment2.id === id);
-  const next = {
-    id,
-    startSample,
-    endSample,
-    text: event.text.trim(),
-    ...event.pauseSamples && event.pauseSamples.length > 0 ? { pauseSamples: event.pauseSamples } : {}
-  };
-  if (existing >= 0) segments[existing] = next;
-  else segments.push(next);
-  transcriptView.upsert(next);
+  const appended = appendCaptionSegment(segments, lastCaptionEnd, event);
+  if (!appended) return;
+  lastCaptionEnd = appended.lastEnd;
+  transcriptView.upsert(appended.segment);
   updateTranscriptHeading();
 }
 function scheduleHistorySave() {
@@ -5780,6 +6307,10 @@ function cancelActiveWork() {
   decodeController?.abort();
   void transcriber?.cancel();
   translator.cancel();
+  if (batchRunning) {
+    batchCancelRequested = true;
+    batchRun?.cancel();
+  }
 }
 async function cancelTranscription() {
   if (!busy) return;
@@ -5787,10 +6318,41 @@ async function cancelTranscription() {
   setStatus("Cancelling…");
   cancelActiveWork();
 }
+function wireDropTarget(target) {
+  target.addEventListener("dragover", (event) => {
+    event.preventDefault();
+    target.classList.add("is-over");
+  });
+  target.addEventListener("dragleave", (event) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && target.contains(next)) return;
+    target.classList.remove("is-over");
+  });
+  target.addEventListener("drop", (event) => {
+    event.preventDefault();
+    target.classList.remove("is-over");
+    handleFiles(event.dataTransfer?.files ?? null);
+  });
+}
 function wireEvents() {
   ui.pickFile.addEventListener("click", () => ui.fileInput.click());
   ui.replaceFile.addEventListener("click", () => ui.fileInput.click());
   ui.fileInput.addEventListener("change", () => handleFiles(ui.fileInput.files));
+  ui.batchAdd.addEventListener("click", () => ui.fileInput.click());
+  ui.batchStart.addEventListener("click", () => void startBatch());
+  ui.batchCancel.addEventListener("click", () => cancelBatch());
+  ui.batchClear.addEventListener("click", () => clearFinishedBatch());
+  ui.batchClose.addEventListener("click", () => closeBatchPanel());
+  ui.batchUpgrade.addEventListener("click", () => void openUpgrade());
+  ui.batchLanguage.addEventListener("change", () => {
+    populateBatchModelSelect();
+    updateBatchState();
+  });
+  ui.batchModel.addEventListener("change", () => {
+    const options2 = studioModelOptions(ui.batchLanguage.value || selectedLanguage());
+    batchModelChoice = options2.find((option) => option.value === ui.batchModel.value)?.candidate ?? null;
+    updateBatchDeviceHint();
+  });
   ui.player.addEventListener("error", () => {
     if (selectedFile === null) return;
     previewUnavailable = true;
@@ -5798,18 +6360,8 @@ function wireEvents() {
     setHidden(ui.player, true);
     paintFileDetails(selectedDuration);
   });
-  ui.dropZone.addEventListener("dragover", (event) => {
-    event.preventDefault();
-    ui.dropZone.classList.add("is-over");
-  });
-  ui.dropZone.addEventListener("dragleave", () => {
-    ui.dropZone.classList.remove("is-over");
-  });
-  ui.dropZone.addEventListener("drop", (event) => {
-    event.preventDefault();
-    ui.dropZone.classList.remove("is-over");
-    handleFiles(event.dataTransfer?.files ?? null);
-  });
+  wireDropTarget(ui.dropZone);
+  wireDropTarget(ui.batchPanel);
   ui.startButton.addEventListener("click", () => void startTranscription());
   ui.cancelButton.addEventListener("click", () => void cancelTranscription());
   ui.language.addEventListener("change", () => {
@@ -5906,6 +6458,7 @@ function wireEvents() {
   window.addEventListener("pagehide", () => {
     summaryAbort?.abort();
     translator.cancel();
+    batchRun?.cancel();
     void flushScheduledSave();
     lease.release();
   });
@@ -5928,6 +6481,7 @@ async function init() {
   const storedModel = await host.readStudioModel();
   await host.adoptTabOwner(lease);
   populateLanguages();
+  populateBatchLanguages();
   populateTranslationOptions();
   setDefaultTranslationProvider();
   wireEvents();
@@ -5938,7 +6492,9 @@ async function init() {
   gpuF16 = gpu && await webGpuSupportsF16();
   setDefaultTranslationProvider();
   populateStudioModelSelect(storedModel ?? void 0);
+  populateBatchModelSelect();
   paintTranslationControls();
+  updateBatchState();
   await refreshEntitlement();
 }
 void init();
