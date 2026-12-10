@@ -36751,6 +36751,7 @@ function selectDecodeEviction(queued, incomingSamples, budget, batch = false) {
   if (total > budget.hardSamples) return oldest((job) => job.kind === "final");
   return -1;
 }
+const LIVE_MAX_UTTERANCE_SECONDS = 10;
 const DEFAULT_SEGMENTATION = {
   // Measured on 12 real Japanese clips through the live pipeline with a music
   // bed: 0.2/0.15 recovered quiet onsets the stock 0.3/0.2 cut off, moved the
@@ -36789,14 +36790,14 @@ const DEFAULT_SEGMENTATION = {
   maxUtterancePauseSamples: 0.3 * 16e3,
   preSpeechSamples: 0.3 * 16e3,
   trailingPadSamples: 0.15 * 16e3,
-  // Bounds how long one caption line can stay open during wall-to-wall
-  // speech. 6 s matches the maximum subtitle duration in timed-text guides
-  // (Netflix Japanese style guide: 6 s maximum, 2 rows, ~4-6 chars/second).
-  maxUtteranceSamples: 6 * 16e3,
-  // A hard cut at exactly 6 s lands mid-word on podcasts and continuous
-  // narration. Run up to 1.5 s longer until at least a cue pause appears;
-  // an 8 s cap measured no CER loss against 6 s, so the extra second is
-  // within known-good territory while preserving the 6 s target.
+  // Bounds how long one live caption line can stay open during wall-to-wall
+  // speech. 6 s matched timed-text guides but split continuous Japanese and
+  // real-English speech, costing CER; the measured 10 s cap recovers it.
+  // The live overlay draws the newest final complete, so a long English line
+  // can wrap to 3-4 rows.
+  maxUtteranceSamples: LIVE_MAX_UTTERANCE_SECONDS * 16e3,
+  // A hard cut at exactly the cap lands mid-word on podcasts and continuous
+  // narration. Run up to 1.5 s longer until at least a cue pause appears.
   maxUtteranceOverrunSamples: 1.5 * 16e3,
   // Disabled for live and Studio. Prepared video captions pass the same
   // values explicitly through the batch init message.

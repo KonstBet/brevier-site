@@ -1666,7 +1666,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-C2uoCFNv.js", import.meta.url).href,
+      "" + new URL("worker-Br_kAhDb.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -1801,16 +1801,43 @@ class GpuAsrEngine {
    * The worker and loaded model stay alive; only per-run state is dropped.
    */
   resetBatch() {
-    const worker = this.worker;
-    if (!worker || !this.ready || !this.batchMode) {
+    if (!this.worker || !this.ready || !this.batchMode) {
       return Promise.reject(new Error("The file transcription engine is not ready."));
+    }
+    return this.resetState(
+      3e4,
+      "The video caption buffer timed out while seeking."
+    );
+  }
+  /**
+   * Clears per-run state for a warm restart. The worker and loaded model stay
+   * alive, so the next session skips model download, GPU upload and shader
+   * compilation.
+   */
+  reset() {
+    if (!this.worker || !this.ready) {
+      return Promise.reject(new Error("The speech engine is not ready."));
+    }
+    return this.resetState(
+      this.batchMode ? 3e4 : 3e3,
+      "The speech engine did not reset in time."
+    );
+  }
+  /** Replaces callbacks/settings when a warm engine is reused. */
+  rebind(context) {
+    this.context = context;
+  }
+  resetState(timeoutMs, timeoutMessage) {
+    const worker = this.worker;
+    if (!worker) {
+      return Promise.reject(new Error("The speech engine is not ready."));
     }
     return new Promise((resolve, reject) => {
       const id = this.nextResetId++;
       const timer = setTimeout(() => {
         this.resetWaiters.delete(id);
-        reject(new Error("The video caption buffer timed out while seeking."));
-      }, 3e4);
+        reject(new Error(timeoutMessage));
+      }, timeoutMs);
       this.resetWaiters.set(id, {
         resolve: () => {
           clearTimeout(timer);
@@ -2519,7 +2546,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D9IU5L6s.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-PR5zf-8R.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
