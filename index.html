@@ -44,12 +44,13 @@
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
         "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.9.8",
+        "softwareVersion": "0.9.9",
         "offers": [
-          { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Brevier Pro monthly", "price": "4.99", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Brevier Pro yearly", "price": "44.99", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Tip (one-time thank-you)", "price": "10", "priceCurrency": "USD" }
+          { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
+          { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
+          { "@type": "Offer", "name": "Brevier Pro yearly (EUR)", "price": "44.99", "priceCurrency": "EUR" },
+          { "@type": "Offer", "name": "Brevier Pro monthly (USD)", "price": "5.69", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD" }
         ],
         "featureList": [
           "On-device live captions for any Chrome tab",
@@ -114,7 +115,7 @@
             "name": "Can I transcribe an audio or video file?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Files of any size are accepted, and Studio decodes the audio in chunks instead of loading the whole movie. The free plan includes two file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries. Files are processed on-device and are never uploaded."
+              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted, and Studio decodes the audio in chunks instead of loading the whole movie. The free plan includes two file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries. Files are processed on-device and are never uploaded."
             }
           },
           {
@@ -146,7 +147,7 @@
             "name": "What is Brevier Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: $4.99 per month or $44.99 per year. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
             }
           },
           {
@@ -154,7 +155,7 @@
             "name": "How is Brevier funded?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Live captions are free. Brevier Pro subscriptions and optional one-off tips fund development of the on-device engines. Existing yearly Patrons keep Brevier Pro access at their current price; one-off tips are thank-you purchases that do not include Brevier Pro."
+              "text": "Live captions are free. Brevier Pro subscriptions fund development of the on-device engines. Existing yearly Patrons keep Brevier Pro access at their current price."
             }
           },
           {
@@ -162,7 +163,7 @@
             "name": "How can I support Brevier's development?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Brevier Pro is the main way to fund ongoing work, alongside optional one-off tips. Reporting bugs, leaving a review, and sharing Brevier with someone who needs captions helps just as much."
+              "text": "Brevier Pro is the main way to fund ongoing work. Reporting bugs, leaving a review, and sharing Brevier with someone who needs captions helps just as much."
             }
           }
         ]
@@ -299,8 +300,8 @@
                 On a page with a normal recorded video, choose it from the popup and Brevier prepares captions
                 ahead of playback, keeping up to 45 seconds ready. Show them in Brevier's caption bar or on the video itself,
                 and translate them on-device when translation is on. Seeking re-buffers that part, so captions
-                stay in sync. Direct files and unencrypted HLS streams work, including many embedded
-                players; DRM players, DASH streams and live streams use live captions.
+                stay in sync. Direct files, unencrypted HLS streams and unencrypted DASH VOD work,
+                including many embedded players; DRM players and live streams use live captions.
               </p>
             </article>
             <article class="card">
@@ -403,7 +404,7 @@
             </p>
             <ul class="check-list">
               <li>Free plan: 2 file transcriptions a month, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes</li>
-              <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions, transcript translations and AI summaries — $4.99/month or $44.99/year</li>
+              <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions, transcript translations and AI summaries — €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
               <li>Queue several files; each finished transcript is saved to local history</li>
               <li>Local history and TXT, SRT, Markdown or VTT export free</li>
@@ -490,7 +491,7 @@
           <div class="pricing">
             <article class="price-card featured">
               <h3>Free</h3>
-              <p class="price">$0 <span>forever</span></p>
+              <p class="price">Free <span>forever</span></p>
               <p class="price-note">No account required</p>
               <ul>
                 <li>All 39 languages and every live-caption setting</li>
@@ -505,8 +506,12 @@
             </article>
             <article class="price-card">
               <h3>Brevier Pro</h3>
-              <p class="price">$4.99 <span>per month</span></p>
-              <p class="price-note">Or $44.99 per year · save 25% · cancel anytime</p>
+              <div class="price-currency">
+                <span>Prices in</span>
+                <select id="priceCurrencySelect" class="price-currency-select" aria-label="Currency"></select>
+              </div>
+              <p class="price"><b data-price-monthly>€4.99</b> <span>per month</span></p>
+              <p class="price-note">Or <span data-price-yearly>€44.99</span> per year · save ~25%</p>
               <ul>
                 <li>Unlimited Studio transcriptions</li>
                 <li>Unlimited prepared video captions</li>
@@ -516,8 +521,8 @@
               <a class="btn btn-secondary" href="install-dev.html#pro" data-store-pro>Get Brevier Pro</a>
             </article>
           </div>
-          <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price. Optional $10 one-time tips are thank-you purchases and do not include Brevier Pro.</p>
-          <p class="section-footnote">Prices in USD. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Brevier Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price.</p>
+          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); you can swap it in the Pro card. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Brevier Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 
@@ -592,7 +597,7 @@
             <summary>Can I transcribe an audio or video file?</summary>
             <p>
               Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V,
-              MOV, WebM and MKV video (only the audio track is read). Files of any size are accepted,
+              MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted,
               and the audio is decoded in chunks instead of loading the whole movie. The free plan includes two file
               transcriptions a month, prepared captions for two videos a day, two transcript translations a month and
               three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited
@@ -628,8 +633,8 @@
           <details>
             <summary>What is Brevier Pro?</summary>
             <p>
-              Brevier Pro is the optional paid upgrade for transcription and notes: $4.99 per month or $44.99 per year.
-              The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
+              Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year,
+              with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
               two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every
               export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations
               and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions,
@@ -640,17 +645,16 @@
           <details>
             <summary>How is Brevier funded?</summary>
             <p>
-              Live captions are free. Brevier Pro subscriptions and optional one-off tips fund
-              development of the on-device engines. Existing yearly Patrons keep Brevier Pro access at their current price;
-              one-off tips are thank-you purchases that do not include Brevier Pro. Checkout is handled by ExtensionPay.
+              Live captions are free. Brevier Pro subscriptions fund development of the on-device engines.
+              Existing yearly Patrons keep Brevier Pro access at their current price. Checkout is handled by ExtensionPay.
             </p>
           </details>
 
           <details>
             <summary>How can I support Brevier's development?</summary>
             <p>
-              Brevier Pro is the main way to fund ongoing work, alongside optional one-off tips. Reporting bugs,
-              leaving a review, and sharing Brevier with someone who needs captions helps just as much.
+              Brevier Pro is the main way to fund ongoing work. Reporting bugs, leaving a review, and sharing
+              Brevier with someone who needs captions helps just as much.
             </p>
           </details>
         </div>

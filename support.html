@@ -65,7 +65,7 @@
             Install Brevier from the <a href="install-dev.html" data-store-link>Chrome Web Store</a> — store
             builds update automatically and support Brevier Pro checkout. If you want to test builds, the
             <a href="install-dev.html">developer preview</a> is still available, but it does not auto-update and
-            cannot complete paid purchases. Live captions are free; Brevier Pro and optional tips fund development.
+            cannot complete paid purchases. Live captions are free; Brevier Pro subscriptions fund development.
           </p>
 
           <h2>Report a bug or ask a question</h2>
@@ -116,11 +116,11 @@
 
           <h2>Prepared video captions</h2>
           <ul>
-            <li>This works on recorded videos with a direct, non-DRM file or an unencrypted HLS stream (many embedded players expose one). Choose the video in the popup, then press Prepare captions. If the player is streamed and the popup asks you to play it first, play for a second and press Rescan. Open the popup again to remove the captions or start live captions instead.</li>
+            <li>This works on recorded videos with a direct, non-DRM file or an unencrypted HLS or DASH VOD stream (many embedded players expose one). Choose the video in the popup, then press Prepare captions. If the video is served from another site, Chrome asks for access to that video server; the grant is per site and can be revoked later. If the player is streamed and the popup asks you to play it first, play for a second and press Rescan. Open the popup again to remove the captions or start live captions instead.</li>
             <li>Prepared captions can appear in the Brevier caption bar or in the video's own caption track; choose one under <strong>Show captions in</strong>. When <strong>Translate captions</strong> is on, the prepared window is translated on-device too.</li>
             <li>Brevier reads only the video's audio, about 45 seconds ahead of the playhead. The movie itself is never downloaded or stored.</li>
             <li>Seeking outside the prepared part pauses briefly while the new position and the next 45 seconds are prepared, then resumes.</li>
-            <li>DRM players (Netflix, Disney+, Prime Video), YouTube, DASH streams and live streams cannot be prepared ahead. Live captions still work on those tabs.</li>
+            <li>DRM players (Netflix, Disney+, Prime Video), YouTube and live streams cannot be prepared ahead. Live captions still work on those tabs. Multi-period or encrypted DASH streams are also excluded.</li>
             <li>If preparing fails, Brevier shows the reason and leaves the normal live-caption Start button available. If live captions were already running, they are restored automatically.</li>
             <li>The site's existing subtitles are ignored while Brevier captions are on; they are restored when you remove Brevier captions.</li>
             <li>The free plan prepares two distinct videos a day; preparing the same video again that day is free. Brevier Pro removes the limit. The daily count stays in this browser profile, stores a one-way hash of each video URL, and resets at local midnight.</li>
@@ -129,7 +129,7 @@
 
           <h2>Studio file transcription</h2>
           <ul>
-            <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM and MKV video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
+            <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
             <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions and two transcript translations a month and three AI summaries a month shared by Studio and Notes; Brevier Pro removes those limits.</li>
             <li>The free Studio and note summary counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
             <li><strong>On-device summaries need Chrome 138 or newer and its built-in AI model.</strong> Brevier offers <strong>Install summary model</strong> when Chrome can download it. Keep Chrome online while it downloads once; progress is also shown at <code>chrome://on-device-internals</code>. Then reload the page and choose Check again. The Web Studio needs Chrome 148 or newer. Managed devices may block built-in AI by policy.</li>
@@ -154,10 +154,10 @@
             </li>
           </ul>
 
-          <h2>Brevier Pro and thank-you purchases</h2>
+          <h2>Brevier Pro</h2>
           <ul>
-            <li>Live captions are free. Brevier Pro is $4.99/month or $44.99/year and unlocks unlimited Studio transcriptions, unlimited prepared video captions, unlimited transcript translations, and unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
-            <li>Existing yearly Patrons keep Brevier Pro access at their current price. One-off tips ($10) are thank-you purchases and do not include Brevier Pro.</li>
+            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited prepared video captions, unlimited transcript translations, and unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
+            <li>Existing yearly Patrons keep Brevier Pro access at their current price.</li>
             <li>
               After checkout, return to Brevier; Studio checks access again when the page regains focus. Use
               “Already bought Brevier Pro? Sign in” in the popup if the status does not appear.
@@ -170,9 +170,9 @@
           <ul>
             <li>Brevier is sold by the Brevier developer, not by Google. ExtensionPay and Stripe process the payment.</li>
             <li>Brevier Pro monthly and yearly plans renew automatically until cancelled. Cancel or update payment details from “Manage subscription” in the Brevier popup.</li>
-            <li>One-off tips and legacy Supporter purchases do not renew and do not include Brevier Pro.</li>
+            <li>Legacy Supporter purchases do not renew and do not include Brevier Pro.</li>
             <li>For a duplicate charge, accidental purchase or refund request, open a GitHub issue within 14 days without including personal or payment details, and the developer will arrange private verification. Refunds are reviewed case by case; cancelling stops future renewals but does not automatically refund a past period.</li>
-            <li>Prices are shown in USD at checkout and may include applicable taxes calculated by Stripe.</li>
+            <li>The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL). You can swap it in the Pro card. Taxes are calculated by Stripe.</li>
           </ul>
 
           <h2>Requirements recap</h2>

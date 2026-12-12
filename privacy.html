@@ -91,11 +91,13 @@
             </li>
             <li>
               <strong>Prepared video captions.</strong> If you choose a recorded video in the popup, Brevier
-              reads only the audio byte ranges needed for the next 45 seconds from the video's own address and
-              decodes them in memory. The browser's normal cross-origin rules apply; if the site hosting the
-              video blocks cross-origin reads, preparation fails and live captions remain available. The movie
-              is never downloaded, recorded, or stored. The generated caption text and times are kept in session
-              storage for this browser session so a seek does not have to transcribe the same part again.
+              reads only the audio byte ranges or stream segments needed for the next 45 seconds from the
+              video's own address and decodes them in memory. If the video server is on another origin,
+              Chrome asks for access to that server when you press Prepare; the grant is per site and can be
+              revoked in Chrome. If access is declined or the server blocks the read, preparation fails and
+              live captions remain available. The movie is never downloaded, recorded, or stored. The
+              generated caption text and times are kept in session storage for this browser session so a seek
+              does not have to transcribe the same part again.
             </li>
             <li>
               <strong>Saved notes and AI summaries.</strong> If you turn on Save notes, final caption text and its
@@ -118,7 +120,7 @@
           <ul>
             <li>Your settings: engine, language, translation options, caption appearance, and Studio speech-model choice.</li>
             <li>The caption bar position.</li>
-            <li>Your Brevier Pro or tip status, if you bought one.</li>
+            <li>Your Brevier Pro status, if you bought it.</li>
             <li>The number of free Studio transcriptions and transcript translations used this month.</li>
             <li>The number of free videos with prepared captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
             <li>The number of free AI summaries used this month, shared by Studio and Notes.</li>
@@ -152,13 +154,13 @@
             activated in the Chrome extension.
           </p>
 
-          <h2>Brevier Pro and thank-you purchases</h2>
+          <h2>Brevier Pro</h2>
           <p>
             Live captions are free. Brevier Pro is the optional paid upgrade; legacy one-off Supporter purchases are
             optional thank-yous. Checkout and subscription management are handled by
             <a href="https://extensionpay.com" target="_blank" rel="noopener">ExtensionPay</a>, a third-party
-            service for browser extension payments, which uses Stripe to process payments. When you buy Brevier Pro,
-            leave a tip or sign in, ExtensionPay processes your purchase and stores the details needed to verify it;
+            service for browser extension payments, which uses Stripe to process payments. When you buy Brevier Pro
+            or sign in, ExtensionPay processes your purchase and stores the details needed to verify it;
             their privacy policy and terms apply to that processing. Brevier stores the resulting entitlement status
             locally. ExtensionPay's library also stores the account email, extension API key, and account user
             record it receives, using Chrome extension storage and its sync feature when available. Brevier
@@ -189,9 +191,9 @@
               No page code is evaluated or injected.
             </li>
             <li>
-              <strong>Video audio</strong> — preparing captions reads only the chosen video's audio ranges to
-              generate captions ahead of playback. Brevier requests no broad host permission for this; the
-              browser's normal cross-origin rules apply, and the page itself is not read.
+              <strong>Video audio</strong> — preparing captions reads only the chosen video's audio ranges or
+              stream segments to generate captions ahead of playback. Brevier asks for host access to the
+              video's server only when you press Prepare, one site at a time; the page itself is not read.
             </li>
             <li>
               <strong>Content script on sites you visit</strong> — renders the click-through caption bar on

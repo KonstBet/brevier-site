@@ -432,14 +432,15 @@ const FREE_ENTITLEMENT = {
   paidAt: 0,
   checkedAt: 0
 };
-const PRO_PLAN_IDS = /* @__PURE__ */ new Set(["pro", "pro-monthly", "pro-yearly", "patron"]);
-const BADGE_ONLY_PLAN_IDS = /* @__PURE__ */ new Set(["tip", "supporter"]);
+const LOCALIZED_PRO_PLAN = /^pro-(?:monthly|yearly)-[a-z]{3}$/;
+const LEGACY_PRO_PLAN_IDS = /* @__PURE__ */ new Set(["pro", "patron", "pro-monthly", "pro-yearly"]);
+const ONE_OFF_PLAN_IDS = /* @__PURE__ */ new Set(["tip", "supporter"]);
 function isProPlan(state) {
   if (state.plan?.interval === "once") return false;
   const nickname = state.plan?.nickname?.trim().toLowerCase();
-  if (nickname !== void 0 && BADGE_ONLY_PLAN_IDS.has(nickname)) return false;
+  if (nickname !== void 0 && ONE_OFF_PLAN_IDS.has(nickname)) return false;
   if (state.subscriber) return true;
-  return nickname !== void 0 && PRO_PLAN_IDS.has(nickname);
+  return nickname !== void 0 && (LOCALIZED_PRO_PLAN.test(nickname) || LEGACY_PRO_PLAN_IDS.has(nickname));
 }
 function hasProAccess(state) {
   return state.status === "pro" && isProPlan(state);
@@ -447,6 +448,253 @@ function hasProAccess(state) {
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
+}
+function formatPlanTerm(plan) {
+  const unit = plan.interval === "year" ? "year" : plan.interval === "month" ? "month" : plan.interval === "week" ? "week" : plan.interval === "day" ? "day" : null;
+  if (unit === null) return "one-time";
+  const count = plan.intervalCount ?? 1;
+  return count === 1 ? `per ${unit}` : `every ${count} ${unit}s`;
+}
+const SUPPORTED_CURRENCIES = [
+  "eur",
+  "usd",
+  "gbp",
+  "cad",
+  "aud",
+  "cny",
+  "jpy",
+  "inr",
+  "krw",
+  "brl"
+];
+const PRICE_BOOK = {
+  eur: { monthly: 4.99, yearly: 44.99 },
+  usd: { monthly: 5.69, yearly: 51.29 },
+  gbp: { monthly: 4.39, yearly: 39.49 },
+  cad: { monthly: 8.19, yearly: 73.39 },
+  aud: { monthly: 8.69, yearly: 77.89 },
+  cny: { monthly: 37.99, yearly: 342.19 },
+  jpy: { monthly: 920, yearly: 8270 },
+  inr: { monthly: 530, yearly: 4760 },
+  krw: { monthly: 7525, yearly: 67805 },
+  brl: { monthly: 32.49, yearly: 292.89 }
+};
+const EUROZONE = /* @__PURE__ */ new Set([
+  "AD",
+  "AT",
+  "BE",
+  "CY",
+  "DE",
+  "EE",
+  "ES",
+  "FI",
+  "FR",
+  "GR",
+  "HR",
+  "IE",
+  "IT",
+  "LT",
+  "LU",
+  "LV",
+  "MC",
+  "ME",
+  "MT",
+  "NL",
+  "PT",
+  "SI",
+  "SK",
+  "SM",
+  "VA",
+  "XK"
+]);
+const REGION_CURRENCY = {
+  US: "usd",
+  GB: "gbp",
+  CA: "cad",
+  AU: "aud",
+  CN: "cny",
+  JP: "jpy",
+  IN: "inr",
+  KR: "krw",
+  BR: "brl"
+};
+const TIME_ZONE_CURRENCY = [
+  ["Europe/London", "gbp"],
+  ["Europe/Guernsey", "gbp"],
+  ["Europe/Jersey", "gbp"],
+  ["Europe/Isle_of_Man", "gbp"],
+  ["Europe/Gibraltar", "gbp"],
+  ["Atlantic/Azores", "eur"],
+  ["Atlantic/Canary", "eur"],
+  ["Atlantic/Madeira", "eur"],
+  ["Africa/Ceuta", "eur"],
+  ["Asia/Nicosia", "eur"],
+  ["Asia/Famagusta", "eur"],
+  ["Europe/", "eur"],
+  ["Australia/", "aud"],
+  ["Asia/Tokyo", "jpy"],
+  ["Asia/Seoul", "krw"],
+  ["Asia/Shanghai", "cny"],
+  ["Asia/Chongqing", "cny"],
+  ["Asia/Urumqi", "cny"],
+  ["Asia/Harbin", "cny"],
+  ["Asia/Kolkata", "inr"],
+  ["Asia/Calcutta", "inr"],
+  // Brazil before the general Americas zones.
+  ["America/Sao_Paulo", "brl"],
+  ["America/Bahia", "brl"],
+  ["America/Fortaleza", "brl"],
+  ["America/Recife", "brl"],
+  ["America/Manaus", "brl"],
+  ["America/Belem", "brl"],
+  ["America/Cuiaba", "brl"],
+  ["America/Campo_Grande", "brl"],
+  ["America/Porto_Velho", "brl"],
+  ["America/Rio_Branco", "brl"],
+  ["America/Noronha", "brl"],
+  ["America/Araguaina", "brl"],
+  ["America/Maceio", "brl"],
+  ["America/Santarem", "brl"],
+  ["America/Boa_Vista", "brl"],
+  // Canada.
+  ["America/Toronto", "cad"],
+  ["America/Vancouver", "cad"],
+  ["America/Edmonton", "cad"],
+  ["America/Winnipeg", "cad"],
+  ["America/Halifax", "cad"],
+  ["America/St_Johns", "cad"],
+  ["America/Regina", "cad"],
+  ["America/Whitehorse", "cad"],
+  ["America/Yellowknife", "cad"],
+  ["America/Iqaluit", "cad"],
+  ["America/Moncton", "cad"],
+  ["America/Glace_Bay", "cad"],
+  ["America/Goose_Bay", "cad"],
+  ["America/Thunder_Bay", "cad"],
+  ["America/Nipigon", "cad"],
+  ["America/Rainy_River", "cad"],
+  ["America/Atikokan", "cad"],
+  ["America/Creston", "cad"],
+  ["America/Dawson", "cad"],
+  ["America/Dawson_Creek", "cad"],
+  ["America/Fort_Nelson", "cad"],
+  ["America/Inuvik", "cad"],
+  ["America/Rankin_Inlet", "cad"],
+  ["America/Resolute", "cad"],
+  ["America/Cambridge_Bay", "cad"],
+  ["America/Swift_Current", "cad"],
+  ["America/Blanc-Sablon", "cad"],
+  // United States.
+  ["America/New_York", "usd"],
+  ["America/Detroit", "usd"],
+  ["America/Chicago", "usd"],
+  ["America/Denver", "usd"],
+  ["America/Phoenix", "usd"],
+  ["America/Los_Angeles", "usd"],
+  ["America/Anchorage", "usd"],
+  ["America/Honolulu", "usd"],
+  ["America/Adak", "usd"],
+  ["America/Boise", "usd"],
+  ["America/Juneau", "usd"],
+  ["America/Sitka", "usd"],
+  ["America/Metlakatla", "usd"],
+  ["America/Nome", "usd"],
+  ["America/Indiana/", "usd"],
+  ["America/Kentucky/", "usd"],
+  ["America/North_Dakota/", "usd"]
+];
+function isPricingCurrency(value) {
+  return typeof value === "string" && SUPPORTED_CURRENCIES.includes(value);
+}
+function resolvePricingCurrency(setting, detected = detectPricingCurrency()) {
+  return setting === "auto" ? detected : setting;
+}
+function regionForLocale(locale) {
+  try {
+    return new Intl.Locale(locale).region ?? null;
+  } catch {
+    return null;
+  }
+}
+function likelyRegionForLocale(locale) {
+  try {
+    return new Intl.Locale(locale).maximize().region ?? null;
+  } catch {
+    return null;
+  }
+}
+function currencyForRegion(region) {
+  if (EUROZONE.has(region)) return "eur";
+  return REGION_CURRENCY[region] ?? null;
+}
+function currencyForLocale(locale) {
+  if (!locale) return "eur";
+  const region = regionForLocale(locale);
+  return (region !== null ? currencyForRegion(region) : null) ?? "eur";
+}
+function currencyForTimeZone(timeZone) {
+  if (!timeZone) return null;
+  for (const [zone, currency] of TIME_ZONE_CURRENCY) {
+    if (timeZone === zone || timeZone.startsWith(zone)) return currency;
+  }
+  return null;
+}
+function browserLocales() {
+  if (typeof navigator === "undefined") return [];
+  const languages = navigator.languages;
+  if (Array.isArray(languages) && languages.length > 0) return [...languages];
+  return navigator.language ? [navigator.language] : [];
+}
+function browserTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return void 0;
+  }
+}
+function detectPricingCurrency(locales = browserLocales(), timeZone = browserTimeZone()) {
+  const fromTimeZone = currencyForTimeZone(timeZone);
+  if (fromTimeZone !== null) return fromTimeZone;
+  for (const locale of locales) {
+    if (regionForLocale(locale) !== null) return currencyForLocale(locale);
+  }
+  for (const locale of locales) {
+    const region = likelyRegionForLocale(locale);
+    if (region !== null) return currencyForRegion(region) ?? "eur";
+  }
+  return "eur";
+}
+function pricingPlansForCurrency(currency) {
+  const price = PRICE_BOOK[currency];
+  const plan = (interval, amount) => ({
+    nickname: `pro-${interval === "month" ? "monthly" : "yearly"}-${currency}`,
+    unitAmountCents: Math.round(amount * 100),
+    currency,
+    interval,
+    intervalCount: 1
+  });
+  return [plan("month", price.monthly), plan("year", price.yearly)];
+}
+function priceForPlan(plan) {
+  const currency = plan.currency.toLowerCase();
+  if (!isPricingCurrency(currency)) return null;
+  const price = PRICE_BOOK[currency];
+  if (plan.interval === "year") return price.yearly;
+  if (plan.interval === "month") return price.monthly;
+  return null;
+}
+function formatMoney(amount, currency) {
+  try {
+    const options2 = { style: "currency", currency };
+    if (Number.isInteger(amount)) options2.minimumFractionDigits = 0;
+    return new Intl.NumberFormat(void 0, options2).format(amount);
+  } catch {
+    return `${currency.toUpperCase()} ${amount.toFixed(2)}`;
+  }
+}
+function formatRecurringPrice(plan) {
+  const amount = priceForPlan(plan);
+  return amount === null ? null : formatMoney(amount, plan.currency.toLowerCase());
 }
 const TRANSLATION_LANGUAGES = [
   { code: "en", name: "English" },
@@ -501,7 +749,7 @@ function getTranslationLanguage(code) {
 function translationLanguageName(code) {
   return getTranslationLanguage(code)?.name ?? code;
 }
-const SETTINGS_VERSION = 4;
+const SETTINGS_VERSION = 5;
 const DEFAULT_SETTINGS = {
   version: SETTINGS_VERSION,
   engine: "auto",
@@ -526,7 +774,9 @@ const DEFAULT_SETTINGS = {
   // Opt-in: the in-page panel is useful but should never surprise a viewer.
   pagePanel: false,
   // Notes are opt-in too; nothing is stored until the viewer asks for it.
-  notesEnabled: false
+  notesEnabled: false,
+  // Follow the browser's time zone and region until the user swaps it.
+  pricingCurrency: "auto"
 };
 const SAMPLE_RATE$1 = 16e3;
 function hasSubtitleTimestamps(text) {
@@ -2316,18 +2566,19 @@ const STUDIO_FILE_EXTENSIONS = [
   "opus",
   "flac"
 ];
-const STUDIO_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm", "mkv"];
+const STUDIO_VIDEO_EXTENSIONS = ["mp4", "m4v", "mov", "webm", "mkv", "ts", "mts"];
 const STUDIO_VIDEO_MIME_TYPES = /* @__PURE__ */ new Set([
   "video/mp4",
   "video/x-m4v",
   "video/quicktime",
   "video/webm",
   "video/x-matroska",
-  "audio/x-matroska"
+  "audio/x-matroska",
+  "video/mp2t"
 ]);
-const STUDIO_FORMAT_LIST = "MP3, M4A, AAC, WAV, OGG, Opus, FLAC, MP4, M4V, MOV, WebM or MKV";
+const STUDIO_FORMAT_LIST = "MP3, M4A, AAC, WAV, OGG, Opus, FLAC, MP4, M4V, MOV, WebM, MKV or MPEG-TS";
 const STUDIO_ACCEPT = [...STUDIO_FILE_EXTENSIONS, ...STUDIO_VIDEO_EXTENSIONS].map((extension) => `.${extension}`).join(",");
-const DECODE_FAILED_MESSAGE = "Chrome couldn't decode the audio in this file. Try MP4, MOV, WebM or MKV video, or MP3, M4A, WAV, OGG, Opus or FLAC audio.";
+const DECODE_FAILED_MESSAGE = "Chrome couldn't decode the audio in this file. Try MP4, MOV, WebM, MKV or MPEG-TS video, or MP3, M4A, WAV, OGG, Opus or FLAC audio.";
 function abortError$1() {
   return new DOMException("File decoding was cancelled.", "AbortError");
 }
@@ -2533,7 +2784,18 @@ function loadMediabunny() {
   return mediabunnyPromise;
 }
 function inputFormats(mm) {
-  return [mm.MP4, mm.QTFF, mm.MATROSKA, mm.WEBM, mm.MP3, mm.WAVE, mm.OGG, mm.ADTS, mm.FLAC];
+  return [
+    mm.MP4,
+    mm.QTFF,
+    mm.MATROSKA,
+    mm.WEBM,
+    mm.MP3,
+    mm.WAVE,
+    mm.OGG,
+    mm.ADTS,
+    mm.FLAC,
+    mm.MPEG_TS
+  ];
 }
 function ensureAc3(workerUrl) {
   if (!workerUrl) {
@@ -2546,7 +2808,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-PR5zf-8R.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-IiWPM3Cb.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -3497,13 +3759,13 @@ function createWebHost() {
     async loadEntitlement() {
       return FREE_ENTITLEMENT;
     },
-    async openUpgrade(plan) {
+    async openUpgrade() {
       const current = extensionBridge();
       if (current.isReady && current.openStudio()) {
         return "Opened Brevier Studio in a new tab. Get Brevier Pro there — your files stay local.";
       }
       window.open(STORE_URL, "_blank", "noopener,noreferrer");
-      return plan === "pro-monthly" || plan === "pro-yearly" ? "Brevier Pro is purchased in the Brevier extension. Install it, then open Studio there." : "Install Brevier to use Brevier Pro.";
+      return "Brevier Pro is purchased in the Brevier extension. Install it, then open Studio there.";
     },
     openPage(page) {
       if (page !== "notices") return;
@@ -4330,6 +4592,12 @@ const isDev = host.isDev;
 const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro removes the limit.";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
+const detectedPricingCurrency = detectPricingCurrency();
+function effectivePricingCurrency() {
+  return resolvePricingCurrency(settings.pricingCurrency, detectedPricingCurrency);
+}
+let paywallMonthly = null;
+let paywallYearly = null;
 let pro = false;
 let gpu = false;
 let gpuF16 = false;
@@ -4904,12 +5172,28 @@ function paintQuota() {
   updateLimitNote();
   updateBatchState();
 }
+function paintPaywallPlans() {
+  if (host.kind === "web") return;
+  const visible = pricingPlansForCurrency(effectivePricingCurrency());
+  const monthly = visible.find((plan) => plan.interval === "month") ?? null;
+  const yearly = visible.find((plan) => plan.interval === "year") ?? null;
+  paywallMonthly = monthly?.nickname ?? null;
+  paywallYearly = yearly?.nickname ?? null;
+  const label = (plan, fallback) => {
+    if (plan === null) return fallback;
+    const amount = formatRecurringPrice(plan);
+    return amount === null ? fallback : `${amount} ${formatPlanTerm(plan)}`;
+  };
+  ui.upgradeMonthly.textContent = label(monthly, "Monthly");
+  ui.upgradeYearly.textContent = label(yearly, "Yearly");
+}
 function paintAccess() {
   setHidden(ui.upgradeButton, pro);
   setHidden(ui.historyNote, false);
   if (pro) setHidden(ui.paywall, true);
   paintQuota();
-  ui.paywallNote.textContent = isDev ? "Development build: simulate Brevier Pro from the Diagnostics page." : host.kind === "web" ? "Brevier Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : "Live captions and caption translation stay free. Brevier Pro is a separate upgrade for Studio and prepared video captions.";
+  paintPaywallPlans();
+  ui.paywallNote.textContent = isDev ? "Development build: simulate Brevier Pro from the Diagnostics page." : host.kind === "web" ? "Brevier Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : `Prices in ${effectivePricingCurrency().toUpperCase()}. Live captions and caption translation stay free. Brevier Pro is a separate upgrade for Studio and prepared video captions.`;
   updateStartState();
   updateTranscriptHeading();
   renderSummary();
@@ -5673,11 +5957,13 @@ function showPaywall() {
 }
 async function openUpgrade(plan) {
   if (pro) return;
-  if (isDev || plan === void 0) {
+  if (isDev) {
     showPaywall();
-    if (isDev) {
-      ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Brevier Pro yearly.";
-    }
+    ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Brevier Pro yearly.";
+    return;
+  }
+  if (plan === void 0) {
+    showPaywall();
     return;
   }
   try {
@@ -6427,8 +6713,8 @@ function wireEvents() {
   for (const button of [ui.upgradeButton, ui.upgradeInline]) {
     button.addEventListener("click", () => void openUpgrade());
   }
-  ui.upgradeMonthly.addEventListener("click", () => void openUpgrade("pro-monthly"));
-  ui.upgradeYearly.addEventListener("click", () => void openUpgrade("pro-yearly"));
+  ui.upgradeMonthly.addEventListener("click", () => void openUpgrade(paywallMonthly ?? void 0));
+  ui.upgradeYearly.addEventListener("click", () => void openUpgrade(paywallYearly ?? void 0));
   ui.summaryUpgrade.addEventListener("click", () => showPaywall());
   ui.summaryAction.addEventListener("click", () => void generateSummary());
   ui.summaryCancel.addEventListener("click", () => cancelSummary());
