@@ -45,14 +45,26 @@
   };
 
   const EUROZONE = new Set([
-    'AD', 'AT', 'BE', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE',
-    'IT', 'LT', 'LU', 'LV', 'MC', 'ME', 'MT', 'NL', 'PT', 'SI', 'SK', 'SM',
-    'VA', 'XK',
+    'AD', 'AT', 'AX', 'BE', 'BG', 'CY', 'DE', 'EE', 'ES', 'FI', 'FR', 'GR',
+    'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MC', 'ME', 'MT', 'NL', 'PT', 'SI',
+    'SK', 'SM', 'VA', 'XK',
   ]);
 
   const REGION_CURRENCY = {
     US: 'usd',
+    PR: 'usd',
+    GU: 'usd',
+    VI: 'usd',
+    AS: 'usd',
+    MP: 'usd',
+    UM: 'usd',
     GB: 'gbp',
+    GG: 'gbp',
+    JE: 'gbp',
+    IM: 'gbp',
+    GI: 'gbp',
+    SH: 'gbp',
+    FK: 'gbp',
     CA: 'cad',
     AU: 'aud',
     CN: 'cny',
@@ -62,22 +74,64 @@
     BR: 'brl',
   };
 
+  // Keep in sync with src/shared/pricing.ts. The euro is the familiar second
+  // currency in the rest of Europe, Greenland and French overseas territories.
+  const EURO_FAMILIAR = new Set([
+    'AL', 'BA', 'BY', 'CH', 'CZ', 'DK', 'FO', 'GL', 'HU', 'IS', 'LI', 'MD',
+    'MK', 'NO', 'PL', 'RO', 'RS', 'RU', 'SE', 'SJ', 'TR', 'UA',
+    'BL', 'GF', 'GP', 'MF', 'MQ', 'NC', 'PF', 'PM', 'RE', 'WF', 'YT',
+  ]);
+
+  // New Zealand and the Pacific islands where AUD is the familiar currency.
+  const OCEANIA_AUD = new Set([
+    'NZ', 'FJ', 'PG', 'SB', 'VU', 'WS', 'TO', 'KI', 'TV', 'NR', 'CK', 'NU',
+    'TK', 'CX', 'CC', 'NF', 'PN',
+  ]);
+
   // Keep in sync with src/shared/pricing.ts. The time zone is the best
-  // offline location hint, so it wins over the UI language.
+  // offline location hint, so it wins over the UI language. Specific zones
+  // come before the broad fallbacks.
   const TIME_ZONE_CURRENCY = [
+    // British Isles and crown dependencies.
     ['Europe/London', 'gbp'],
     ['Europe/Guernsey', 'gbp'],
     ['Europe/Jersey', 'gbp'],
     ['Europe/Isle_of_Man', 'gbp'],
     ['Europe/Gibraltar', 'gbp'],
+    // Euro-area islands and enclaves.
     ['Atlantic/Azores', 'eur'],
     ['Atlantic/Canary', 'eur'],
     ['Atlantic/Madeira', 'eur'],
     ['Africa/Ceuta', 'eur'],
     ['Asia/Nicosia', 'eur'],
     ['Asia/Famagusta', 'eur'],
+    ['Asia/Istanbul', 'eur'],
+    // Euro-familiar places before the broad regional fallbacks.
     ['Europe/', 'eur'],
+    ['Atlantic/Reykjavik', 'eur'],
+    ['Atlantic/Faroe', 'eur'],
+    ['Arctic/Longyearbyen', 'eur'],
+    ['America/Nuuk', 'eur'],
+    ['America/Godthab', 'eur'],
+    ['America/Thule', 'eur'],
+    ['America/Cayenne', 'eur'],
+    ['America/Guadeloupe', 'eur'],
+    ['America/Martinique', 'eur'],
+    ['America/St_Barthelemy', 'eur'],
+    ['America/Marigot', 'eur'],
+    ['America/Miquelon', 'eur'],
+    ['Indian/Reunion', 'eur'],
+    ['Indian/Mayotte', 'eur'],
+    ['Pacific/Tahiti', 'eur'],
+    ['Pacific/Noumea', 'eur'],
+    ['Pacific/Wallis', 'eur'],
+    // Australia and New Zealand.
     ['Australia/', 'aud'],
+    ['Pacific/Auckland', 'aud'],
+    ['Pacific/Chatham', 'aud'],
+    ['Pacific/Fiji', 'aud'],
+    ['Pacific/Norfolk', 'aud'],
+    // Supported Asian currencies.
     ['Asia/Tokyo', 'jpy'],
     ['Asia/Seoul', 'krw'],
     ['Asia/Shanghai', 'cny'],
@@ -86,6 +140,7 @@
     ['Asia/Harbin', 'cny'],
     ['Asia/Kolkata', 'inr'],
     ['Asia/Calcutta', 'inr'],
+    // Brazil before the general Americas fallback.
     ['America/Sao_Paulo', 'brl'],
     ['America/Bahia', 'brl'],
     ['America/Fortaleza', 'brl'],
@@ -101,6 +156,7 @@
     ['America/Maceio', 'brl'],
     ['America/Santarem', 'brl'],
     ['America/Boa_Vista', 'brl'],
+    // Canada before the general Americas fallback.
     ['America/Toronto', 'cad'],
     ['America/Vancouver', 'cad'],
     ['America/Edmonton', 'cad'],
@@ -128,23 +184,19 @@
     ['America/Cambridge_Bay', 'cad'],
     ['America/Swift_Current', 'cad'],
     ['America/Blanc-Sablon', 'cad'],
-    ['America/New_York', 'usd'],
-    ['America/Detroit', 'usd'],
-    ['America/Chicago', 'usd'],
-    ['America/Denver', 'usd'],
-    ['America/Phoenix', 'usd'],
-    ['America/Los_Angeles', 'usd'],
-    ['America/Anchorage', 'usd'],
-    ['America/Honolulu', 'usd'],
-    ['America/Adak', 'usd'],
-    ['America/Boise', 'usd'],
-    ['America/Juneau', 'usd'],
-    ['America/Sitka', 'usd'],
-    ['America/Metlakatla', 'usd'],
-    ['America/Nome', 'usd'],
-    ['America/Indiana/', 'usd'],
-    ['America/Kentucky/', 'usd'],
-    ['America/North_Dakota/', 'usd'],
+    // US Pacific zones are not under America/.
+    ['Pacific/Honolulu', 'usd'],
+    ['Pacific/Guam', 'usd'],
+    ['Pacific/Saipan', 'usd'],
+    ['Pacific/Pago_Pago', 'usd'],
+    ['Pacific/Midway', 'usd'],
+    ['Pacific/Wake', 'usd'],
+    ['Pacific/Johnston', 'usd'],
+    // Broad fallbacks last: the zone is the offline location hint, so a
+    // country whose currency we do not sell gets its familiar currency.
+    ['America/', 'usd'],
+    ['Asia/', 'usd'],
+    ['Africa/', 'usd'],
   ];
 
   function currencyForTimeZone(timeZone) {
@@ -167,8 +219,10 @@
 
   function currencyForRegion(region) {
     if (!region) return 'eur';
-    if (EUROZONE.has(region)) return 'eur';
-    return REGION_CURRENCY[region] || 'eur';
+    if (EUROZONE.has(region) || EURO_FAMILIAR.has(region)) return 'eur';
+    if (REGION_CURRENCY[region]) return REGION_CURRENCY[region];
+    if (OCEANIA_AUD.has(region)) return 'aud';
+    return 'usd';
   }
 
   function detectCurrency() {

@@ -32721,6 +32721,23 @@ var AutoModelForCTC = class extends PretrainedMixin {
   static MODEL_CLASS_MAPPINGS = [MODEL_MAPPINGS.MODEL_FOR_AUDIO_TEXT_TO_TEXT_MAPPING_NAMES];
 });
 apis.IS_PROCESS_AVAILABLE ? (x) => process.stdout.write(x) : (x) => console.log(x);
+const MAX_GPU_GAP_MS = 250;
+const DUTY_SMOOTHING = 0.3;
+function smoothDecodeMs(previous, sample, alpha = DUTY_SMOOTHING) {
+  const value = Number.isFinite(sample) ? Math.max(0, sample) : 0;
+  if (!Number.isFinite(previous) || previous <= 0) return value;
+  const weight = Math.min(1, Math.max(0, alpha));
+  return previous + weight * (value - previous);
+}
+function gpuGapMs(decodeMs, duty, maxGapMs = MAX_GPU_GAP_MS) {
+  if (!Number.isFinite(decodeMs) || decodeMs <= 0) return 0;
+  if (!Number.isFinite(duty) || duty <= 0) return 0;
+  const target = Math.min(1, duty);
+  if (target >= 1) return 0;
+  const gap = decodeMs * (1 / target - 1);
+  const cap = Number.isFinite(maxGapMs) ? Math.max(0, maxGapMs) : MAX_GPU_GAP_MS;
+  return Math.min(cap, gap);
+}
 const LANGUAGE_NAMES = {
   ar: "Arabic",
   bg: "Bulgarian",
@@ -32880,6 +32897,20 @@ async function hasWebGpu() {
   if (!gpu) return false;
   try {
     return await gpu.requestAdapter() !== null;
+  } catch {
+    return false;
+  }
+}
+async function isSoftwareWebGpuAdapter() {
+  const gpu = globalThis.navigator?.gpu;
+  if (!gpu) return false;
+  try {
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) return false;
+    if (adapter.isFallbackAdapter === true) return true;
+    const info = adapter.info;
+    const name = `${info?.architecture ?? ""} ${info?.description ?? ""}`.toLowerCase();
+    return name.includes("swiftshader") || name.includes("llvmpipe");
   } catch {
     return false;
   }
@@ -36714,6 +36745,24 @@ class StatefulStreamingTranscriber {
     };
   }
 }
+const STUDIO_GPU_SECONDS = {
+  qwen: 20,
+  parakeet: 60,
+  "parakeet-tdt": 60
+};
+const STUDIO_CPU_SECONDS = 20;
+const PRELOAD_SECONDS = 15;
+function limitFor(profile, family2, gpu) {
+  if (profile === "preload") return PRELOAD_SECONDS;
+  return gpu ? STUDIO_GPU_SECONDS[family2] : STUDIO_CPU_SECONDS;
+}
+function batchMaxUtteranceSeconds(family2, profile, gpu, requestedSeconds) {
+  const limit = limitFor(profile, family2, gpu);
+  if (requestedSeconds === void 0 || !Number.isFinite(requestedSeconds) || requestedSeconds <= 0) {
+    return limit;
+  }
+  return Math.min(requestedSeconds, limit);
+}
 function ctcGreedyIds(logits, frames, vocab) {
   const blank = vocab - 1;
   const ids = [];
@@ -36889,6 +36938,14 @@ class SpeechSegmenter {
   /** Samples collected for the utterance in progress (0 when idle). */
   get bufferedSamples() {
     return this.currentLength;
+  }
+  /**
+   * Absolute stream sample where speech in the open utterance began, or null
+   * when nothing is waiting on a caption. Prepared playback uses this to pause
+   * before it reaches a line the engine has heard but not written yet.
+   */
+  get pendingSpeechStart() {
+    return this.speaking && this.speechSamples > 0 ? this.firstSpeechAt : null;
   }
   /**
    * Copy of the utterance in progress, for interim decoding. Does not end the
@@ -37353,7 +37410,7 @@ const DECODE_SOFT_BUDGET_SAMPLES = 30 * SAMPLE_RATE;
 const DECODE_HARD_BUDGET_SAMPLES = 60 * SAMPLE_RATE;
 const MAX_QUEUED_LAG_MS = 12e3;
 const MAX_DECODE_LAG_MS = 8e3;
-const BATCH_MAX_UTTERANCE_SECONDS = 20;
+const LIVE_GPU_DUTY = 0.5;
 class EngineStallError extends Error {
   constructor(message) {
     super(message);
@@ -37376,6 +37433,8 @@ let forceCpu = false;
 let qwenVariant;
 let batchMode = false;
 let decodeTimeoutMs = DECODE_TIMEOUT_MS;
+let gpuActive = false;
+let gpuPaced = false;
 let progressModel = label;
 let progressSizeMB;
 let lastProgressPostAt = 0;
@@ -37420,7 +37479,8 @@ let interimQueued = false;
 let pendingFinal = null;
 let lastPostedInterim = null;
 let lastDecodeMs = 0;
-let lastDecodeEndedAt = 0;
+let decodeReadyAt = 0;
+let smoothedDecodeMs = 0;
 function post(message) {
   self.postMessage(message);
 }
@@ -37435,6 +37495,21 @@ function withTimeout(promise, ms2, message) {
 }
 function activeDecodeCount() {
   return decodeQueue.length + (decodeRunning ? 1 : 0);
+}
+function gpuDutyTarget() {
+  const override = overrides.gpuDutyTarget;
+  return typeof override === "number" && override > 0 && override <= 1 ? override : LIVE_GPU_DUTY;
+}
+async function waitForGpuSlot() {
+  for (; ; ) {
+    const remaining = decodeReadyAt - Date.now();
+    if (remaining <= 0) return;
+    if (batchMode || !gpuPaced || decodeQueue.length > 1) {
+      decodeReadyAt = 0;
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, Math.min(remaining, 50)));
+  }
 }
 function enqueueDecode(task, kind, lineId, options2 = {}) {
   const hasText = options2.hasText === true;
@@ -37490,6 +37565,7 @@ async function runDecodeQueue() {
   decodeRunning = true;
   try {
     while (decodeQueue.length > 0) {
+      await waitForGpuSlot();
       const job = decodeQueue.shift();
       if (!job) break;
       if (job.session !== session) continue;
@@ -37497,12 +37573,18 @@ async function runDecodeQueue() {
         clearInterim(job.lineId);
         continue;
       }
+      const startedAt = Date.now();
       try {
         await job.task(job.session);
       } catch (error) {
         try {
           post({ type: "error", message: errorMessage(error) });
         } catch {
+        }
+      } finally {
+        if (!batchMode && gpuPaced) {
+          smoothedDecodeMs = smoothDecodeMs(smoothedDecodeMs, Date.now() - startedAt);
+          decodeReadyAt = Date.now() + gpuGapMs(smoothedDecodeMs, gpuDutyTarget());
         }
       }
     }
@@ -37551,9 +37633,15 @@ function createSegmenter() {
     ...initSegmentation,
     ...overrides.segmentation
   };
-  const hasExplicitCap = initSegmentation?.maxUtteranceSamples !== void 0 || overrides.segmentation?.maxUtteranceSamples !== void 0;
-  if (batchMode && !hasExplicitCap) {
-    config.maxUtteranceSamples = BATCH_MAX_UTTERANCE_SECONDS * SAMPLE_RATE;
+  if (batchMode) {
+    const overrideCap = overrides.segmentation?.maxUtteranceSamples;
+    if (overrideCap !== void 0) {
+      config.maxUtteranceSamples = overrideCap;
+    } else {
+      const profile = (config.startupSamples ?? 0) > 0 ? "preload" : "studio";
+      const requestedSeconds = initSegmentation?.maxUtteranceSamples !== void 0 ? initSegmentation.maxUtteranceSamples / SAMPLE_RATE : void 0;
+      config.maxUtteranceSamples = batchMaxUtteranceSeconds(family, profile, gpuActive, requestedSeconds) * SAMPLE_RATE;
+    }
   }
   return new SpeechSegmenter(config, (utterance) => {
     const lineId = currentLineId ?? `w-${linePrefix}${++lineCounter}`;
@@ -37613,6 +37701,7 @@ function getVad() {
   return vadPromise;
 }
 function chooseBackend(gpu, f16) {
+  gpuActive = gpu;
   decodeTimeoutMs = gpu ? DECODE_TIMEOUT_MS : CPU_DECODE_TIMEOUT_MS;
   if (batchMode) decodeTimeoutMs = Math.max(decodeTimeoutMs, BATCH_DECODE_TIMEOUT_MS);
   progressModel = gpu ? label : `${label} (CPU)`;
@@ -37647,6 +37736,7 @@ async function getTdtFile(path, rawSize) {
 }
 async function loadTranscriber() {
   const gpu = forceCpu ? false : await hasWebGpu();
+  gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
   const qwenF16 = family === "qwen" && gpu ? await webGpuSupportsF16() : false;
   chooseBackend(gpu, qwenF16);
   if (family === "qwen") {
@@ -37920,7 +38010,6 @@ async function decodeInterim(audio, meanProbability, lineId, jobSession) {
     }
   } finally {
     lastDecodeMs = Date.now() - startedAt;
-    lastDecodeEndedAt = Date.now();
     clearInterim(lineId);
   }
   if (jobSession !== session) return;
@@ -37950,7 +38039,6 @@ function maybeQueueInterim() {
   const adaptive = overrides.adaptiveInterimGate !== false && interimAt > 0 && lastDecodeMs > stepSeconds * 1e3;
   const decodeGate = adaptive ? Math.max(0, lastDecodeMs * 1.5 / 1e3 - stepSeconds) * SAMPLE_RATE : 0;
   if (buffered < threshold + decodeGate) return;
-  if (lastDecodeEndedAt > 0 && Date.now() - lastDecodeEndedAt < lastDecodeMs) return;
   const snapshot = segmenter.snapshot();
   if (!snapshot || snapshot.audio.length === 0) return;
   if (snapshot.meanProbability < minMeanProbability()) return;
@@ -37977,6 +38065,7 @@ function appendAudio(samples, sampleRate) {
   void drainVad();
 }
 async function stop() {
+  decodeReadyAt = 0;
   await settleVad();
   segmenter.flush();
   await settleDecodes();
@@ -37998,6 +38087,7 @@ function dropStaleAudio(keepOpenLine = false) {
   const carriedLineId = carried && carried.audio.length > 0 ? currentLineId ?? `w-${linePrefix}${++lineCounter}` : null;
   const carriedHasText = carriedLineId !== null && lastPostedInterim !== null && lastPostedInterim.lineId === carriedLineId;
   session++;
+  decodeReadyAt = 0;
   pendingStart = 0;
   pendingLength = 0;
   vadClient?.reset();
@@ -38022,7 +38112,8 @@ function reset() {
   dropStaleAudio();
   pendingFinal = null;
   lastDecodeMs = 0;
-  lastDecodeEndedAt = 0;
+  smoothedDecodeMs = 0;
+  decodeReadyAt = 0;
 }
 async function handle(request) {
   switch (request.type) {
@@ -38031,7 +38122,6 @@ async function handle(request) {
       batchMode = request.mode === "batch";
       initSegmentation = request.segmentation;
       initMinMeanProbability = request.minMeanProbability;
-      segmenter = createSegmenter();
       family = request.family ?? "qwen";
       label = request.label ?? "Qwen3-ASR";
       ortWasmBaseUrl = request.ortWasmBaseUrl;
@@ -38054,6 +38144,7 @@ async function handle(request) {
       }
       try {
         await loadTranscriber();
+        segmenter = createSegmenter();
         await warmUp();
         post({ type: "ready", id: request.id });
       } catch (error) {
@@ -38076,7 +38167,8 @@ async function handle(request) {
         post({
           type: "batch-flushed",
           id: request.id,
-          processedSamples: segmenter.processedSamples
+          processedSamples: segmenter.processedSamples,
+          pendingSpeechStart: segmenter.pendingSpeechStart
         });
       } catch (error) {
         post({ type: "error", id: request.id, message: errorMessage(error) });

@@ -147,11 +147,11 @@ function qwenModelFor(size) {
   return isQwenModelSize(size) ? QWEN_MODELS[size] : QWEN_MODEL;
 }
 const PARAKEET_JA_MODEL = {
-  id: "mokemoko/parakeet-ctc-0.6b-ja-ONNX",
-  sizeMB: 621,
+  id: "konstbet/parakeet-ctc-0.6b-ja-dialogue-onnx",
+  sizeMB: 486,
   dtype: "q4",
-  cpuDtype: "int8",
-  cpuSizeMB: 812
+  cpuDtype: "q4",
+  cpuSizeMB: 486
 };
 const PARAKEET_TDT_MODEL = {
   id: "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx",
@@ -482,7 +482,9 @@ const PRICE_BOOK = {
 const EUROZONE = /* @__PURE__ */ new Set([
   "AD",
   "AT",
+  "AX",
   "BE",
+  "BG",
   "CY",
   "DE",
   "EE",
@@ -509,7 +511,19 @@ const EUROZONE = /* @__PURE__ */ new Set([
 ]);
 const REGION_CURRENCY = {
   US: "usd",
+  PR: "usd",
+  GU: "usd",
+  VI: "usd",
+  AS: "usd",
+  MP: "usd",
+  UM: "usd",
   GB: "gbp",
+  GG: "gbp",
+  JE: "gbp",
+  IM: "gbp",
+  GI: "gbp",
+  SH: "gbp",
+  FK: "gbp",
   CA: "cad",
   AU: "aud",
   CN: "cny",
@@ -518,20 +532,101 @@ const REGION_CURRENCY = {
   KR: "krw",
   BR: "brl"
 };
+const EURO_FAMILIAR = /* @__PURE__ */ new Set([
+  "AL",
+  "BA",
+  "BY",
+  "CH",
+  "CZ",
+  "DK",
+  "FO",
+  "GL",
+  "HU",
+  "IS",
+  "LI",
+  "MD",
+  "MK",
+  "NO",
+  "PL",
+  "RO",
+  "RS",
+  "RU",
+  "SE",
+  "SJ",
+  "TR",
+  "UA",
+  "BL",
+  "GF",
+  "GP",
+  "MF",
+  "MQ",
+  "NC",
+  "PF",
+  "PM",
+  "RE",
+  "WF",
+  "YT"
+]);
+const OCEANIA_AUD = /* @__PURE__ */ new Set([
+  "NZ",
+  "FJ",
+  "PG",
+  "SB",
+  "VU",
+  "WS",
+  "TO",
+  "KI",
+  "TV",
+  "NR",
+  "CK",
+  "NU",
+  "TK",
+  "CX",
+  "CC",
+  "NF",
+  "PN"
+]);
 const TIME_ZONE_CURRENCY = [
+  // British Isles and crown dependencies.
   ["Europe/London", "gbp"],
   ["Europe/Guernsey", "gbp"],
   ["Europe/Jersey", "gbp"],
   ["Europe/Isle_of_Man", "gbp"],
   ["Europe/Gibraltar", "gbp"],
+  // Euro-area islands and enclaves.
   ["Atlantic/Azores", "eur"],
   ["Atlantic/Canary", "eur"],
   ["Atlantic/Madeira", "eur"],
   ["Africa/Ceuta", "eur"],
   ["Asia/Nicosia", "eur"],
   ["Asia/Famagusta", "eur"],
+  ["Asia/Istanbul", "eur"],
+  // Euro-familiar places before the broad regional fallbacks.
   ["Europe/", "eur"],
+  ["Atlantic/Reykjavik", "eur"],
+  ["Atlantic/Faroe", "eur"],
+  ["Arctic/Longyearbyen", "eur"],
+  ["America/Nuuk", "eur"],
+  ["America/Godthab", "eur"],
+  ["America/Thule", "eur"],
+  ["America/Cayenne", "eur"],
+  ["America/Guadeloupe", "eur"],
+  ["America/Martinique", "eur"],
+  ["America/St_Barthelemy", "eur"],
+  ["America/Marigot", "eur"],
+  ["America/Miquelon", "eur"],
+  ["Indian/Reunion", "eur"],
+  ["Indian/Mayotte", "eur"],
+  ["Pacific/Tahiti", "eur"],
+  ["Pacific/Noumea", "eur"],
+  ["Pacific/Wallis", "eur"],
+  // Australia and New Zealand.
   ["Australia/", "aud"],
+  ["Pacific/Auckland", "aud"],
+  ["Pacific/Chatham", "aud"],
+  ["Pacific/Fiji", "aud"],
+  ["Pacific/Norfolk", "aud"],
+  // Supported Asian currencies.
   ["Asia/Tokyo", "jpy"],
   ["Asia/Seoul", "krw"],
   ["Asia/Shanghai", "cny"],
@@ -540,7 +635,7 @@ const TIME_ZONE_CURRENCY = [
   ["Asia/Harbin", "cny"],
   ["Asia/Kolkata", "inr"],
   ["Asia/Calcutta", "inr"],
-  // Brazil before the general Americas zones.
+  // Brazil before the general Americas fallback.
   ["America/Sao_Paulo", "brl"],
   ["America/Bahia", "brl"],
   ["America/Fortaleza", "brl"],
@@ -556,7 +651,7 @@ const TIME_ZONE_CURRENCY = [
   ["America/Maceio", "brl"],
   ["America/Santarem", "brl"],
   ["America/Boa_Vista", "brl"],
-  // Canada.
+  // Canada before the general Americas fallback.
   ["America/Toronto", "cad"],
   ["America/Vancouver", "cad"],
   ["America/Edmonton", "cad"],
@@ -584,24 +679,19 @@ const TIME_ZONE_CURRENCY = [
   ["America/Cambridge_Bay", "cad"],
   ["America/Swift_Current", "cad"],
   ["America/Blanc-Sablon", "cad"],
-  // United States.
-  ["America/New_York", "usd"],
-  ["America/Detroit", "usd"],
-  ["America/Chicago", "usd"],
-  ["America/Denver", "usd"],
-  ["America/Phoenix", "usd"],
-  ["America/Los_Angeles", "usd"],
-  ["America/Anchorage", "usd"],
-  ["America/Honolulu", "usd"],
-  ["America/Adak", "usd"],
-  ["America/Boise", "usd"],
-  ["America/Juneau", "usd"],
-  ["America/Sitka", "usd"],
-  ["America/Metlakatla", "usd"],
-  ["America/Nome", "usd"],
-  ["America/Indiana/", "usd"],
-  ["America/Kentucky/", "usd"],
-  ["America/North_Dakota/", "usd"]
+  // US Pacific zones are not under America/.
+  ["Pacific/Honolulu", "usd"],
+  ["Pacific/Guam", "usd"],
+  ["Pacific/Saipan", "usd"],
+  ["Pacific/Pago_Pago", "usd"],
+  ["Pacific/Midway", "usd"],
+  ["Pacific/Wake", "usd"],
+  ["Pacific/Johnston", "usd"],
+  // Broad fallbacks last: the zone is the offline location hint, so a country
+  // whose currency we do not sell gets its region's familiar currency.
+  ["America/", "usd"],
+  ["Asia/", "usd"],
+  ["Africa/", "usd"]
 ];
 function isPricingCurrency(value) {
   return typeof value === "string" && SUPPORTED_CURRENCIES.includes(value);
@@ -624,13 +714,16 @@ function likelyRegionForLocale(locale) {
   }
 }
 function currencyForRegion(region) {
-  if (EUROZONE.has(region)) return "eur";
-  return REGION_CURRENCY[region] ?? null;
+  if (EUROZONE.has(region) || EURO_FAMILIAR.has(region)) return "eur";
+  const currency = REGION_CURRENCY[region];
+  if (currency !== void 0) return currency;
+  if (OCEANIA_AUD.has(region)) return "aud";
+  return "usd";
 }
 function currencyForLocale(locale) {
   if (!locale) return "eur";
   const region = regionForLocale(locale);
-  return (region !== null ? currencyForRegion(region) : null) ?? "eur";
+  return region !== null ? currencyForRegion(region) : "eur";
 }
 function currencyForTimeZone(timeZone) {
   if (!timeZone) return null;
@@ -660,7 +753,7 @@ function detectPricingCurrency(locales = browserLocales(), timeZone = browserTim
   }
   for (const locale of locales) {
     const region = likelyRegionForLocale(locale);
-    if (region !== null) return currencyForRegion(region) ?? "eur";
+    if (region !== null) return currencyForRegion(region);
   }
   return "eur";
 }
@@ -1896,6 +1989,12 @@ class GpuAsrEngine {
   nextBatchId = 1;
   nextResetId = 1;
   batchMode = false;
+  /** Open utterance speech start from the last batch flush, in stream samples. */
+  pendingBatchSpeechStart = null;
+  /** Absolute stream sample of speech awaiting a caption, if any. */
+  get pendingSpeechStart() {
+    return this.pendingBatchSpeechStart;
+  }
   initialize(context) {
     return this.startWorker(context, false);
   }
@@ -1911,12 +2010,13 @@ class GpuAsrEngine {
     this.context = context;
     this.disposed = false;
     this.batchMode = batchMode;
+    this.pendingBatchSpeechStart = null;
     const config = this.resolveConfig(context);
     this.label = config.label;
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-Br_kAhDb.js", import.meta.url).href,
+      "" + new URL("worker-cYYG5jCv.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2090,6 +2190,7 @@ class GpuAsrEngine {
       }, timeoutMs);
       this.resetWaiters.set(id, {
         resolve: () => {
+          this.pendingBatchSpeechStart = null;
           clearTimeout(timer);
           resolve();
         },
@@ -2132,6 +2233,7 @@ class GpuAsrEngine {
   }
   dispose() {
     this.disposed = true;
+    this.pendingBatchSpeechStart = null;
     this.clearInitTimer();
     const pending = this.pendingInit;
     this.pendingInit = null;
@@ -2218,6 +2320,7 @@ class GpuAsrEngine {
         });
         return;
       case "batch-flushed": {
+        this.pendingBatchSpeechStart = message.pendingSpeechStart ?? null;
         const waiter = this.batchWaiters.get(message.id);
         if (waiter) {
           this.batchWaiters.delete(message.id);
@@ -2808,7 +2911,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-IiWPM3Cb.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C6p17p1S.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
