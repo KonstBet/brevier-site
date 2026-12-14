@@ -2,9 +2,14 @@
  * Brevier website behaviour.
  *
  * Chrome Web Store links: every install CTA carries data-store-link and the
- * Pro buttons carry data-store-pro, both resolved to STORE_URL when it is
- * set. The store-only banners ([data-store-only]) show and the preview banners
- * ([data-preview-only]) hide while it is.
+ * Pro buttons carry data-store-pro, resolved to STORE_URL when it is set.
+ * When the current Brevier extension is installed, a Pro button opens a small
+ * monthly/yearly picker for the selected currency and sends that exact plan to
+ * the extension's hidden bridge page, which starts ExtPay's Stripe checkout.
+ * Older bridges open the extension Studio tab instead; without the extension
+ * the button opens the Chrome Web Store listing.
+ * The store-only banners ([data-store-only]) show and the preview banners
+ * ([data-preview-only]) hide while STORE_URL is set.
  *
  * If STORE_URL is ever cleared, those buttons fall back to the developer
  * preview install page and the preview banners return.
@@ -14,6 +19,13 @@
     'https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa';
 
   const PREVIEW_URL = 'install-dev.html';
+  // Keep in sync with src/shared/bridge-protocol.ts.
+  const DEFAULT_EXTENSION_ID = 'jfljjchlfbijcnbkagkiolngfebljapa';
+  const BRIDGE_READY = 'brevier:bridge-ready';
+  const BRIDGE_OPEN_STUDIO = 'brevier:bridge-open-studio';
+  const BRIDGE_OPEN_PRO = 'brevier:bridge-open-pro';
+  const BRIDGE_PRO_OPENED = 'brevier:bridge-pro-opened';
+  const BRIDGE_ERROR = 'brevier:bridge-error';
 
   // Keep in sync with src/shared/pricing.ts. Major-unit prices only; the
   // extension reads the same amounts from its own price book.
@@ -272,13 +284,99 @@
     }
   }
 
-  for (const link of document.querySelectorAll('[data-store-pro]')) {
+  const proLinks = Array.from(document.querySelectorAll('[data-store-pro]'));
+  let bridgeFrame = null;
+  let bridgeReady = false;
+  let bridgeCanOpenPro = false;
+  let proPending = false;
+  let resolveBridgeReady = null;
+
+  function fallbackToExtensionStudio() {
+    if (!bridgeFrame?.contentWindow) {
+      window.open(STORE_URL, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    bridgeFrame.contentWindow.postMessage({ type: BRIDGE_OPEN_STUDIO }, '*');
+  }
+
+  if (proLinks.length > 0 && STORE_URL && document.body) {
+    const requested = new URLSearchParams(window.location.search).get('extension');
+    const extensionId =
+      requested && /^[a-p]{32}$/.test(requested) ? requested : DEFAULT_EXTENSION_ID;
+    const extensionOrigin = `chrome-extension://${extensionId}`;
+    bridgeFrame = document.createElement('iframe');
+    bridgeFrame.title = 'Brevier extension bridge';
+    bridgeFrame.setAttribute('aria-hidden', 'true');
+    bridgeFrame.tabIndex = -1;
+    bridgeFrame.style.cssText =
+      'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;';
+    window.addEventListener('message', (event) => {
+      if (event.origin !== extensionOrigin) return;
+      if (event.source !== bridgeFrame?.contentWindow) return;
+      const message = event.data;
+      if (!message || typeof message !== 'object') return;
+      if (message.type === BRIDGE_READY) {
+        bridgeReady = true;
+        bridgeCanOpenPro = message.pro === true;
+        resolveBridgeReady?.(true);
+        resolveBridgeReady = null;
+      } else if (message.type === BRIDGE_PRO_OPENED) {
+        proPending = false;
+      } else if (message.type === BRIDGE_ERROR && proPending) {
+        proPending = false;
+        fallbackToExtensionStudio();
+      }
+    });
+    bridgeFrame.src = `${extensionOrigin}/web/bridge.html`;
+    document.body.append(bridgeFrame);
+  }
+
+  function waitForBridgeReady(timeoutMs) {
+    if (bridgeReady) return Promise.resolve(true);
+    if (!bridgeFrame) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ready) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(ready);
+      };
+      const timer = window.setTimeout(() => finish(false), timeoutMs);
+      const previousResolve = resolveBridgeReady;
+      resolveBridgeReady = (ready) => {
+        previousResolve?.(ready);
+        finish(ready);
+      };
+    });
+  }
+
+  function handleProLinkClick() {
+    if (bridgeReady && bridgeCanOpenPro && openProDialog()) return;
+    if (bridgeReady) {
+      // Older extension versions can only open their Studio tab.
+      fallbackToExtensionStudio();
+      return;
+    }
+    window.open(STORE_URL, '_blank', 'noopener,noreferrer');
+  }
+
+  for (const link of proLinks) {
     if (STORE_URL) {
       linkTo(link, STORE_URL, true);
     } else {
       link.textContent = 'Support Brevier';
       linkTo(link, `${PREVIEW_URL}#pro`, false);
     }
+    link.addEventListener('click', (event) => {
+      if (!STORE_URL) return;
+      event.preventDefault();
+      if (bridgeReady) {
+        handleProLinkClick();
+        return;
+      }
+      void waitForBridgeReady(1500).then(handleProLinkClick);
+    });
   }
 
   for (const el of document.querySelectorAll('[data-preview-only]')) {
@@ -290,9 +388,17 @@
   }
 
   // Local pricing on the marketing page. The detected location currency is
-  // preselected; the small selector lets the visitor swap it.
+  // preselected; both the pricing card and the checkout dialog can swap it.
   const detectedCurrency = detectCurrency();
   const currencySelect = document.getElementById('priceCurrencySelect');
+  const proDialog = document.getElementById('proDialog');
+  const proDialogCurrencySelect = document.getElementById('proDialogCurrencySelect');
+  const proDialogMonthly = document.getElementById('proDialogMonthly');
+  const proDialogYearly = document.getElementById('proDialogYearly');
+  const proDialogMonthlyPrice = document.getElementById('proDialogMonthlyPrice');
+  const proDialogYearlyPrice = document.getElementById('proDialogYearlyPrice');
+  const proDialogYearlyMonthly = document.getElementById('proDialogYearlyMonthly');
+  let proDialogCurrencyCode = 'eur';
 
   function paintPrices(currency) {
     const price = PRICES[currency];
@@ -304,41 +410,104 @@
     }
   }
 
-  if (currencySelect) {
-    currencySelect.replaceChildren(
-      ...Object.keys(PRICES).map(
-        (currency) =>
-          new Option(`${CURRENCY_SYMBOLS[currency]} ${currency.toUpperCase()}`, currency)
-      )
-    );
+  function readSavedCurrency() {
     let saved = null;
     try {
       saved = localStorage.getItem('brevier:pricingCurrency');
     } catch {
       // Private or restricted storage: keep the detected currency.
     }
-    const initial =
-      saved && Object.hasOwn(PRICES, saved) ? saved : detectedCurrency;
-    currencySelect.value = initial;
-    paintPrices(initial);
-    currencySelect.addEventListener('change', () => {
-      const selected = Object.hasOwn(PRICES, currencySelect.value)
-        ? currencySelect.value
-        : detectedCurrency;
-      try {
-        if (selected === detectedCurrency) {
-          localStorage.removeItem('brevier:pricingCurrency');
-        } else {
-          localStorage.setItem('brevier:pricingCurrency', selected);
-        }
-      } catch {
-        // The visible price still follows the selection for this page.
-      }
-      paintPrices(selected);
-    });
-  } else {
-    paintPrices(detectedCurrency);
+    return saved && Object.hasOwn(PRICES, saved) ? saved : detectedCurrency;
   }
+
+  function persistCurrency(selected) {
+    try {
+      if (selected === detectedCurrency) {
+        localStorage.removeItem('brevier:pricingCurrency');
+      } else {
+        localStorage.setItem('brevier:pricingCurrency', selected);
+      }
+    } catch {
+      // The visible price still follows the selection for this page.
+    }
+  }
+
+  function applyCurrency(selected, persist) {
+    const currency = Object.hasOwn(PRICES, selected) ? selected : detectedCurrency;
+    if (currencySelect) currencySelect.value = currency;
+    if (proDialogCurrencySelect) proDialogCurrencySelect.value = currency;
+    if (persist) persistCurrency(currency);
+    paintPrices(currency);
+    return currency;
+  }
+
+  for (const select of [currencySelect, proDialogCurrencySelect]) {
+    if (select) {
+      select.replaceChildren(
+        ...Object.keys(PRICES).map(
+          (currency) =>
+            new Option(`${CURRENCY_SYMBOLS[currency]} ${currency.toUpperCase()}`, currency)
+        )
+      );
+    }
+  }
+  applyCurrency(readSavedCurrency(), false);
+
+  for (const select of [currencySelect, proDialogCurrencySelect]) {
+    select?.addEventListener('change', () => {
+      const selected = applyCurrency(select.value, true);
+      if (select === proDialogCurrencySelect) paintProDialog(selected);
+    });
+  }
+
+  // Pro plan picker. The chosen interval is sent to ExtPay by its exact plan
+  // nickname so the hosted choose-plan page (which would list every localized
+  // plan) is skipped.
+  function paintProDialog(currency) {
+    proDialogCurrencyCode = currency;
+    const price = PRICES[currency];
+    if (proDialogMonthlyPrice) {
+      proDialogMonthlyPrice.textContent = formatMoney(price.monthly, currency);
+    }
+    if (proDialogYearlyPrice) {
+      proDialogYearlyPrice.textContent = formatMoney(price.yearly, currency);
+    }
+    if (proDialogYearlyMonthly) {
+      proDialogYearlyMonthly.textContent = `≈ ${formatMoney(price.yearly / 12, currency)}/month`;
+    }
+  }
+
+  function openProDialog() {
+    if (!proDialog) return false;
+    const selected = applyCurrency(
+      proDialogCurrencySelect?.value || currencySelect?.value || detectedCurrency,
+      false
+    );
+    paintProDialog(selected);
+    if (typeof proDialog.showModal === 'function') proDialog.showModal();
+    else proDialog.setAttribute('open', '');
+    document.getElementById('proDialogHeading')?.focus({ preventScroll: true });
+    return true;
+  }
+
+  function startPlanCheckout(interval) {
+    if (!(bridgeReady && bridgeCanOpenPro && bridgeFrame?.contentWindow)) {
+      fallbackToExtensionStudio();
+      return;
+    }
+    if (proDialog?.open) proDialog.close();
+    proPending = true;
+    bridgeFrame.contentWindow.postMessage(
+      { type: BRIDGE_OPEN_PRO, plan: `pro-${interval}-${proDialogCurrencyCode}` },
+      '*'
+    );
+  }
+
+  proDialogMonthly?.addEventListener('click', () => startPlanCheckout('monthly'));
+  proDialogYearly?.addEventListener('click', () => startPlanCheckout('yearly'));
+  proDialog?.addEventListener('click', (event) => {
+    if (event.target === proDialog) proDialog.close();
+  });
 
   // Mobile navigation.
   const header = document.querySelector('.site-header');

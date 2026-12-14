@@ -432,362 +432,341 @@ const FREE_ENTITLEMENT = {
   paidAt: 0,
   checkedAt: 0
 };
-const LOCALIZED_PRO_PLAN = /^pro-(?:monthly|yearly)-[a-z]{3}$/;
-const LEGACY_PRO_PLAN_IDS = /* @__PURE__ */ new Set(["pro", "patron", "pro-monthly", "pro-yearly"]);
-const ONE_OFF_PLAN_IDS = /* @__PURE__ */ new Set(["tip", "supporter"]);
-function isProPlan(state) {
-  if (state.plan?.interval === "once") return false;
-  const nickname = state.plan?.nickname?.trim().toLowerCase();
-  if (nickname !== void 0 && ONE_OFF_PLAN_IDS.has(nickname)) return false;
-  if (state.subscriber) return true;
-  return nickname !== void 0 && (LOCALIZED_PRO_PLAN.test(nickname) || LEGACY_PRO_PLAN_IDS.has(nickname));
-}
 function hasProAccess(state) {
-  return state.status === "pro" && isProPlan(state);
+  return state.status === "pro";
 }
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
 }
-function formatPlanTerm(plan) {
-  const unit = plan.interval === "year" ? "year" : plan.interval === "month" ? "month" : plan.interval === "week" ? "week" : plan.interval === "day" ? "day" : null;
-  if (unit === null) return "one-time";
-  const count = plan.intervalCount ?? 1;
-  return count === 1 ? `per ${unit}` : `every ${count} ${unit}s`;
+function createOverlayHost(id, options2) {
+  document.getElementById(id)?.remove();
+  const host2 = document.createElement("div");
+  host2.id = id;
+  const set = (property, value) => {
+    host2.style.setProperty(property, value, "important");
+  };
+  set("all", "initial");
+  set("display", "none");
+  set("position", "fixed");
+  set("inset", "0");
+  set("width", "100%");
+  set("height", "100%");
+  set("margin", "0");
+  set("padding", "0");
+  set("border", "0");
+  set("background", "transparent");
+  set("pointer-events", options2.pointerEvents);
+  set("z-index", "2147483647");
+  const root = host2.attachShadow({ mode: "open" });
+  document.documentElement.append(host2);
+  return { host: host2, root };
 }
-const SUPPORTED_CURRENCIES = [
-  "eur",
-  "usd",
-  "gbp",
-  "cad",
-  "aud",
-  "cny",
-  "jpy",
-  "inr",
-  "krw",
-  "brl"
-];
-const PRICE_BOOK = {
-  eur: { monthly: 4.99, yearly: 44.99 },
-  usd: { monthly: 5.69, yearly: 51.29 },
-  gbp: { monthly: 4.39, yearly: 39.49 },
-  cad: { monthly: 8.19, yearly: 73.39 },
-  aud: { monthly: 8.69, yearly: 77.89 },
-  cny: { monthly: 37.99, yearly: 342.19 },
-  jpy: { monthly: 920, yearly: 8270 },
-  inr: { monthly: 530, yearly: 4760 },
-  krw: { monthly: 7525, yearly: 67805 },
-  brl: { monthly: 32.49, yearly: 292.89 }
+const SUPPORT_NUDGE_EVERY = 5;
+const SUPPORT_TOAST_MS = 7e3;
+const SUPPORT_ACTIVE_REMINDER_MS = 30 * 60 * 1e3;
+const SUPPORT_ACTIVITY_TICK_MS = 2e4;
+const SUPPORT_ACTIVITY_MAX_STEP_MS = 6e4;
+const SUPPORT_NUDGE_REVIEW_COOLDOWN_MS = 2 * 24 * 60 * 60 * 1e3;
+const SUPPORT_NUDGE_KEY = "supportNudge";
+const EMPTY_SUPPORT_NUDGE = {
+  sessions: 0,
+  activeMs: 0,
+  due: false,
+  reviewed: false,
+  reviewedAt: null
 };
-const EUROZONE = /* @__PURE__ */ new Set([
-  "AD",
-  "AT",
-  "AX",
-  "BE",
-  "BG",
-  "CY",
-  "DE",
-  "EE",
-  "ES",
-  "FI",
-  "FR",
-  "GR",
-  "HR",
-  "IE",
-  "IT",
-  "LT",
-  "LU",
-  "LV",
-  "MC",
-  "ME",
-  "MT",
-  "NL",
-  "PT",
-  "SI",
-  "SK",
-  "SM",
-  "VA",
-  "XK"
-]);
-const REGION_CURRENCY = {
-  US: "usd",
-  PR: "usd",
-  GU: "usd",
-  VI: "usd",
-  AS: "usd",
-  MP: "usd",
-  UM: "usd",
-  GB: "gbp",
-  GG: "gbp",
-  JE: "gbp",
-  IM: "gbp",
-  GI: "gbp",
-  SH: "gbp",
-  FK: "gbp",
-  CA: "cad",
-  AU: "aud",
-  CN: "cny",
-  JP: "jpy",
-  IN: "inr",
-  KR: "krw",
-  BR: "brl"
+function pickReviewedAt(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
+}
+function reviewCoolingDown(state, now) {
+  if (state.reviewedAt === null) return state.reviewed;
+  return now - state.reviewedAt < SUPPORT_NUDGE_REVIEW_COOLDOWN_MS;
+}
+function clamped(value, max) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
+}
+function normalizeSupportNudge(value, now = Date.now()) {
+  if (typeof value !== "object" || value === null) return { ...EMPTY_SUPPORT_NUDGE };
+  const raw = value;
+  const sessions = clamped(raw.sessions, SUPPORT_NUDGE_EVERY);
+  const activeMs = clamped(raw.activeMs, SUPPORT_ACTIVE_REMINDER_MS);
+  const reviewedAt = pickReviewedAt(raw.reviewedAt);
+  const reviewed = raw.reviewed === true || reviewedAt !== null;
+  const coolingDown = reviewedAt === null ? reviewed : now - reviewedAt < SUPPORT_NUDGE_REVIEW_COOLDOWN_MS;
+  return {
+    sessions,
+    activeMs,
+    due: !coolingDown && (raw.due === true || sessions >= SUPPORT_NUDGE_EVERY || activeMs >= SUPPORT_ACTIVE_REMINDER_MS),
+    reviewed,
+    reviewedAt
+  };
+}
+function isDue(state, now) {
+  return (state.sessions >= SUPPORT_NUDGE_EVERY || state.activeMs >= SUPPORT_ACTIVE_REMINDER_MS) && !reviewCoolingDown(state, now);
+}
+function recordSupportActivityInState(state, elapsedMs, now = Date.now()) {
+  if (state.due || !Number.isFinite(elapsedMs) || elapsedMs <= 0) return state;
+  const activeMs = Math.min(
+    SUPPORT_ACTIVE_REMINDER_MS,
+    state.activeMs + Math.floor(elapsedMs)
+  );
+  if (activeMs === state.activeMs) return state;
+  const next = { ...state, activeMs };
+  return { ...next, due: isDue(next, now) };
+}
+const PRO_REMINDER_COPY = {
+  live: "Live captions stay free. Brevier Pro supports development and adds unlimited prepared videos, Studio files, translations and summaries.",
+  preloaded: "Prepared video captions are free twice a day. Brevier Pro supports development and makes them unlimited.",
+  studio: "Brevier Pro supports development and unlocks unlimited Studio files, prepared videos, translations and summaries."
 };
-const EURO_FAMILIAR = /* @__PURE__ */ new Set([
-  "AL",
-  "BA",
-  "BY",
-  "CH",
-  "CZ",
-  "DK",
-  "FO",
-  "GL",
-  "HU",
-  "IS",
-  "LI",
-  "MD",
-  "MK",
-  "NO",
-  "PL",
-  "RO",
-  "RS",
-  "RU",
-  "SE",
-  "SJ",
-  "TR",
-  "UA",
-  "BL",
-  "GF",
-  "GP",
-  "MF",
-  "MQ",
-  "NC",
-  "PF",
-  "PM",
-  "RE",
-  "WF",
-  "YT"
-]);
-const OCEANIA_AUD = /* @__PURE__ */ new Set([
-  "NZ",
-  "FJ",
-  "PG",
-  "SB",
-  "VU",
-  "WS",
-  "TO",
-  "KI",
-  "TV",
-  "NR",
-  "CK",
-  "NU",
-  "TK",
-  "CX",
-  "CC",
-  "NF",
-  "PN"
-]);
-const TIME_ZONE_CURRENCY = [
-  // British Isles and crown dependencies.
-  ["Europe/London", "gbp"],
-  ["Europe/Guernsey", "gbp"],
-  ["Europe/Jersey", "gbp"],
-  ["Europe/Isle_of_Man", "gbp"],
-  ["Europe/Gibraltar", "gbp"],
-  // Euro-area islands and enclaves.
-  ["Atlantic/Azores", "eur"],
-  ["Atlantic/Canary", "eur"],
-  ["Atlantic/Madeira", "eur"],
-  ["Africa/Ceuta", "eur"],
-  ["Asia/Nicosia", "eur"],
-  ["Asia/Famagusta", "eur"],
-  ["Asia/Istanbul", "eur"],
-  // Euro-familiar places before the broad regional fallbacks.
-  ["Europe/", "eur"],
-  ["Atlantic/Reykjavik", "eur"],
-  ["Atlantic/Faroe", "eur"],
-  ["Arctic/Longyearbyen", "eur"],
-  ["America/Nuuk", "eur"],
-  ["America/Godthab", "eur"],
-  ["America/Thule", "eur"],
-  ["America/Cayenne", "eur"],
-  ["America/Guadeloupe", "eur"],
-  ["America/Martinique", "eur"],
-  ["America/St_Barthelemy", "eur"],
-  ["America/Marigot", "eur"],
-  ["America/Miquelon", "eur"],
-  ["Indian/Reunion", "eur"],
-  ["Indian/Mayotte", "eur"],
-  ["Pacific/Tahiti", "eur"],
-  ["Pacific/Noumea", "eur"],
-  ["Pacific/Wallis", "eur"],
-  // Australia and New Zealand.
-  ["Australia/", "aud"],
-  ["Pacific/Auckland", "aud"],
-  ["Pacific/Chatham", "aud"],
-  ["Pacific/Fiji", "aud"],
-  ["Pacific/Norfolk", "aud"],
-  // Supported Asian currencies.
-  ["Asia/Tokyo", "jpy"],
-  ["Asia/Seoul", "krw"],
-  ["Asia/Shanghai", "cny"],
-  ["Asia/Chongqing", "cny"],
-  ["Asia/Urumqi", "cny"],
-  ["Asia/Harbin", "cny"],
-  ["Asia/Kolkata", "inr"],
-  ["Asia/Calcutta", "inr"],
-  // Brazil before the general Americas fallback.
-  ["America/Sao_Paulo", "brl"],
-  ["America/Bahia", "brl"],
-  ["America/Fortaleza", "brl"],
-  ["America/Recife", "brl"],
-  ["America/Manaus", "brl"],
-  ["America/Belem", "brl"],
-  ["America/Cuiaba", "brl"],
-  ["America/Campo_Grande", "brl"],
-  ["America/Porto_Velho", "brl"],
-  ["America/Rio_Branco", "brl"],
-  ["America/Noronha", "brl"],
-  ["America/Araguaina", "brl"],
-  ["America/Maceio", "brl"],
-  ["America/Santarem", "brl"],
-  ["America/Boa_Vista", "brl"],
-  // Canada before the general Americas fallback.
-  ["America/Toronto", "cad"],
-  ["America/Vancouver", "cad"],
-  ["America/Edmonton", "cad"],
-  ["America/Winnipeg", "cad"],
-  ["America/Halifax", "cad"],
-  ["America/St_Johns", "cad"],
-  ["America/Regina", "cad"],
-  ["America/Whitehorse", "cad"],
-  ["America/Yellowknife", "cad"],
-  ["America/Iqaluit", "cad"],
-  ["America/Moncton", "cad"],
-  ["America/Glace_Bay", "cad"],
-  ["America/Goose_Bay", "cad"],
-  ["America/Thunder_Bay", "cad"],
-  ["America/Nipigon", "cad"],
-  ["America/Rainy_River", "cad"],
-  ["America/Atikokan", "cad"],
-  ["America/Creston", "cad"],
-  ["America/Dawson", "cad"],
-  ["America/Dawson_Creek", "cad"],
-  ["America/Fort_Nelson", "cad"],
-  ["America/Inuvik", "cad"],
-  ["America/Rankin_Inlet", "cad"],
-  ["America/Resolute", "cad"],
-  ["America/Cambridge_Bay", "cad"],
-  ["America/Swift_Current", "cad"],
-  ["America/Blanc-Sablon", "cad"],
-  // US Pacific zones are not under America/.
-  ["Pacific/Honolulu", "usd"],
-  ["Pacific/Guam", "usd"],
-  ["Pacific/Saipan", "usd"],
-  ["Pacific/Pago_Pago", "usd"],
-  ["Pacific/Midway", "usd"],
-  ["Pacific/Wake", "usd"],
-  ["Pacific/Johnston", "usd"],
-  // Broad fallbacks last: the zone is the offline location hint, so a country
-  // whose currency we do not sell gets its region's familiar currency.
-  ["America/", "usd"],
-  ["Asia/", "usd"],
-  ["Africa/", "usd"]
-];
-function isPricingCurrency(value) {
-  return typeof value === "string" && SUPPORTED_CURRENCIES.includes(value);
-}
-function resolvePricingCurrency(setting, detected = detectPricingCurrency()) {
-  return setting === "auto" ? detected : setting;
-}
-function regionForLocale(locale) {
-  try {
-    return new Intl.Locale(locale).region ?? null;
-  } catch {
-    return null;
+const HOST_ID = "brevier-pro-toast-host";
+const STYLES = `
+  :host {
+    all: initial;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    pointer-events: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-}
-function likelyRegionForLocale(locale) {
-  try {
-    return new Intl.Locale(locale).maximize().region ?? null;
-  } catch {
-    return null;
+  .toast {
+    position: fixed;
+    top: var(--toast-top, 12px);
+    right: 12px;
+    width: min(330px, calc(100vw - 24px));
+    overflow: hidden;
+    pointer-events: auto;
+    color: #f8fafc;
+    color-scheme: dark;
+    background: #0f172a;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(2, 6, 23, 0.55);
   }
-}
-function currencyForRegion(region) {
-  if (EUROZONE.has(region) || EURO_FAMILIAR.has(region)) return "eur";
-  const currency = REGION_CURRENCY[region];
-  if (currency !== void 0) return currency;
-  if (OCEANIA_AUD.has(region)) return "aud";
-  return "usd";
-}
-function currencyForLocale(locale) {
-  if (!locale) return "eur";
-  const region = regionForLocale(locale);
-  return region !== null ? currencyForRegion(region) : "eur";
-}
-function currencyForTimeZone(timeZone) {
-  if (!timeZone) return null;
-  for (const [zone, currency] of TIME_ZONE_CURRENCY) {
-    if (timeZone === zone || timeZone.startsWith(zone)) return currency;
+  .bar {
+    height: 3px;
+    background: rgba(245, 158, 11, 0.2);
   }
-  return null;
-}
-function browserLocales() {
-  if (typeof navigator === "undefined") return [];
-  const languages = navigator.languages;
-  if (Array.isArray(languages) && languages.length > 0) return [...languages];
-  return navigator.language ? [navigator.language] : [];
-}
-function browserTimeZone() {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  } catch {
-    return void 0;
+  .bar span {
+    display: block;
+    width: 0;
+    height: 100%;
+    background: #f59e0b;
   }
-}
-function detectPricingCurrency(locales = browserLocales(), timeZone = browserTimeZone()) {
-  const fromTimeZone = currencyForTimeZone(timeZone);
-  if (fromTimeZone !== null) return fromTimeZone;
-  for (const locale of locales) {
-    if (regionForLocale(locale) !== null) return currencyForLocale(locale);
+  .bar span.run {
+    animation: pro-toast-countdown var(--toast-duration, 7000ms) linear forwards;
   }
-  for (const locale of locales) {
-    const region = likelyRegionForLocale(locale);
-    if (region !== null) return currencyForRegion(region);
+  .bar span.paused {
+    animation-play-state: paused;
   }
-  return "eur";
-}
-function pricingPlansForCurrency(currency) {
-  const price = PRICE_BOOK[currency];
-  const plan = (interval, amount) => ({
-    nickname: `pro-${interval === "month" ? "monthly" : "yearly"}-${currency}`,
-    unitAmountCents: Math.round(amount * 100),
-    currency,
-    interval,
-    intervalCount: 1
-  });
-  return [plan("month", price.monthly), plan("year", price.yearly)];
-}
-function priceForPlan(plan) {
-  const currency = plan.currency.toLowerCase();
-  if (!isPricingCurrency(currency)) return null;
-  const price = PRICE_BOOK[currency];
-  if (plan.interval === "year") return price.yearly;
-  if (plan.interval === "month") return price.monthly;
-  return null;
-}
-function formatMoney(amount, currency) {
-  try {
-    const options2 = { style: "currency", currency };
-    if (Number.isInteger(amount)) options2.minimumFractionDigits = 0;
-    return new Intl.NumberFormat(void 0, options2).format(amount);
-  } catch {
-    return `${currency.toUpperCase()} ${amount.toFixed(2)}`;
+  @keyframes pro-toast-countdown {
+    to { width: 100%; }
   }
-}
-function formatRecurringPrice(plan) {
-  const amount = priceForPlan(plan);
-  return amount === null ? null : formatMoney(amount, plan.currency.toLowerCase());
+  .body {
+    padding: 11px 36px 12px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #cbd5e1;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+  .title {
+    color: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .support-tag {
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    padding: 0 12px 12px;
+  }
+  button {
+    font: inherit;
+    cursor: pointer;
+  }
+  .upgrade {
+    flex: 1;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 7px;
+    background: #fbbf24;
+    color: #231303;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .upgrade:hover { background: #fcd34d; }
+  .dismiss {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 17px;
+    line-height: 1;
+  }
+  .dismiss:hover {
+    background: rgba(148, 163, 184, 0.16);
+    color: #f8fafc;
+  }
+  button:focus-visible {
+    outline: 2px solid #f8fafc;
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar span.run { animation: none; width: 100%; }
+  }
+`;
+class ProToast {
+  constructor(onUpgrade) {
+    this.onUpgrade = onUpgrade;
+    const { host: host2, root } = createOverlayHost(HOST_ID, {
+      pointerEvents: "none"
+    });
+    this.hostEl = host2;
+    const style = document.createElement("style");
+    style.textContent = STYLES;
+    this.toastEl = document.createElement("div");
+    this.toastEl.className = "toast";
+    this.toastEl.setAttribute("role", "region");
+    this.toastEl.setAttribute("aria-label", "Brevier Pro");
+    this.toastEl.style.setProperty("--toast-duration", `${SUPPORT_TOAST_MS}ms`);
+    this.toastEl.innerHTML = `
+      <div class="bar"><span></span></div>
+      <div class="body">
+        <div class="head">
+          <strong class="title">Brevier Pro</strong>
+          <span class="support-tag">Support Development</span>
+        </div>
+        <span class="copy"></span>
+      </div>
+      <div class="actions">
+        <button class="upgrade" type="button">Get Brevier Pro</button>
+      </div>
+      <button class="dismiss" type="button" aria-label="Dismiss Brevier Pro message">×</button>
+    `;
+    root.append(style, this.toastEl);
+    this.titleEl = this.find(".title");
+    this.bodyEl = this.find(".copy");
+    this.barEl = this.find(".bar span");
+    this.upgradeButton = this.find(".upgrade");
+    this.dismissButton = this.find(".dismiss");
+    this.upgradeButton.addEventListener("click", () => {
+      this.hide();
+      this.onUpgrade();
+    });
+    this.dismissButton.addEventListener("click", () => this.hide());
+    this.toastEl.addEventListener("pointerenter", () => {
+      this.hovered = true;
+      this.syncPaused();
+    });
+    this.toastEl.addEventListener("pointerleave", () => {
+      this.hovered = false;
+      this.syncPaused();
+    });
+    this.toastEl.addEventListener("focusin", () => {
+      this.focused = true;
+      this.syncPaused();
+    });
+    this.toastEl.addEventListener("focusout", (event) => {
+      const next = event.relatedTarget;
+      if (next instanceof Node && this.toastEl.contains(next)) return;
+      this.focused = false;
+      this.syncPaused();
+    });
+  }
+  hostEl;
+  toastEl;
+  titleEl;
+  bodyEl;
+  barEl;
+  upgradeButton;
+  dismissButton;
+  timer = null;
+  remainingMs = SUPPORT_TOAST_MS;
+  startedAt = 0;
+  hovered = false;
+  focused = false;
+  visible = false;
+  show(feature, topOffset = 12) {
+    this.titleEl.textContent = "Brevier Pro";
+    this.bodyEl.textContent = PRO_REMINDER_COPY[feature];
+    this.hostEl.style.setProperty("--toast-top", `${Math.max(12, Math.round(topOffset))}px`);
+    this.hovered = false;
+    this.focused = false;
+    this.visible = true;
+    this.remainingMs = SUPPORT_TOAST_MS;
+    this.startedAt = Date.now();
+    this.hostEl.style.setProperty("display", "block", "important");
+    this.barEl.classList.remove("run", "paused");
+    void this.barEl.offsetWidth;
+    this.barEl.classList.add("run");
+    this.schedule();
+  }
+  hide() {
+    if (!this.visible && this.timer === null) return;
+    this.visible = false;
+    this.clearTimer();
+    this.barEl.classList.remove("run", "paused");
+    this.hostEl.style.setProperty("display", "none", "important");
+  }
+  destroy() {
+    this.clearTimer();
+    this.hostEl.remove();
+  }
+  find(selector) {
+    const found = this.toastEl.querySelector(selector);
+    if (!found) throw new Error(`Missing Pro toast element ${selector}`);
+    return found;
+  }
+  syncPaused() {
+    if (!this.visible) return;
+    if (this.hovered || this.focused) {
+      if (this.timer !== null) {
+        this.remainingMs = Math.max(0, this.remainingMs - (Date.now() - this.startedAt));
+        this.clearTimer();
+      }
+      this.barEl.classList.add("paused");
+    } else if (this.timer === null) {
+      this.startedAt = Date.now();
+      this.barEl.classList.remove("paused");
+      this.schedule();
+    }
+  }
+  schedule() {
+    this.clearTimer();
+    this.timer = globalThis.setTimeout(() => {
+      this.timer = null;
+      this.hide();
+    }, this.remainingMs);
+  }
+  clearTimer() {
+    if (this.timer !== null) {
+      globalThis.clearTimeout(this.timer);
+      this.timer = null;
+    }
+  }
 }
 const TRANSLATION_LANGUAGES = [
   { code: "en", name: "English" },
@@ -871,6 +850,89 @@ const DEFAULT_SETTINGS = {
   // Follow the browser's time zone and region until the user swaps it.
   pricingCurrency: "auto"
 };
+Promise.resolve();
+let supportWriteChain = Promise.resolve();
+Promise.resolve();
+async function loadSupportNudge() {
+  const stored = await chrome.storage.local.get(SUPPORT_NUDGE_KEY);
+  return normalizeSupportNudge(stored[SUPPORT_NUDGE_KEY]);
+}
+async function withSupportLock(run) {
+  const locks = globalThis.navigator?.locks;
+  if (locks === void 0) return run();
+  return await locks.request("brevier-support-nudge", () => run());
+}
+function updateSupportNudge(update) {
+  const run = supportWriteChain.then(
+    () => withSupportLock(async () => {
+      const current = await loadSupportNudge();
+      const next = normalizeSupportNudge(update(current));
+      if (next.sessions !== current.sessions || next.activeMs !== current.activeMs || next.due !== current.due || next.reviewed !== current.reviewed || next.reviewedAt !== current.reviewedAt) {
+        await chrome.storage.local.set({ [SUPPORT_NUDGE_KEY]: next });
+      }
+      return next;
+    })
+  );
+  supportWriteChain = run.catch(() => void 0);
+  return run;
+}
+function recordSupportActivity(elapsedMs) {
+  return updateSupportNudge((current) => recordSupportActivityInState(current, elapsedMs));
+}
+function markSupportReviewed() {
+  return updateSupportNudge((current) => ({
+    ...current,
+    sessions: 0,
+    activeMs: 0,
+    due: false,
+    reviewed: true,
+    reviewedAt: Date.now()
+  }));
+}
+function startSupportActivityTicker(options2) {
+  let timer = null;
+  let lastAt = 0;
+  let busy2 = false;
+  let active = false;
+  const tick = async () => {
+    if (!active || busy2) return;
+    const now = Date.now();
+    const elapsed = Math.min(Math.max(0, now - lastAt), SUPPORT_ACTIVITY_MAX_STEP_MS);
+    lastAt = now;
+    if (elapsed <= 0) return;
+    busy2 = true;
+    try {
+      const state = await recordSupportActivity(elapsed);
+      if (!active || !state.due || !options2.canShow()) return;
+      const request = { type: "support:claim" };
+      const reply = await chrome.runtime.sendMessage(request);
+      if (!active || reply?.show !== true || !options2.canShow()) return;
+      options2.onReminder(options2.feature());
+    } catch {
+    } finally {
+      busy2 = false;
+    }
+  };
+  const clear = () => {
+    if (timer === null) return;
+    globalThis.clearInterval(timer);
+    timer = null;
+  };
+  return {
+    setActive(next) {
+      if (next === active) return;
+      active = next;
+      clear();
+      if (!active) return;
+      lastAt = Date.now();
+      timer = globalThis.setInterval(() => void tick(), SUPPORT_ACTIVITY_TICK_MS);
+    },
+    stop() {
+      active = false;
+      clear();
+    }
+  };
+}
 const SAMPLE_RATE$1 = 16e3;
 function hasSubtitleTimestamps(text) {
   return /\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}\s*-->\s*/u.test(text);
@@ -2911,7 +2973,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C6p17p1S.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C3bO70jS.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -3478,14 +3540,12 @@ function createAccessStore({
     read,
     consume: (meter) => mutate((usage2) => recordMeter(usage2, meter, now(), limits)),
     recordVideo: (url) => mutate((usage2) => recordPreparedVideo(usage2, url, now(), limits)),
-    resetVideos: () => mutate((usage2) => ({ ...usage2, preparedVideoKeys: [] }))
+    reset: () => mutate(() => emptyAccessUsage(now()))
   };
 }
-Promise.resolve();
-Promise.resolve();
-Promise.resolve();
 const BRIDGE_READY = "brevier:bridge-ready";
 const BRIDGE_OPEN_STUDIO = "brevier:bridge-open-studio";
+const BRIDGE_OPEN_PRO = "brevier:bridge-open-pro";
 const BRIDGE_ERROR = "brevier:bridge-error";
 const BRIDGE_COPY_MODELS = "brevier:bridge-copy-models";
 const BRIDGE_COPY_MANIFEST = "brevier:bridge-copy-manifest";
@@ -3586,6 +3646,7 @@ class ExtensionBridge {
   extensionId;
   frame = null;
   ready = false;
+  proCapable = false;
   readyTimer = null;
   readyPromise = null;
   resolveReady = null;
@@ -3620,7 +3681,13 @@ class ExtensionBridge {
     if (this.frame === null) this.start();
     return await this.readyPromise ?? false;
   }
-  /** Returns false when no extension has answered yet. */
+  /** Opens Brevier Pro in the extension Studio tab; false on older bridges. */
+  openPro() {
+    if (!this.ready || !this.proCapable || this.frame?.contentWindow == null) return false;
+    this.frame.contentWindow.postMessage({ type: BRIDGE_OPEN_PRO }, "*");
+    return true;
+  }
+  /** Older extension bridges can still open the Studio tab. */
   openStudio() {
     if (!this.ready || this.frame?.contentWindow == null) return false;
     this.frame.contentWindow.postMessage({ type: BRIDGE_OPEN_STUDIO }, "*");
@@ -3658,6 +3725,7 @@ class ExtensionBridge {
   }
   dispose() {
     this.ready = false;
+    this.proCapable = false;
     this.resolveReady?.(false);
     this.resolveReady = null;
     this.failCopy(new Error("The Brevier extension bridge closed."));
@@ -3687,6 +3755,7 @@ class ExtensionBridge {
     if (message === void 0 || message === null) return;
     if (message.type === BRIDGE_READY) {
       this.ready = true;
+      this.proCapable = message.pro === true;
       if (this.readyTimer !== null) {
         window.clearTimeout(this.readyTimer);
         this.readyTimer = null;
@@ -3808,6 +3877,9 @@ class WebStudioLease {
   }
   adoptTabOwner() {
   }
+  isHeld() {
+    return this.held;
+  }
 }
 const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
 const ACCESS_KEY = "brevier:freeAccess";
@@ -3864,11 +3936,14 @@ function createWebHost() {
     },
     async openUpgrade() {
       const current = extensionBridge();
+      if (current.isReady && current.openPro()) {
+        return "Opened Brevier Pro in Studio — finish checkout in the new tab.";
+      }
       if (current.isReady && current.openStudio()) {
         return "Opened Brevier Studio in a new tab. Get Brevier Pro there — your files stay local.";
       }
       window.open(STORE_URL, "_blank", "noopener,noreferrer");
-      return "Brevier Pro is purchased in the Brevier extension. Install it, then open Studio there.";
+      return "Brevier Pro is purchased in the Brevier extension. Install it, then open Brevier Pro from the extension.";
     },
     openPage(page) {
       if (page !== "notices") return;
@@ -4618,10 +4693,6 @@ const ui = {
   statusText: element("statusText"),
   errorBox: element("errorBox"),
   errorText: element("errorText"),
-  paywall: element("paywall"),
-  upgradeMonthly: element("upgradeMonthly"),
-  upgradeYearly: element("upgradeYearly"),
-  paywallNote: element("paywallNote"),
   transcriptSection: element("transcriptSection"),
   transcriptHeading: element("transcriptHeading"),
   transcriptMeta: element("transcriptMeta"),
@@ -4695,12 +4766,6 @@ const isDev = host.isDev;
 const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro removes the limit.";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
-const detectedPricingCurrency = detectPricingCurrency();
-function effectivePricingCurrency() {
-  return resolvePricingCurrency(settings.pricingCurrency, detectedPricingCurrency);
-}
-let paywallMonthly = null;
-let paywallYearly = null;
 let pro = false;
 let gpu = false;
 let gpuF16 = false;
@@ -4766,11 +4831,26 @@ const historyView = new HistoryView(ui.historyList, {
   onDelete: (transcript) => void deleteHistoryEntry(transcript),
   onToggle: (transcript, selected) => toggleCombineSelection(transcript.id, selected)
 });
-const lease = host.createLease((message) => {
-  if (!busy && !translationBusy) return;
-  showError(message);
-  cancelActiveWork();
-});
+const lease = host.createLease(
+  (message) => {
+    if (!busy && !translationBusy) return;
+    showError(message);
+    cancelActiveWork();
+  },
+  () => syncSupportActivity()
+);
+let studioProToast = null;
+let supportActivity = null;
+function syncSupportActivity() {
+  supportActivity?.setActive(lease.isHeld() || summaryRunning);
+}
+function showStudioProToast(feature) {
+  studioProToast ??= new ProToast(() => {
+    void markSupportReviewed().catch(() => void 0);
+    void openUpgrade();
+  });
+  studioProToast.show(feature, 12);
+}
 const historyQueue = new HistorySaveQueue({
   save: saveTranscript,
   onResult: (result, transcript) => {
@@ -4890,6 +4970,7 @@ async function generateSummary() {
   const controller = new AbortController();
   summaryAbort = controller;
   summaryRunning = true;
+  syncSupportActivity();
   summaryError = false;
   renderSummary();
   updateStartState();
@@ -4935,6 +5016,7 @@ async function generateSummary() {
     }
   } finally {
     summaryRunning = false;
+    syncSupportActivity();
     summaryAbort = null;
     renderSummary();
     updateStartState();
@@ -5129,9 +5211,9 @@ function setProgress(fraction, label) {
     ui.progressPercent.textContent = "";
     return;
   }
-  const clamped = Math.max(0, Math.min(1, fraction));
-  ui.progressBar.style.width = `${Math.round(clamped * 100)}%`;
-  ui.progressPercent.textContent = `${Math.round(clamped * 100)}%`;
+  const clamped2 = Math.max(0, Math.min(1, fraction));
+  ui.progressBar.style.width = `${Math.round(clamped2 * 100)}%`;
+  ui.progressPercent.textContent = `${Math.round(clamped2 * 100)}%`;
 }
 function hideProgress() {
   setHidden(ui.progressBox, true);
@@ -5147,9 +5229,9 @@ function setBarProgress(box, bar, percent, fraction) {
     percent.textContent = "";
     return;
   }
-  const clamped = Math.max(0, Math.min(1, fraction));
-  bar.style.width = `${Math.round(clamped * 100)}%`;
-  percent.textContent = `${Math.round(clamped * 100)}%`;
+  const clamped2 = Math.max(0, Math.min(1, fraction));
+  bar.style.width = `${Math.round(clamped2 * 100)}%`;
+  percent.textContent = `${Math.round(clamped2 * 100)}%`;
 }
 function hideBarProgress(box, bar, percent) {
   setHidden(box, true);
@@ -5275,28 +5357,10 @@ function paintQuota() {
   updateLimitNote();
   updateBatchState();
 }
-function paintPaywallPlans() {
-  if (host.kind === "web") return;
-  const visible = pricingPlansForCurrency(effectivePricingCurrency());
-  const monthly = visible.find((plan) => plan.interval === "month") ?? null;
-  const yearly = visible.find((plan) => plan.interval === "year") ?? null;
-  paywallMonthly = monthly?.nickname ?? null;
-  paywallYearly = yearly?.nickname ?? null;
-  const label = (plan, fallback) => {
-    if (plan === null) return fallback;
-    const amount = formatRecurringPrice(plan);
-    return amount === null ? fallback : `${amount} ${formatPlanTerm(plan)}`;
-  };
-  ui.upgradeMonthly.textContent = label(monthly, "Monthly");
-  ui.upgradeYearly.textContent = label(yearly, "Yearly");
-}
 function paintAccess() {
   setHidden(ui.upgradeButton, pro);
   setHidden(ui.historyNote, false);
-  if (pro) setHidden(ui.paywall, true);
   paintQuota();
-  paintPaywallPlans();
-  ui.paywallNote.textContent = isDev ? "Development build: simulate Brevier Pro from the Diagnostics page." : host.kind === "web" ? "Brevier Pro is purchased and activated in the Brevier Chrome extension. The Web Studio keeps the free plan." : `Prices in ${effectivePricingCurrency().toUpperCase()}. Live captions and caption translation stay free. Brevier Pro is a separate upgrade for Studio and prepared video captions.`;
   updateStartState();
   updateTranscriptHeading();
   renderSummary();
@@ -5504,7 +5568,6 @@ async function resetForNewFile() {
   clearError();
   hideProgress();
   setStatus("");
-  setHidden(ui.paywall, true);
   ui.fileInput.value = "";
   refreshTranscriptTarget();
   updateStartState();
@@ -5549,7 +5612,6 @@ async function acceptFile(file) {
   paintFileDetails(null);
   setHidden(ui.fileCard, false);
   setHidden(ui.dropZone, true);
-  setHidden(ui.paywall, true);
   hideProgress();
   setStatus("");
   updateLimitNote();
@@ -5780,7 +5842,7 @@ async function startBatch() {
     usage = await host.access.read();
     if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
       paintAccess();
-      showPaywall();
+      void openUpgrade();
       setBatchStatus(
         "No free file transcriptions left this month. Brevier Pro runs the whole queue."
       );
@@ -5792,7 +5854,6 @@ async function startBatch() {
   batchCancelRequested = false;
   busy = true;
   clearError();
-  setHidden(ui.paywall, true);
   setHidden(ui.dropZone, true);
   setHidden(ui.fileCard, true);
   setHidden(ui.batchPanel, false);
@@ -5828,7 +5889,7 @@ async function startBatch() {
         if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
           limitReached = true;
           paintAccess();
-          showPaywall();
+          void openUpgrade();
           setBatchStatus(
             "Free transcriptions used. The rest of the queue needs Brevier Pro."
           );
@@ -6053,24 +6114,10 @@ async function retryHistorySave() {
     setStatus("Transcript saved in local history.");
   }
 }
-function showPaywall() {
+async function openUpgrade() {
   if (pro) return;
-  setHidden(ui.paywall, false);
-  ui.paywall.scrollIntoView({ behavior: "smooth", block: "nearest" });
-}
-async function openUpgrade(plan) {
-  if (pro) return;
-  if (isDev) {
-    showPaywall();
-    ui.paywallNote.textContent = "Development build: open Diagnostics and simulate Brevier Pro yearly.";
-    return;
-  }
-  if (plan === void 0) {
-    showPaywall();
-    return;
-  }
   try {
-    const message = await host.openUpgrade(plan);
+    const message = await host.openUpgrade();
     if (message) setStatus(message);
   } catch (error) {
     showError(errorMessage(error));
@@ -6260,7 +6307,6 @@ function showTranscriptDocument(transcript, status) {
   setHidden(ui.fileCard, true);
   setHidden(ui.dropZone, true);
   setHidden(ui.transcriptSection, false);
-  setHidden(ui.paywall, true);
   clearError();
   hideProgress();
   setStatus(status);
@@ -6299,7 +6345,6 @@ async function startTranscription() {
   cancelRequested = false;
   historyOpenRequest += 1;
   clearError();
-  setHidden(ui.paywall, true);
   setHidden(ui.dropZone, true);
   updateStartState();
   setProgress(null, "Starting…");
@@ -6410,7 +6455,7 @@ async function startTranscription() {
     if (error instanceof FreeRunsExhaustedError) {
       paintAccess();
       hideProgress();
-      showPaywall();
+      void openUpgrade();
       setStatus(
         "You have used this month's free file transcriptions. Brevier Pro removes the count limit."
       );
@@ -6448,7 +6493,7 @@ async function startTranscriptTranslation() {
   }
   if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
     ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
-    showPaywall();
+    void openUpgrade();
     return;
   }
   const transcript = currentDocumentOrNull();
@@ -6505,7 +6550,7 @@ async function startTranscriptTranslation() {
     usage = await host.access.read();
     if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
       ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
-      showPaywall();
+      void openUpgrade();
       return;
     }
     if (currentDocument?.id !== documentId || segments !== rows) {
@@ -6607,7 +6652,7 @@ async function startTextTranslation() {
   if (translationBusy || busy || summaryRunning || combineMode !== "off") return;
   if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
     ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
-    showPaywall();
+    void openUpgrade();
     return;
   }
   const lines = ui.textInput.value.split(/\r?\n/);
@@ -6650,7 +6695,7 @@ async function startTextTranslation() {
     usage = await host.access.read();
     if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
       ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
-      showPaywall();
+      void openUpgrade();
       return;
     }
     freeTranslationCounted = false;
@@ -6816,9 +6861,7 @@ function wireEvents() {
   for (const button of [ui.upgradeButton, ui.upgradeInline]) {
     button.addEventListener("click", () => void openUpgrade());
   }
-  ui.upgradeMonthly.addEventListener("click", () => void openUpgrade(paywallMonthly ?? void 0));
-  ui.upgradeYearly.addEventListener("click", () => void openUpgrade(paywallYearly ?? void 0));
-  ui.summaryUpgrade.addEventListener("click", () => showPaywall());
+  ui.summaryUpgrade.addEventListener("click", () => void openUpgrade());
   ui.summaryAction.addEventListener("click", () => void generateSummary());
   ui.summaryCancel.addEventListener("click", () => cancelSummary());
   ui.summaryRecheck.addEventListener("click", () => {
@@ -6877,18 +6920,24 @@ function wireEvents() {
     batchRun?.cancel();
     void flushScheduledSave();
     lease.release();
+    supportActivity?.stop();
   });
 }
 async function init() {
   ui.diagnosticsButton.classList.toggle("hidden", !isDev);
   if (host.kind === "web") {
-    ui.upgradeMonthly.textContent = "Open Studio in Brevier";
-    setHidden(ui.upgradeYearly, true);
     setHidden(ui.siteHome, false);
     setHidden(ui.siteHomeDivider, false);
     if (host.copyModels && host.onExtensionReady) {
       host.onExtensionReady(() => setHidden(ui.copyModelsButton, false));
     }
+  } else {
+    supportActivity = startSupportActivityTicker({
+      feature: () => "studio",
+      canShow: () => document.visibilityState === "visible",
+      onReminder: showStudioProToast
+    });
+    syncSupportActivity();
   }
   host.prepare?.();
   ui.fileInput.accept = STUDIO_ACCEPT;
@@ -6912,6 +6961,10 @@ async function init() {
   paintTranslationControls();
   updateBatchState();
   await refreshEntitlement();
+  if (host.kind === "extension" && new URLSearchParams(location.search).get("pro") === "1") {
+    history.replaceState(null, "", location.pathname);
+    void openUpgrade();
+  }
 }
 void init();
 export {

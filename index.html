@@ -44,7 +44,7 @@
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
         "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.9.10",
+        "softwareVersion": "0.9.11",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
@@ -486,7 +486,8 @@
             Every live-caption feature runs on your device and stays free: all 39 languages, bilingual captions,
             both translators and every appearance setting. Brevier prepares captions for two web videos a day
             and includes two free Studio files and two transcript translations a month, plus three AI summaries
-            a month shared by Studio and Notes, with an optional Brevier Pro upgrade.
+            a month shared by Studio and Notes. Brevier Pro supports development and removes
+            those limits.
           </p>
           <div class="pricing">
             <article class="price-card featured">
@@ -505,13 +506,17 @@
               <a class="btn btn-primary" href="install-dev.html" data-store-link>Add to Chrome</a>
             </article>
             <article class="price-card">
-              <h3>Brevier Pro</h3>
+              <div class="price-heading">
+                <h3>Brevier Pro</h3>
+                <span class="price-support-tag">Support Development</span>
+              </div>
               <div class="price-currency">
                 <span>Prices in</span>
                 <select id="priceCurrencySelect" class="price-currency-select" aria-label="Currency"></select>
               </div>
               <p class="price"><b data-price-monthly>€4.99</b> <span>per month</span></p>
               <p class="price-note">Or <span data-price-yearly>€44.99</span> per year · save ~25%</p>
+              <p class="price-support-note">Buying Brevier Pro supports development of the project.</p>
               <ul>
                 <li>Unlimited Studio transcriptions</li>
                 <li>Unlimited prepared video captions</li>
@@ -522,7 +527,7 @@
             </article>
           </div>
           <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price.</p>
-          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it in the Pro card. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Brevier Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Brevier Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 
@@ -705,6 +710,48 @@
         </div>
       </div>
     </footer>
+
+    <dialog
+      class="pro-dialog"
+      id="proDialog"
+      aria-labelledby="proDialogHeading"
+      aria-describedby="proDialogLead"
+    >
+      <form method="dialog" class="pro-dialog-dismiss">
+        <button class="pro-dialog-close" type="submit" aria-label="Close">×</button>
+      </form>
+      <span class="pro-dialog-tag">Support Development</span>
+      <h2 id="proDialogHeading" tabindex="-1">Choose your plan</h2>
+      <p class="pro-dialog-lead" id="proDialogLead">
+        Buying Brevier Pro supports development and removes the free-plan limits. Live captions stay free.
+      </p>
+      <div class="pro-dialog-currency-row">
+        <label class="pro-dialog-currency" for="proDialogCurrencySelect">
+          <span>Prices in</span>
+          <select id="proDialogCurrencySelect" class="price-currency-select" aria-label="Currency"></select>
+        </label>
+      </div>
+      <div class="pro-dialog-plans">
+        <button id="proDialogMonthly" class="pro-plan" type="button">
+          <span class="pro-plan-head"><span class="pro-plan-name">Monthly</span></span>
+          <strong id="proDialogMonthlyPrice" class="pro-plan-price"></strong>
+          <span class="pro-plan-term">per month</span>
+          <span class="pro-plan-action">Choose Monthly</span>
+        </button>
+        <button id="proDialogYearly" class="pro-plan is-featured" type="button">
+          <span class="pro-plan-head">
+            <span class="pro-plan-name">Yearly</span>
+            <span class="pro-plan-badge">Save ~25%</span>
+          </span>
+          <strong id="proDialogYearlyPrice" class="pro-plan-price"></strong>
+          <span class="pro-plan-term">per year</span>
+          <span id="proDialogYearlyMonthly" class="pro-plan-monthly"></span>
+          <span class="pro-plan-action">Choose Yearly</span>
+        </button>
+      </div>
+      <p class="pro-dialog-support">Your subscription directly funds Brevier's development.</p>
+      <p class="pro-dialog-note">Checkout opens in the Brevier extension with Stripe. Cancel anytime.</p>
+    </dialog>
 
     <dialog class="shot-dialog" aria-label="Full-size screenshot">
       <form method="dialog">
