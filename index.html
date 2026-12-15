@@ -44,13 +44,15 @@
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
         "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.9.11",
+        "softwareVersion": "0.9.12",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro yearly (EUR)", "price": "44.99", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro monthly (USD)", "price": "5.69", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD" }
+          { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD" },
+          { "@type": "Offer", "name": "Brevier Pro lifetime (EUR)", "price": "99.99", "priceCurrency": "EUR" },
+          { "@type": "Offer", "name": "Brevier Pro lifetime (USD)", "price": "113.99", "priceCurrency": "USD" }
         ],
         "featureList": [
           "On-device live captions for any Chrome tab",
@@ -147,7 +149,7 @@
             "name": "What is Brevier Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
             }
           },
           {
@@ -516,6 +518,7 @@
               </div>
               <p class="price"><b data-price-monthly>€4.99</b> <span>per month</span></p>
               <p class="price-note">Or <span data-price-yearly>€44.99</span> per year · save ~25%</p>
+              <p class="price-note">Or <b data-price-lifetime>€99.99</b> once for lifetime access</p>
               <p class="price-support-note">Buying Brevier Pro supports development of the project.</p>
               <ul>
                 <li>Unlimited Studio transcriptions</li>
@@ -527,7 +530,7 @@
             </article>
           </div>
           <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price.</p>
-          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Brevier Pro renews until cancelled, and refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Monthly and yearly Brevier Pro plans renew until cancelled; the lifetime plan (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea) is a one-time payment. A 7-day free trial is available in the extension: no card required, confirmed by email. Refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 
@@ -639,7 +642,8 @@
             <summary>What is Brevier Pro?</summary>
             <p>
               Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year,
-              with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL. The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
+              with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase
+              priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
               two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every
               export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations
               and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions,
@@ -749,8 +753,13 @@
           <span class="pro-plan-action">Choose Yearly</span>
         </button>
       </div>
-      <p class="pro-dialog-support">Your subscription directly funds Brevier's development.</p>
-      <p class="pro-dialog-note">Checkout opens in the Brevier extension with Stripe. Cancel anytime.</p>
+      <button id="proDialogLifetime" class="pro-dialog-lifetime" type="button">
+        <span class="pro-plan-name">Lifetime</span>
+        <strong id="proDialogLifetimePrice">€99.99</strong>
+        <span>one-time · keep Brevier Pro forever</span>
+      </button>
+      <p class="pro-dialog-support">Your purchase directly funds Brevier's development.</p>
+      <p class="pro-dialog-note">Checkout opens in the Brevier extension with Stripe. Recurring plans can be cancelled anytime.</p>
     </dialog>
 
     <dialog class="shot-dialog" aria-label="Full-size screenshot">

@@ -425,15 +425,20 @@ function element(id) {
 function setHidden(element2, hidden) {
   element2.classList.toggle("hidden", hidden);
 }
+const TRIAL_MS = 7 * 24 * 60 * 60 * 1e3;
 const FREE_ENTITLEMENT = {
   status: "free",
   subscriber: false,
   plan: null,
   paidAt: 0,
+  trialStartedAt: 0,
   checkedAt: 0
 };
-function hasProAccess(state) {
-  return state.status === "pro";
+function isTrialActive(state, now = Date.now()) {
+  return state.status !== "pro" && state.trialStartedAt > 0 && now >= state.trialStartedAt && now - state.trialStartedAt < TRIAL_MS;
+}
+function hasProAccess(state, now = Date.now()) {
+  return state.status === "pro" || isTrialActive(state, now);
 }
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -463,62 +468,150 @@ function createOverlayHost(id, options2) {
   return { host: host2, root };
 }
 const SUPPORT_NUDGE_EVERY = 5;
-const SUPPORT_TOAST_MS = 7e3;
+const SUPPORT_NUDGE_MS = 1e4;
+const SUPPORT_TOAST_MS = SUPPORT_NUDGE_MS;
 const SUPPORT_ACTIVE_REMINDER_MS = 30 * 60 * 1e3;
 const SUPPORT_ACTIVITY_TICK_MS = 2e4;
 const SUPPORT_ACTIVITY_MAX_STEP_MS = 6e4;
-const SUPPORT_NUDGE_REVIEW_COOLDOWN_MS = 2 * 24 * 60 * 60 * 1e3;
+const REVIEW_COOLDOWN_MS = 365 * 24 * 60 * 60 * 1e3;
+const REVIEW_DISMISS_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1e3;
+const PRO_NUDGE_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1e3;
+const PROMPT_CROSS_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1e3;
 const SUPPORT_NUDGE_KEY = "supportNudge";
-const EMPTY_SUPPORT_NUDGE = {
-  sessions: 0,
-  activeMs: 0,
-  due: false,
-  reviewed: false,
-  reviewedAt: null
-};
-function pickReviewedAt(value) {
+function emptySupportNudge() {
+  return {
+    review: {
+      successes: 0,
+      due: false,
+      askedVersion: null,
+      reviewedAt: null,
+      dismissedAt: null
+    },
+    pro: { activeMs: 0, due: false, shownAt: null },
+    lastPromptAt: null,
+    lastPromptKind: null
+  };
+}
+function objectOrNull(value) {
+  return typeof value === "object" && value !== null ? value : null;
+}
+function pickTime(value) {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
 }
-function reviewCoolingDown(state, now) {
-  if (state.reviewedAt === null) return state.reviewed;
-  return now - state.reviewedAt < SUPPORT_NUDGE_REVIEW_COOLDOWN_MS;
+function pickVersion(value) {
+  return typeof value === "string" && value !== "" ? value : null;
+}
+function pickPromptKind(value) {
+  return value === "review" || value === "pro" ? value : null;
 }
 function clamped(value, max) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
 }
-function normalizeSupportNudge(value, now = Date.now()) {
-  if (typeof value !== "object" || value === null) return { ...EMPTY_SUPPORT_NUDGE };
-  const raw = value;
-  const sessions = clamped(raw.sessions, SUPPORT_NUDGE_EVERY);
-  const activeMs = clamped(raw.activeMs, SUPPORT_ACTIVE_REMINDER_MS);
-  const reviewedAt = pickReviewedAt(raw.reviewedAt);
-  const reviewed = raw.reviewed === true || reviewedAt !== null;
-  const coolingDown = reviewedAt === null ? reviewed : now - reviewedAt < SUPPORT_NUDGE_REVIEW_COOLDOWN_MS;
+function parseReview(raw) {
+  if (raw === null) return emptySupportNudge().review;
   return {
-    sessions,
-    activeMs,
-    due: !coolingDown && (raw.due === true || sessions >= SUPPORT_NUDGE_EVERY || activeMs >= SUPPORT_ACTIVE_REMINDER_MS),
-    reviewed,
-    reviewedAt
+    successes: clamped(raw.successes, SUPPORT_NUDGE_EVERY),
+    due: false,
+    askedVersion: pickVersion(raw.askedVersion),
+    reviewedAt: pickTime(raw.reviewedAt),
+    dismissedAt: pickTime(raw.dismissedAt)
   };
 }
-function isDue(state, now) {
-  return (state.sessions >= SUPPORT_NUDGE_EVERY || state.activeMs >= SUPPORT_ACTIVE_REMINDER_MS) && !reviewCoolingDown(state, now);
+function parsePro(raw) {
+  if (raw === null) return emptySupportNudge().pro;
+  return {
+    activeMs: clamped(raw.activeMs, SUPPORT_ACTIVE_REMINDER_MS),
+    due: false,
+    shownAt: pickTime(raw.shownAt)
+  };
+}
+function reviewCoolingDown(review, now) {
+  if (review.reviewedAt !== null && now - review.reviewedAt < REVIEW_COOLDOWN_MS) {
+    return true;
+  }
+  return review.dismissedAt !== null && now - review.dismissedAt < REVIEW_DISMISS_COOLDOWN_MS;
+}
+function proCoolingDown(pro2, now) {
+  return pro2.shownAt !== null && now - pro2.shownAt < PRO_NUDGE_COOLDOWN_MS;
+}
+function crossSuppressed(state, kind, now) {
+  return state.lastPromptAt !== null && state.lastPromptKind !== null && state.lastPromptKind !== kind && now - state.lastPromptAt < PROMPT_CROSS_COOLDOWN_MS;
+}
+function withDue(state, now) {
+  return {
+    ...state,
+    review: {
+      ...state.review,
+      due: state.review.successes >= SUPPORT_NUDGE_EVERY && !reviewCoolingDown(state.review, now) && !crossSuppressed(state, "review", now)
+    },
+    pro: {
+      ...state.pro,
+      due: state.pro.activeMs >= SUPPORT_ACTIVE_REMINDER_MS && !proCoolingDown(state.pro, now) && !crossSuppressed(state, "pro", now)
+    }
+  };
+}
+function normalizeSupportNudge(value, now = Date.now()) {
+  const raw = objectOrNull(value);
+  if (raw === null) return emptySupportNudge();
+  const reviewRaw = objectOrNull(raw.review);
+  const proRaw = objectOrNull(raw.pro);
+  if (reviewRaw !== null || proRaw !== null) {
+    return withDue(
+      {
+        review: parseReview(reviewRaw),
+        pro: parsePro(proRaw),
+        lastPromptAt: pickTime(raw.lastPromptAt),
+        lastPromptKind: pickPromptKind(raw.lastPromptKind)
+      },
+      now
+    );
+  }
+  const legacyReviewedAt = pickTime(raw.reviewedAt);
+  const legacyReviewed = raw.reviewed === true;
+  return withDue(
+    {
+      review: {
+        successes: clamped(raw.sessions, SUPPORT_NUDGE_EVERY),
+        due: false,
+        askedVersion: null,
+        // A legacy permanent opt-out starts a cooldown from now; the install
+        // migration persists that timestamp.
+        reviewedAt: legacyReviewedAt ?? (legacyReviewed ? now : null),
+        dismissedAt: null
+      },
+      pro: {
+        activeMs: clamped(raw.activeMs, SUPPORT_ACTIVE_REMINDER_MS),
+        due: false,
+        shownAt: null
+      },
+      lastPromptAt: null,
+      lastPromptKind: null
+    },
+    now
+  );
+}
+function recordReviewSuccessInState(state, now = Date.now()) {
+  if (state.review.due) return state;
+  const successes = Math.min(SUPPORT_NUDGE_EVERY, state.review.successes + 1);
+  if (successes === state.review.successes) return state;
+  return withDue({ ...state, review: { ...state.review, successes } }, now);
 }
 function recordSupportActivityInState(state, elapsedMs, now = Date.now()) {
-  if (state.due || !Number.isFinite(elapsedMs) || elapsedMs <= 0) return state;
+  if (state.pro.activeMs >= SUPPORT_ACTIVE_REMINDER_MS || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
+    return state;
+  }
   const activeMs = Math.min(
     SUPPORT_ACTIVE_REMINDER_MS,
-    state.activeMs + Math.floor(elapsedMs)
+    state.pro.activeMs + Math.floor(elapsedMs)
   );
-  if (activeMs === state.activeMs) return state;
-  const next = { ...state, activeMs };
-  return { ...next, due: isDue(next, now) };
+  if (activeMs === state.pro.activeMs) return state;
+  return withDue({ ...state, pro: { ...state.pro, activeMs } }, now);
 }
+const PRO_PROMPT_BODY = "Unlimited prepared video captions, file transcripts, translations and AI summaries — all on your device. Live captions stay free.";
 const PRO_REMINDER_COPY = {
-  live: "Live captions stay free. Brevier Pro supports development and adds unlimited prepared videos, Studio files, translations and summaries.",
-  preloaded: "Prepared video captions are free twice a day. Brevier Pro supports development and makes them unlimited.",
-  studio: "Brevier Pro supports development and unlocks unlimited Studio files, prepared videos, translations and summaries."
+  live: PRO_PROMPT_BODY,
+  preloaded: PRO_PROMPT_BODY,
+  studio: PRO_PROMPT_BODY
 };
 const HOST_ID = "brevier-pro-toast-host";
 const STYLES = `
@@ -555,7 +648,7 @@ const STYLES = `
     background: #f59e0b;
   }
   .bar span.run {
-    animation: pro-toast-countdown var(--toast-duration, 7000ms) linear forwards;
+    animation: pro-toast-countdown var(--toast-duration, 10000ms) linear forwards;
   }
   .bar span.paused {
     animation-play-state: paused;
@@ -850,6 +943,72 @@ const DEFAULT_SETTINGS = {
   // Follow the browser's time zone and region until the user swaps it.
   pricingCurrency: "auto"
 };
+const MEASURED_TDT_LANGUAGES = /* @__PURE__ */ new Set(["en", "de", "fr", "es", "it"]);
+const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
+  if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "parakeet-tdt",
+      model: PARAKEET_TDT_MODEL.id,
+      sizeMB: PARAKEET_TDT_MODEL.sizeMB,
+      evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
+    };
+  }
+  if (language.code === "ja") {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "parakeet",
+      model: PARAKEET_JA_MODEL.id,
+      sizeMB: PARAKEET_JA_MODEL.sizeMB,
+      evidence: "measured"
+    };
+  }
+  return {
+    code: language.code,
+    name: language.name,
+    engine: "qwen",
+    model: QWEN_MODEL.id,
+    sizeMB: QWEN_MODEL.sizeMB,
+    evidence: "catalog"
+  };
+});
+function bestModelFor(code) {
+  return BEST_MODEL_BY_LANGUAGE.find((entry) => entry.code === code);
+}
+function autoEngineOrder(language) {
+  const primary = bestModelFor(language)?.engine;
+  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "parakeet"] : ["qwen", "parakeet-tdt", "parakeet"];
+  const order = [];
+  for (const id of candidates) {
+    if (order.includes(id)) continue;
+    if (id === "qwen" && !supportsQwenLanguage(language)) continue;
+    if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
+    if (id === "parakeet" && !supportsParakeetLanguage(language)) continue;
+    order.push(id);
+  }
+  return order;
+}
+const STUDIO_QWEN_MODEL = "1.7b";
+function studioEngineOrder(language, preferSmall = false, preferred) {
+  const order = autoEngineOrder(language).map(
+    (id) => id === "qwen" ? { id, qwenModel: DEFAULT_QWEN_MODEL } : { id }
+  );
+  if (!preferSmall && supportsQwenLanguage(language)) {
+    const index2 = order.findIndex((candidate) => candidate.id === "qwen");
+    if (index2 < 0) order.push({ id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
+    else if (order[index2].qwenModel !== STUDIO_QWEN_MODEL) {
+      order.splice(index2 + 1, 0, { id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
+    }
+  }
+  if (!preferred) return order;
+  const index = order.findIndex(
+    (candidate) => candidate.id === preferred.id && (candidate.id !== "qwen" || candidate.qwenModel === preferred.qwenModel)
+  );
+  if (index <= 0) return order;
+  return [order[index], ...order.slice(0, index), ...order.slice(index + 1)];
+}
 Promise.resolve();
 let supportWriteChain = Promise.resolve();
 Promise.resolve();
@@ -865,9 +1024,10 @@ async function withSupportLock(run) {
 function updateSupportNudge(update) {
   const run = supportWriteChain.then(
     () => withSupportLock(async () => {
+      const now = Date.now();
       const current = await loadSupportNudge();
-      const next = normalizeSupportNudge(update(current));
-      if (next.sessions !== current.sessions || next.activeMs !== current.activeMs || next.due !== current.due || next.reviewed !== current.reviewed || next.reviewedAt !== current.reviewedAt) {
+      const next = normalizeSupportNudge(update(current, now), now);
+      if (JSON.stringify(next) !== JSON.stringify(current)) {
         await chrome.storage.local.set({ [SUPPORT_NUDGE_KEY]: next });
       }
       return next;
@@ -876,18 +1036,13 @@ function updateSupportNudge(update) {
   supportWriteChain = run.catch(() => void 0);
   return run;
 }
-function recordSupportActivity(elapsedMs) {
-  return updateSupportNudge((current) => recordSupportActivityInState(current, elapsedMs));
+function recordReviewSuccess() {
+  return updateSupportNudge(recordReviewSuccessInState);
 }
-function markSupportReviewed() {
-  return updateSupportNudge((current) => ({
-    ...current,
-    sessions: 0,
-    activeMs: 0,
-    due: false,
-    reviewed: true,
-    reviewedAt: Date.now()
-  }));
+function recordSupportActivity(elapsedMs) {
+  return updateSupportNudge(
+    (current, now) => recordSupportActivityInState(current, elapsedMs, now)
+  );
 }
 function startSupportActivityTicker(options2) {
   let timer = null;
@@ -903,7 +1058,7 @@ function startSupportActivityTicker(options2) {
     busy2 = true;
     try {
       const state = await recordSupportActivity(elapsed);
-      if (!active || !state.due || !options2.canShow()) return;
+      if (!active || !state.pro.due || !options2.canShow()) return;
       const request = { type: "support:claim" };
       const reply = await chrome.runtime.sendMessage(request);
       if (!active || reply?.show !== true || !options2.canShow()) return;
@@ -1769,72 +1924,6 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
     createdAt,
     segments: segments2
   };
-}
-const MEASURED_TDT_LANGUAGES = /* @__PURE__ */ new Set(["en", "de", "fr", "es", "it"]);
-const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
-  if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
-    return {
-      code: language.code,
-      name: language.name,
-      engine: "parakeet-tdt",
-      model: PARAKEET_TDT_MODEL.id,
-      sizeMB: PARAKEET_TDT_MODEL.sizeMB,
-      evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
-    };
-  }
-  if (language.code === "ja") {
-    return {
-      code: language.code,
-      name: language.name,
-      engine: "parakeet",
-      model: PARAKEET_JA_MODEL.id,
-      sizeMB: PARAKEET_JA_MODEL.sizeMB,
-      evidence: "measured"
-    };
-  }
-  return {
-    code: language.code,
-    name: language.name,
-    engine: "qwen",
-    model: QWEN_MODEL.id,
-    sizeMB: QWEN_MODEL.sizeMB,
-    evidence: "catalog"
-  };
-});
-function bestModelFor(code) {
-  return BEST_MODEL_BY_LANGUAGE.find((entry) => entry.code === code);
-}
-function autoEngineOrder(language) {
-  const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "parakeet"] : ["qwen", "parakeet-tdt", "parakeet"];
-  const order = [];
-  for (const id of candidates) {
-    if (order.includes(id)) continue;
-    if (id === "qwen" && !supportsQwenLanguage(language)) continue;
-    if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
-    if (id === "parakeet" && !supportsParakeetLanguage(language)) continue;
-    order.push(id);
-  }
-  return order;
-}
-const STUDIO_QWEN_MODEL = "1.7b";
-function studioEngineOrder(language, preferSmall = false, preferred) {
-  const order = autoEngineOrder(language).map(
-    (id) => id === "qwen" ? { id, qwenModel: DEFAULT_QWEN_MODEL } : { id }
-  );
-  if (!preferSmall && supportsQwenLanguage(language)) {
-    const index2 = order.findIndex((candidate) => candidate.id === "qwen");
-    if (index2 < 0) order.push({ id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
-    else if (order[index2].qwenModel !== STUDIO_QWEN_MODEL) {
-      order.splice(index2 + 1, 0, { id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
-    }
-  }
-  if (!preferred) return order;
-  const index = order.findIndex(
-    (candidate) => candidate.id === preferred.id && (candidate.id !== "qwen" || candidate.qwenModel === preferred.qwenModel)
-  );
-  if (index <= 0) return order;
-  return [order[index], ...order.slice(0, index), ...order.slice(index + 1)];
 }
 const F16_MIN_CHROME = 150;
 function chromeMajorVersion() {
@@ -2973,7 +3062,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C3bO70jS.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-TpfD_kMV.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -4846,10 +4935,13 @@ function syncSupportActivity() {
 }
 function showStudioProToast(feature) {
   studioProToast ??= new ProToast(() => {
-    void markSupportReviewed().catch(() => void 0);
     void openUpgrade();
   });
   studioProToast.show(feature, 12);
+}
+function noteReviewSuccess() {
+  if (host.kind !== "extension") return;
+  void recordReviewSuccess().catch(() => void 0);
 }
 const historyQueue = new HistorySaveQueue({
   save: saveTranscript,
@@ -5974,6 +6066,9 @@ async function startBatch() {
           item.status = "done";
           item.detail = `${lineCount(batch.document.segments.length)} saved`;
           done += 1;
+          if (batch.document.segments.length > 0) {
+            noteReviewSuccess();
+          }
         }
         void refreshHistory();
       } catch (error) {
@@ -6447,6 +6542,9 @@ async function startTranscription() {
       await refreshHistory();
     }
     setProgress(1, "Complete");
+    if (segments.length > 0) {
+      noteReviewSuccess();
+    }
     setStatus(
       segments.length > 0 ? `Done · ${lineCount(segments.length)} · ${result.engine}` : `No speech found · ${result.engine}`
     );

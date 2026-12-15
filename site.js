@@ -30,16 +30,16 @@
   // Keep in sync with src/shared/pricing.ts. Major-unit prices only; the
   // extension reads the same amounts from its own price book.
   const PRICES = {
-    eur: { monthly: 4.99, yearly: 44.99 },
-    usd: { monthly: 5.69, yearly: 51.29 },
-    gbp: { monthly: 4.39, yearly: 39.49 },
-    cad: { monthly: 8.19, yearly: 73.39 },
-    aud: { monthly: 8.69, yearly: 77.89 },
-    cny: { monthly: 37.99, yearly: 342.19 },
-    jpy: { monthly: 920, yearly: 8270 },
-    inr: { monthly: 530, yearly: 4760 },
+    eur: { monthly: 4.99, yearly: 44.99, lifetime: 99.99 },
+    usd: { monthly: 5.69, yearly: 51.29, lifetime: 113.99 },
+    gbp: { monthly: 4.39, yearly: 39.49, lifetime: 87.79 },
+    cad: { monthly: 8.19, yearly: 73.39, lifetime: 163.19 },
+    aud: { monthly: 8.69, yearly: 77.89, lifetime: 173.19 },
+    cny: { monthly: 37.99, yearly: 342.19, lifetime: 760.59 },
+    jpy: { monthly: 920, yearly: 8270, lifetime: 18385 },
+    inr: { monthly: 530, yearly: 4760, lifetime: 10580 },
     krw: { monthly: 7525, yearly: 67805 },
-    brl: { monthly: 32.49, yearly: 292.89 },
+    brl: { monthly: 32.49, yearly: 292.89, lifetime: 650.99 },
   };
 
   // Keep in sync with CURRENCY_SYMBOLS in src/shared/pricing.ts.
@@ -267,6 +267,12 @@
     }
   }
 
+  // Keep in sync with lifetimeBillingCurrency in src/shared/pricing.ts.
+  // ExtPay caps one-time prices at 99,999, so KRW lifetime is billed in USD.
+  function lifetimeBillingCurrency(currency) {
+    return currency === 'krw' ? 'usd' : currency;
+  }
+
   function linkTo(link, href, external) {
     link.href = href;
     if (external) {
@@ -395,9 +401,11 @@
   const proDialogCurrencySelect = document.getElementById('proDialogCurrencySelect');
   const proDialogMonthly = document.getElementById('proDialogMonthly');
   const proDialogYearly = document.getElementById('proDialogYearly');
+  const proDialogLifetime = document.getElementById('proDialogLifetime');
   const proDialogMonthlyPrice = document.getElementById('proDialogMonthlyPrice');
   const proDialogYearlyPrice = document.getElementById('proDialogYearlyPrice');
   const proDialogYearlyMonthly = document.getElementById('proDialogYearlyMonthly');
+  const proDialogLifetimePrice = document.getElementById('proDialogLifetimePrice');
   let proDialogCurrencyCode = 'eur';
 
   function paintPrices(currency) {
@@ -407,6 +415,11 @@
     }
     for (const el of document.querySelectorAll('[data-price-yearly]')) {
       el.textContent = formatMoney(price.yearly, currency);
+    }
+    const lifetimeCurrency = lifetimeBillingCurrency(currency);
+    const lifetime = PRICES[lifetimeCurrency].lifetime;
+    for (const el of document.querySelectorAll('[data-price-lifetime]')) {
+      el.textContent = formatMoney(lifetime, lifetimeCurrency);
     }
   }
 
@@ -475,6 +488,13 @@
     if (proDialogYearlyMonthly) {
       proDialogYearlyMonthly.textContent = `≈ ${formatMoney(price.yearly / 12, currency)}/month`;
     }
+    if (proDialogLifetimePrice) {
+      const lifetimeCurrency = lifetimeBillingCurrency(currency);
+      proDialogLifetimePrice.textContent = formatMoney(
+        PRICES[lifetimeCurrency].lifetime,
+        lifetimeCurrency
+      );
+    }
   }
 
   function openProDialog() {
@@ -497,14 +517,20 @@
     }
     if (proDialog?.open) proDialog.close();
     proPending = true;
-    bridgeFrame.contentWindow.postMessage(
-      { type: BRIDGE_OPEN_PRO, plan: `pro-${interval}-${proDialogCurrencyCode}` },
-      '*'
-    );
+    const planCurrency =
+      interval === 'lifetime'
+        ? lifetimeBillingCurrency(proDialogCurrencyCode)
+        : proDialogCurrencyCode;
+    const plan =
+      interval === 'lifetime'
+        ? `pro-lifetime-${planCurrency}`
+        : `pro-${interval}-${planCurrency}`;
+    bridgeFrame.contentWindow.postMessage({ type: BRIDGE_OPEN_PRO, plan }, '*');
   }
 
   proDialogMonthly?.addEventListener('click', () => startPlanCheckout('monthly'));
   proDialogYearly?.addEventListener('click', () => startPlanCheckout('yearly'));
+  proDialogLifetime?.addEventListener('click', () => startPlanCheckout('lifetime'));
   proDialog?.addEventListener('click', (event) => {
     if (event.target === proDialog) proDialog.close();
   });

@@ -519,6 +519,39 @@ ol {
   margin: 0 0 14px;
 }
 
+.pro-dialog-lifetime {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--border-control);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pro-dialog-lifetime:hover,
+.pro-dialog-lifetime:focus-visible {
+  border-color: var(--text-muted);
+}
+
+.pro-dialog-lifetime strong {
+  color: var(--text);
+  font-weight: 750;
+}
+
+.pro-dialog-lifetime span:last-child {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
 .pro-plan {
   display: flex;
   flex-direction: column;
