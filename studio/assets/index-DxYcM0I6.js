@@ -3029,7 +3029,7 @@ class PcmChunker {
 let mediabunnyPromise = null;
 let ac3Promise = null;
 function loadMediabunny() {
-  mediabunnyPromise ??= __vitePreload(() => import("./index-eRK9Lukp.js").then((n) => n.i), true ? [] : void 0, import.meta.url).catch((error) => {
+  mediabunnyPromise ??= __vitePreload(() => import("./index-C42sQqNF.js").then((n) => n.i), true ? [] : void 0, import.meta.url).catch((error) => {
     mediabunnyPromise = null;
     throw new AudioSourceError(
       `The streaming audio decoder could not load. ${errorMessage(error)}`
@@ -3062,7 +3062,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-TpfD_kMV.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-57NW4cNi.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();

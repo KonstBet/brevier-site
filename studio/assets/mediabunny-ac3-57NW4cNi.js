@@ -1,5 +1,5 @@
-import { _ as __vitePreload } from "./index-B7zpaqIs.js";
-import { r as registerDecoder, C as CustomAudioDecoder, A as AudioSample, L as Logging } from "./index-eRK9Lukp.js";
+import { _ as __vitePreload } from "./index-DxYcM0I6.js";
+import { r as registerDecoder, C as CustomAudioDecoder, A as AudioSample, L as Logging } from "./index-C42sQqNF.js";
 var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
   get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
 }) : x)(function(x) {
@@ -36,7 +36,7 @@ var inlineWorker = async (scriptText, cache2, workerUrlSymbolName) => {
     let Worker2;
     try {
       Worker2 = (await __vitePreload(async () => {
-        const { Worker: Worker3 } = await import("./index-eRK9Lukp.js").then((n) => n.n);
+        const { Worker: Worker3 } = await import("./index-C42sQqNF.js").then((n) => n.n);
         return { Worker: Worker3 };
       }, true ? [] : void 0, import.meta.url)).Worker;
     } catch {
