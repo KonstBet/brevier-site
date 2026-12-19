@@ -42,9 +42,9 @@
         "installUrl": "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa",
         "applicationCategory": "BrowserApplication",
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
+        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional speaker detection and Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "0.9.13",
+        "softwareVersion": "1.0.0",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
@@ -59,6 +59,7 @@
           "Three on-device engines: Parakeet JA, Parakeet TDT, and Qwen3-ASR",
           "All 39 languages free, with bilingual original + translation captions",
           "On-device caption translation with Chrome's built-in translator or Hy-MT3",
+          "Optional on-device speaker detection with turn dashes in captions and renameable speaker names in Studio and Notes",
           "Local text notes with free TXT and Markdown export",
           "Optional on-device AI summaries, three free per month shared by Studio and Notes; Brevier Pro adds styles, length, focus and HTML reports and makes them unlimited",
           "Draggable, click-through caption overlay above fullscreen video",
@@ -146,6 +147,14 @@
           },
           {
             "@type": "Question",
+            "name": "Can Brevier tell who is speaking?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, optionally. Turn on Detect speakers to run an on-device speaker-detection model that labels anonymous speakers. Live and prepared captions mark each change of speaker with a dash; Studio and Notes show speaker names you can rename, and exports and AI summaries include them. Speaker detection is off by default and downloads a separate model (about 121–398 MB)."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "What is Brevier Pro?",
             "acceptedAnswer": {
               "@type": "Answer",
@@ -228,6 +237,7 @@
             <ul class="check-list">
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
+              <li>Optional on-device speaker detection: turn dashes in captions, named speakers in Studio and Notes</li>
               <li>2 free Studio files a month, prepared captions for 2 videos a day, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
               <li>Studio history and TXT, SRT, Markdown or VTT export free</li>
               <li>Save live-caption notes locally; export TXT or Markdown free</li>
@@ -322,6 +332,14 @@
               </p>
             </article>
             <article class="card">
+              <h3>Speaker detection, opt-in</h3>
+              <p>
+                Turn on Detect speakers to mark each change of speaker with a dash in live and prepared captions.
+                Studio and Notes label speakers with names you can edit, and exports and summaries include them.
+                The optional model runs on-device and is off by default.
+              </p>
+            </article>
+            <article class="card">
               <h3>Style it yourself</h3>
               <p>
                 Font size, line count and background opacity are adjustable from the popup, along with
@@ -331,8 +349,8 @@
             <article class="card">
               <h3>Works offline</h3>
               <p>
-                Models download once (roughly 335 MB to 2.7 GB) and are cached for offline use. After that,
-                captions need no network at all.
+                Models download once (roughly 335 MB to 2.7 GB, plus about 121–398 MB if you turn on speaker
+                detection) and are cached for offline use. After that, captions need no network at all.
               </p>
             </article>
           </div>
@@ -408,6 +426,7 @@
               <li>Free plan: 2 file transcriptions a month, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes</li>
               <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions, transcript translations and AI summaries — €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
+              <li>Optional on-device speaker detection labels who is speaking; rename speakers before export</li>
               <li>Queue several files; each finished transcript is saved to local history</li>
               <li>Local history and TXT, SRT, Markdown or VTT export free</li>
               <li>Combine transcripts split across files, in the order you choose. Original files are never copied into storage.</li>
@@ -541,7 +560,7 @@
             <li>Audio is captured only from the tab you start captions on, and only while captions are running.</li>
             <li>Studio reads only the file you choose; the original file is not copied into history.</li>
             <li>Saved notes are text only and stay in this browser. AI summaries run on Chrome's built-in on-device model; the transcript is never sent to a server.</li>
-            <li>Speech, captions, files, transcripts, and translations are processed in Chrome on your machine — nothing is transmitted.</li>
+            <li>Speech, speaker detection, captions, files, transcripts, and translations are processed in Chrome on your machine — nothing is transmitted.</li>
             <li>The overlay only draws the caption bar; it never reads page content.</li>
             <li>No account needed for free captions, and no analytics, tracking, or advertising.</li>
           </ul>
@@ -596,8 +615,9 @@
             <summary>Does Brevier work offline?</summary>
             <p>
               After the first model download, yes. Models are cached locally and reused — roughly 335 MB to 2.7 GB
-              depending on the engine and model. The Web Studio caches its models the same way; the page itself
-              still needs a connection the first time it loads.
+              depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web
+              Studio caches its models the same way; the page itself still needs a connection the first time it
+              loads.
             </p>
           </details>
 
@@ -635,6 +655,16 @@
             <p>
               No. Chrome does not allow extensions to capture chrome:// pages, the Chrome Web Store, or other
               extension pages. Any normal website that plays audio works.
+            </p>
+          </details>
+
+          <details>
+            <summary>Can Brevier tell who is speaking?</summary>
+            <p>
+              Yes, optionally. Turn on Detect speakers to run an on-device speaker-detection model that labels
+              anonymous speakers. Live and prepared captions mark each change of speaker with a dash; Studio and
+              Notes show speaker names you can rename, and exports and AI summaries include them. Speaker
+              detection is off by default and downloads a separate model (about 121–398 MB).
             </p>
           </details>
 

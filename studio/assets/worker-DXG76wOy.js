@@ -32721,6 +32721,454 @@ var AutoModelForCTC = class extends PretrainedMixin {
   static MODEL_CLASS_MAPPINGS = [MODEL_MAPPINGS.MODEL_FOR_AUDIO_TEXT_TO_TEXT_MAPPING_NAMES];
 });
 apis.IS_PROCESS_AVAILABLE ? (x) => process.stdout.write(x) : (x) => console.log(x);
+const CLIENT_OP_TIMEOUT_MS = 1e4;
+class SpeakerWorkerClient {
+  constructor(worker, hooks) {
+    this.worker = worker;
+    this.hooks = hooks;
+  }
+  generation = 0;
+  nextRequestId = 1;
+  failed = false;
+  flushWaiters = /* @__PURE__ */ new Map();
+  resetWaiters = /* @__PURE__ */ new Map();
+  initWaiter = null;
+  static create(ortWasmBaseUrl2, hooks) {
+    const worker = new Worker(new URL(
+      /* @vite-ignore */
+      "" + new URL("worker-C79ZjKUh.js", import.meta.url).href,
+      import.meta.url
+    ), { type: "module" });
+    const client = new SpeakerWorkerClient(worker, hooks);
+    const ready = new Promise((resolve, reject) => {
+      const id = client.nextRequestId++;
+      client.initWaiter = { id, resolve, reject };
+      worker.onmessage = (event) => {
+        client.handleMessage(event.data);
+      };
+      worker.onerror = (event) => {
+        client.fail(
+          new Error(event.message || "Speaker detection worker failed to load.")
+        );
+      };
+      client.post({ type: "init", id, ortWasmBaseUrl: ortWasmBaseUrl2 });
+    });
+    return { client, ready };
+  }
+  post(message) {
+    if (this.failed) return;
+    this.worker.postMessage(message);
+  }
+  /** Resolves every pending operation and clears their timeout timers. */
+  settleWaiters() {
+    const flushes = Array.from(this.flushWaiters.values());
+    this.flushWaiters.clear();
+    for (const resolve of flushes) resolve();
+    const resets = Array.from(this.resetWaiters.values());
+    this.resetWaiters.clear();
+    for (const waiter of resets) waiter.resolve();
+  }
+  /**
+   * Marks the client unusable. A pending init rejects; once ready, the host
+   * gets one onError so it can stop waiting on speaker labels.
+   */
+  fail(error) {
+    if (this.failed) return;
+    this.failed = true;
+    const init = this.initWaiter;
+    this.initWaiter = null;
+    this.settleWaiters();
+    if (init) {
+      init.reject(error);
+      return;
+    }
+    this.hooks.onError?.(error.message);
+  }
+  handleMessage(message) {
+    switch (message.type) {
+      case "progress":
+        if (!this.failed) this.hooks.onProgress(message);
+        return;
+      case "ready":
+        if (this.initWaiter && this.initWaiter.id === message.id) {
+          const waiter = this.initWaiter;
+          this.initWaiter = null;
+          waiter.resolve({
+            numSpeakers: message.numSpeakers,
+            frameDurationSeconds: message.frameDurationSeconds,
+            latencyMs: message.latencyMs
+          });
+        }
+        return;
+      case "frames":
+        if (!this.failed && message.generation === this.generation) {
+          this.hooks.onFrames(message);
+        }
+        return;
+      case "flushed": {
+        if (message.generation !== this.generation) return;
+        const resolve = this.flushWaiters.get(message.id);
+        if (resolve) {
+          this.flushWaiters.delete(message.id);
+          resolve();
+        }
+        this.hooks.onFlush();
+        return;
+      }
+      case "reset-done": {
+        const waiter = this.resetWaiters.get(message.id);
+        if (waiter && waiter.generation === message.generation) {
+          this.resetWaiters.delete(message.id);
+          waiter.resolve();
+        }
+        return;
+      }
+      case "error": {
+        const error = new Error(message.message);
+        if (this.initWaiter && (message.id === void 0 || message.id === this.initWaiter.id)) {
+          const waiter = this.initWaiter;
+          this.initWaiter = null;
+          this.failed = true;
+          this.settleWaiters();
+          waiter.reject(error);
+          return;
+        }
+        this.fail(error);
+        return;
+      }
+    }
+  }
+  push(samples) {
+    if (samples.length === 0 || this.failed) return;
+    this.post({ type: "audio", samples, generation: this.generation });
+  }
+  flush(timeoutMs = CLIENT_OP_TIMEOUT_MS) {
+    if (this.failed) return Promise.resolve();
+    const id = this.nextRequestId++;
+    const generation = this.generation;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (!this.flushWaiters.delete(id)) return;
+        resolve();
+        this.fail(new Error("Speaker detection timed out during a flush."));
+      }, timeoutMs);
+      this.flushWaiters.set(id, () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      this.post({ type: "flush", id, generation });
+    });
+  }
+  reset(timeoutMs = CLIENT_OP_TIMEOUT_MS) {
+    this.generation += 1;
+    const generation = this.generation;
+    const flushes = Array.from(this.flushWaiters.values());
+    this.flushWaiters.clear();
+    for (const resolve of flushes) resolve();
+    if (this.failed) return Promise.resolve();
+    const id = this.nextRequestId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (!this.resetWaiters.delete(id)) return;
+        resolve();
+        this.fail(new Error("Speaker detection timed out during a reset."));
+      }, timeoutMs);
+      this.resetWaiters.set(id, {
+        generation,
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+      this.post({ type: "reset", id, generation });
+    });
+  }
+  dispose() {
+    this.failed = true;
+    const init = this.initWaiter;
+    this.initWaiter = null;
+    this.settleWaiters();
+    try {
+      this.worker.terminate();
+    } catch {
+    }
+    init?.reject(new Error("Speaker detection stopped."));
+  }
+}
+const DEFAULT_DIARIZATION_FRAME_SECONDS = 0.01;
+const DEFAULT_DIARIZATION_SAMPLE_RATE = 16e3;
+class SpeakerTimeline {
+  data = new Float32Array(0);
+  baseFrame = 0;
+  numFrames = 0;
+  numSpeakers = 0;
+  frameSamples = Math.round(
+    DEFAULT_DIARIZATION_FRAME_SECONDS * DEFAULT_DIARIZATION_SAMPLE_RATE
+  );
+  reset() {
+    this.data = new Float32Array(0);
+    this.baseFrame = 0;
+    this.numFrames = 0;
+    this.numSpeakers = 0;
+    this.frameSamples = Math.round(
+      DEFAULT_DIARIZATION_FRAME_SECONDS * DEFAULT_DIARIZATION_SAMPLE_RATE
+    );
+  }
+  /** First absolute frame still held. */
+  get startFrame() {
+    return this.baseFrame;
+  }
+  /** Exclusive end of the frames emitted so far. */
+  get endFrame() {
+    return this.baseFrame + this.numFrames;
+  }
+  get frameSamplesPerFrame() {
+    return this.frameSamples;
+  }
+  append(chunk2) {
+    if (chunk2.numFrames <= 0 || chunk2.numSpeakers <= 0) return;
+    const frameSamples = Math.max(
+      1,
+      Math.round(chunk2.frameDurationSeconds * DEFAULT_DIARIZATION_SAMPLE_RATE)
+    );
+    if (this.numFrames > 0 && (chunk2.numSpeakers !== this.numSpeakers || frameSamples !== this.frameSamples)) {
+      this.reset();
+    }
+    if (this.numFrames === 0) {
+      this.baseFrame = Math.max(0, chunk2.startFrame);
+      this.numSpeakers = chunk2.numSpeakers;
+      this.frameSamples = frameSamples;
+    }
+    const chunkStart = Math.max(0, chunk2.startFrame);
+    const chunkEnd = chunkStart + chunk2.numFrames;
+    if (chunkEnd <= this.baseFrame) return;
+    if (chunkEnd > this.endFrame) {
+      const nextFrames = chunkEnd - this.baseFrame;
+      const capacity = Math.max(nextFrames, Math.ceil(this.numFrames * 1.5), 512);
+      const next = new Float32Array(capacity * this.numSpeakers);
+      next.set(this.data.subarray(0, this.numFrames * this.numSpeakers));
+      this.data = next;
+    }
+    const copyStart = Math.max(chunkStart, this.baseFrame);
+    const copyEnd = chunkEnd;
+    if (copyEnd > copyStart) {
+      const sourceFrame = copyStart - chunkStart;
+      const targetFrame = copyStart - this.baseFrame;
+      const sourceOffset = sourceFrame * chunk2.numSpeakers;
+      const length = (copyEnd - copyStart) * chunk2.numSpeakers;
+      this.data.set(
+        chunk2.probabilities.subarray(sourceOffset, sourceOffset + length),
+        targetFrame * this.numSpeakers
+      );
+      this.numFrames = Math.max(this.numFrames, copyEnd - this.baseFrame);
+    }
+    const maxFrames = Math.round(180 / chunk2.frameDurationSeconds);
+    const trimTo = Math.round(120 / chunk2.frameDurationSeconds);
+    if (this.numFrames > maxFrames) {
+      const drop = this.numFrames - trimTo;
+      this.data.copyWithin(0, drop * this.numSpeakers, this.numFrames * this.numSpeakers);
+      this.baseFrame += drop;
+      this.numFrames = trimTo;
+    }
+  }
+  /** Copy probabilities for [startFrame, endFrame), clamped to available frames. */
+  readRange(startFrame, endFrame) {
+    const from = Math.max(startFrame, this.baseFrame);
+    const to = Math.min(endFrame, this.endFrame);
+    if (to <= from || this.numSpeakers <= 0) return null;
+    const offset = (from - this.baseFrame) * this.numSpeakers;
+    const length = (to - from) * this.numSpeakers;
+    return {
+      data: this.data.slice(offset, offset + length),
+      rows: to - from,
+      cols: this.numSpeakers,
+      startFrame: from
+    };
+  }
+}
+function speakerOfFrame(data, offset, cols) {
+  let top = -1;
+  let topProbability = 0;
+  let secondProbability = 0;
+  for (let speaker = 0; speaker < cols; speaker++) {
+    const probability = data[offset + speaker] ?? 0;
+    if (probability > topProbability) {
+      secondProbability = topProbability;
+      topProbability = probability;
+      top = speaker;
+    } else if (probability > secondProbability) {
+      secondProbability = probability;
+    }
+  }
+  return { top, topProbability, secondProbability };
+}
+function dominantSpeaker(data, rows, cols) {
+  if (rows <= 0 || cols <= 0) return void 0;
+  const totals = new Float64Array(cols);
+  for (let frame = 0; frame < rows; frame++) {
+    const offset = frame * cols;
+    for (let speaker = 0; speaker < cols; speaker++) {
+      totals[speaker] += data[offset + speaker] ?? 0;
+    }
+  }
+  let best = 0;
+  for (let speaker = 1; speaker < cols; speaker++) {
+    if (totals[speaker] > totals[best]) best = speaker;
+  }
+  return totals[best] / rows >= 0.12 ? String(best) : void 0;
+}
+function mergeRuns(runs) {
+  const merged = [];
+  for (const run of runs) {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.speaker === run.speaker && run.startFrame >= previous.endFrame) {
+      previous.endFrame = run.endFrame;
+      continue;
+    }
+    merged.push({ ...run });
+  }
+  return merged;
+}
+function analyzeSpeakerSlices(timeline, startSample, endSample, options2 = {}) {
+  const frameSamples = timeline.frameSamplesPerFrame;
+  const safeStart = Math.max(0, Math.min(startSample, endSample));
+  const safeEnd = Math.max(safeStart + 1, endSample);
+  const firstFrame = Math.floor(safeStart / frameSamples);
+  const lastFrame = Math.ceil(safeEnd / frameSamples);
+  const available = timeline.readRange(firstFrame, lastFrame);
+  if (!available) return { slices: [], covered: false, overlap: false };
+  const covered = firstFrame >= timeline.startFrame && lastFrame <= timeline.endFrame;
+  if (!covered) {
+    const speaker = dominantSpeaker(available.data, available.rows, available.cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: false,
+      overlap: false
+    };
+  }
+  const activeThreshold = options2.activeThreshold ?? 0.25;
+  const overlapThreshold = options2.overlapThreshold ?? 0.35;
+  const minTurnFrames = Math.max(
+    1,
+    Math.round((options2.minTurnSeconds ?? 0.35) / DEFAULT_DIARIZATION_FRAME_SECONDS)
+  );
+  const { data, cols } = available;
+  const rawRuns = [];
+  let overlap = false;
+  for (let frame = 0; frame < available.rows; frame++) {
+    const stats = speakerOfFrame(data, frame * cols, cols);
+    if (stats.secondProbability >= overlapThreshold && stats.topProbability >= activeThreshold) {
+      overlap = true;
+    }
+    if (stats.top < 0 || stats.topProbability < activeThreshold) continue;
+    const absolute = firstFrame + frame;
+    const previous = rawRuns[rawRuns.length - 1];
+    if (previous && previous.endFrame === absolute && previous.speaker === stats.top) {
+      previous.endFrame = absolute + 1;
+    } else {
+      rawRuns.push({ speaker: stats.top, startFrame: absolute, endFrame: absolute + 1 });
+    }
+  }
+  let runs = mergeRuns(rawRuns);
+  if (runs.length === 0) {
+    const speaker = dominantSpeaker(data, available.rows, cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: true,
+      overlap
+    };
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let index = 0; index < runs.length; index++) {
+      const run = runs[index];
+      if (run.endFrame - run.startFrame >= minTurnFrames) continue;
+      if (index > 0) {
+        runs[index - 1].endFrame = Math.max(runs[index - 1].endFrame, run.endFrame);
+        runs.splice(index, 1);
+      } else if (index + 1 < runs.length) {
+        runs[index + 1].startFrame = Math.min(runs[index + 1].startFrame, run.startFrame);
+        runs.splice(index, 1);
+      } else {
+        runs.splice(index, 1);
+      }
+      changed = true;
+      break;
+    }
+    if (changed || runs.length > 1) {
+      const before = runs.length;
+      const merged = mergeRuns(runs).map((run) => ({ ...run }));
+      runs = merged;
+      if (merged.length !== before) changed = true;
+    }
+  }
+  if (runs.length === 0) {
+    const speaker = dominantSpeaker(data, available.rows, cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: true,
+      overlap
+    };
+  }
+  if (runs.length === 1) {
+    return {
+      slices: [
+        { speaker: String(runs[0].speaker), startSample: safeStart, endSample: safeEnd }
+      ],
+      covered: true,
+      overlap
+    };
+  }
+  const minPartSamples = Math.round(0.25 * DEFAULT_DIARIZATION_SAMPLE_RATE);
+  const cuts = [];
+  for (let index = 0; index < runs.length - 1; index++) {
+    const previous = runs[index];
+    const next = runs[index + 1];
+    const gapStart = Math.min(previous.endFrame, next.startFrame);
+    const gapEnd = Math.max(previous.endFrame, next.startFrame);
+    const cutFrame = gapEnd > gapStart ? (gapStart + gapEnd) / 2 : next.startFrame;
+    const cut = Math.round(cutFrame * frameSamples);
+    const clamped = Math.max(safeStart, Math.min(safeEnd, cut));
+    const lowerBound = (cuts[cuts.length - 1] ?? safeStart) + minPartSamples;
+    if (clamped >= lowerBound && clamped <= safeEnd - minPartSamples) {
+      cuts.push(clamped);
+    }
+  }
+  if (cuts.length === 0) {
+    let longest = runs[0];
+    for (const run of runs) {
+      if (run.endFrame - run.startFrame > longest.endFrame - longest.startFrame) {
+        longest = run;
+      }
+    }
+    return {
+      slices: [
+        { speaker: String(longest.speaker), startSample: safeStart, endSample: safeEnd }
+      ],
+      covered: true,
+      overlap
+    };
+  }
+  const slices = [];
+  let cursor = safeStart;
+  let runIndex = 0;
+  for (const cut of cuts) {
+    slices.push({
+      speaker: String(runs[Math.min(runIndex, runs.length - 1)].speaker),
+      startSample: cursor,
+      endSample: cut
+    });
+    cursor = cut;
+    runIndex += 1;
+  }
+  slices.push({
+    speaker: String(runs[Math.min(runIndex, runs.length - 1)].speaker),
+    startSample: cursor,
+    endSample: safeEnd
+  });
+  return { slices, covered: true, overlap };
+}
 const MAX_GPU_GAP_MS = 250;
 const DUTY_SMOOTHING = 0.3;
 function smoothDecodeMs(previous, sample, alpha = DUTY_SMOOTHING) {
@@ -32885,6 +33333,23 @@ const PARAKEET_TDT_MODEL = {
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
+}
+const MAX_ORT_WASM_THREADS = 4;
+function ortThreadEnvironment() {
+  const root = globalThis;
+  return {
+    crossOriginIsolated: root.crossOriginIsolated === true,
+    sharedArrayBuffer: typeof root.SharedArrayBuffer !== "undefined",
+    hardwareConcurrency: typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : void 0
+  };
+}
+function ortThreadCount(environment = ortThreadEnvironment()) {
+  if (environment.crossOriginIsolated !== true || environment.sharedArrayBuffer !== true) {
+    return 1;
+  }
+  const cores = environment.hardwareConcurrency;
+  if (typeof cores !== "number" || !Number.isFinite(cores) || cores <= 0) return 1;
+  return Math.max(1, Math.min(MAX_ORT_WASM_THREADS, Math.ceil(cores / 2)));
 }
 const F16_MIN_CHROME = 150;
 function chromeMajorVersion() {
@@ -33998,8 +34463,7 @@ class QwenRuntime {
   static async load(options2) {
     const device = options2.device ?? "webgpu";
     K.wasm.wasmPaths = options2.wasmPaths;
-    const threads = globalThis.crossOriginIsolated ? Math.min(4, globalThis.navigator?.hardwareConcurrency || 1) : 1;
-    K.wasm.numThreads = device === "wasm" ? threads : 1;
+    K.wasm.numThreads = device === "wasm" ? ortThreadCount() : 1;
     K.wasm.proxy = false;
     K.logLevel = "error";
     if (device === "webgpu") {
@@ -34408,12 +34872,19 @@ async function initOrt({ backend = "webgpu", wasmPaths, numThreads } = {}) {
   }
   ort.env.wasm.wasmPaths = wasmPaths || new URL("/ort/", self.location.href).href;
   if (backend === "wasm" || backend === "webgpu") {
-    if (typeof SharedArrayBuffer !== "undefined") {
-      ort.env.wasm.numThreads = numThreads || navigator.hardwareConcurrency || 4;
+    const isolated = typeof self !== "undefined" && self.crossOriginIsolated === true;
+    const explicit = typeof numThreads === "number" && Number.isInteger(numThreads) && numThreads > 0;
+    if (isolated && typeof SharedArrayBuffer !== "undefined") {
+      const cores = Number(navigator?.hardwareConcurrency) || 1;
+      ort.env.wasm.numThreads = explicit ? numThreads : Math.max(1, Math.min(4, Math.ceil(cores / 2)));
       ort.env.wasm.simd = true;
       console.log(`[Parakeet.js] WASM configured with ${ort.env.wasm.numThreads} threads, SIMD enabled`);
     } else {
-      console.warn("[Parakeet.js] SharedArrayBuffer not available - using single-threaded WASM");
+      if (!explicit && typeof SharedArrayBuffer !== "undefined") {
+        console.warn("[Parakeet.js] not cross-origin isolated - using single-threaded WASM");
+      } else if (typeof SharedArrayBuffer === "undefined") {
+        console.warn("[Parakeet.js] SharedArrayBuffer not available - using single-threaded WASM");
+      }
       ort.env.wasm.numThreads = 1;
     }
     ort.env.wasm.proxy = false;
@@ -37466,6 +37937,29 @@ let resamplerRate = 0;
 let vadDrain = null;
 let session = 0;
 let segmenter = createSegmenter();
+let speakerClient = null;
+let speakersEnabled = false;
+let speakerReady = false;
+let speakerInitGeneration = 0;
+const speakerTimeline = new SpeakerTimeline();
+let speakerPushedSamples = 0;
+let lastSpeaker = null;
+let speakerProgressGated = false;
+let pendingSpeakerProgress = null;
+const speakerWorkerId = (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 8);
+let speakerEpoch = 0;
+let speakerNamespace = `${speakerWorkerId}-0`;
+function beginSpeakerEpoch() {
+  speakerEpoch += 1;
+  speakerNamespace = `${speakerWorkerId}-${speakerEpoch}`;
+}
+function namespacedSpeaker(speaker) {
+  return speaker === void 0 ? void 0 : `${speakerNamespace}:${speaker}`;
+}
+const LIVE_SPEAKER_MAX_LAG_SECONDS = 15;
+let speakerWaiters = [];
+const LIVE_SPEAKER_WAIT_MS = 2500;
+const BATCH_SPEAKER_WAIT_MS = 3e4;
 const decodeQueue = [];
 let decodeRunning = false;
 let decodeIdleWaiters = [];
@@ -37619,9 +38113,206 @@ function reportProgress(progress) {
     sizeMB: progressSizeMB
   });
 }
-function enqueueFinal(utterance, lineId, hasText = false) {
+function speakerCoveredSamples() {
+  return speakerTimeline.endFrame * speakerTimeline.frameSamplesPerFrame;
+}
+function resolveSpeakerWaiters(force = false) {
+  if (speakerWaiters.length === 0) return;
+  const now = Date.now();
+  const covered = speakerCoveredSamples();
+  const remaining = [];
+  for (const waiter of speakerWaiters) {
+    if (force || covered >= waiter.endSample || now >= waiter.deadline) {
+      clearTimeout(waiter.timer);
+      waiter.resolve();
+    } else {
+      remaining.push(waiter);
+    }
+  }
+  speakerWaiters = remaining;
+}
+function handleSpeakerFrames(message) {
+  speakerTimeline.append(message);
+  resolveSpeakerWaiters(false);
+}
+function waitForSpeakerCoverage(endSample) {
+  if (!speakerClient || !speakerReady) return Promise.resolve();
+  if (speakerCoveredSamples() >= endSample) return Promise.resolve();
+  const waitMs = batchMode ? BATCH_SPEAKER_WAIT_MS : LIVE_SPEAKER_WAIT_MS;
+  return new Promise((resolve) => {
+    const waiter = {
+      endSample,
+      deadline: Date.now() + waitMs,
+      timer: setTimeout(() => resolveSpeakerWaiters(false), waitMs),
+      resolve
+    };
+    speakerWaiters.push(waiter);
+  });
+}
+function postSpeakerProgress(message) {
+  const progress = {
+    type: "progress",
+    file: message.file,
+    fraction: message.fraction,
+    model: message.model,
+    ...message.sizeMB !== void 0 ? { sizeMB: message.sizeMB } : {}
+  };
+  if (speakerProgressGated) {
+    pendingSpeakerProgress = progress;
+    return;
+  }
+  post(progress);
+}
+function flushSpeakerProgress() {
+  speakerProgressGated = false;
+  const pending2 = pendingSpeakerProgress;
+  pendingSpeakerProgress = null;
+  if (pending2) post(pending2);
+}
+async function initSpeakerClient(ortWasmBaseUrl2, onProgress = postSpeakerProgress) {
+  let created = null;
+  const { client, ready } = SpeakerWorkerClient.create(ortWasmBaseUrl2, {
+    onFrames: (message) => handleSpeakerFrames(message),
+    onFlush: () => resolveSpeakerWaiters(true),
+    onProgress,
+    onError: (message) => {
+      console.warn(
+        "[brevier] speaker detection stopped; captions continue without speakers:",
+        message
+      );
+      if (created !== null && speakerClient === created) clearSpeakerSession();
+    }
+  });
+  created = client;
+  speakerClient = client;
+  speakerReady = false;
+  try {
+    await ready;
+    if (speakerClient === client) speakerReady = true;
+  } catch (error) {
+    client.dispose();
+    if (speakerClient === client) {
+      speakerClient = null;
+      speakerReady = false;
+    }
+    throw new Error(
+      `Speaker detection could not start. ${errorMessage(error)} Turn it off in settings to caption without speakers.`
+    );
+  }
+}
+function startSpeakerClientInBackground() {
+  if (!speakersEnabled || speakerClient) return;
+  const generation = ++speakerInitGeneration;
+  const progress = () => {
+  };
+  void initSpeakerClient(ortWasmBaseUrl, progress).catch((error) => {
+    if (generation !== speakerInitGeneration) return;
+    console.warn(
+      "[brevier] speaker detection could not restart; captions continue without speakers:",
+      errorMessage(error)
+    );
+  });
+}
+function clearSpeakerSession() {
+  speakerInitGeneration += 1;
+  beginSpeakerEpoch();
+  resolveSpeakerWaiters(true);
+  speakerClient?.dispose();
+  speakerClient = null;
+  speakerReady = false;
+  speakerTimeline.reset();
+  speakerPushedSamples = 0;
+  lastSpeaker = null;
+}
+async function resetSpeakerSession() {
+  beginSpeakerEpoch();
+  resolveSpeakerWaiters(true);
+  speakerTimeline.reset();
+  speakerPushedSamples = 0;
+  lastSpeaker = null;
+  if (speakerClient && speakerReady) {
+    await speakerClient.reset();
+    return;
+  }
+  if (speakerClient) clearSpeakerSession();
+  if (!speakersEnabled) return;
+  if (batchMode) {
+    await initSpeakerClient(ortWasmBaseUrl);
+  } else {
+    startSpeakerClientInBackground();
+  }
+}
+function speakerPartsFor(utterance, baseLineId) {
+  if (!speakerClient || !speakerReady) return [{ utterance, lineId: baseLineId }];
+  const analysis = analyzeSpeakerSlices(
+    speakerTimeline,
+    utterance.speechStartSample,
+    utterance.speechEndSample
+  );
+  if (analysis.slices.length === 0) return [{ utterance, lineId: baseLineId }];
+  if (analysis.slices.length === 1 || !analysis.covered) {
+    const speaker = namespacedSpeaker(analysis.slices[0]?.speaker);
+    return [
+      {
+        utterance,
+        lineId: baseLineId,
+        ...speaker !== void 0 ? { speaker } : {}
+      }
+    ];
+  }
+  return analysis.slices.map((slice3, index) => {
+    const first = index === 0;
+    const last = index === analysis.slices.length - 1;
+    const audioStart = first ? utterance.startSample : slice3.startSample;
+    const audioEnd = last ? utterance.endSample : slice3.endSample;
+    const from = Math.max(0, audioStart - utterance.startSample);
+    const to = Math.min(utterance.audio.length, Math.max(from + 1, audioEnd - utterance.startSample));
+    const audio = utterance.audio.slice(from, to);
+    const part = {
+      audio,
+      meanProbability: utterance.meanProbability,
+      startSample: first ? utterance.startSample : slice3.startSample,
+      endSample: last ? utterance.endSample : slice3.endSample,
+      speechStartSample: first ? utterance.speechStartSample : slice3.startSample,
+      speechEndSample: last ? utterance.speechEndSample : slice3.endSample,
+      pauseSamples: utterance.pauseSamples.filter(
+        (sample) => sample > slice3.startSample && sample < slice3.endSample
+      )
+    };
+    const partSpeaker = namespacedSpeaker(slice3.speaker);
+    return {
+      utterance: part,
+      lineId: first ? baseLineId : `${baseLineId}-${index + 1}`,
+      ...partSpeaker !== void 0 ? { speaker: partSpeaker } : {}
+    };
+  });
+}
+function postFinalCaption(text, lineId, part, provisional = false) {
+  let speakerTurn;
+  if (part.speaker !== void 0) {
+    speakerTurn = part.speaker !== lastSpeaker;
+    lastSpeaker = part.speaker;
+  }
+  post({
+    type: "caption",
+    kind: "final",
+    text,
+    lineId,
+    ...provisional ? { provisional: true } : {},
+    ...part.speaker !== void 0 ? { speaker: part.speaker, speakerTurn: speakerTurn === true } : {},
+    ...batchMode ? {
+      startSample: part.utterance.speechStartSample,
+      endSample: Math.max(
+        part.utterance.speechStartSample + 1,
+        part.utterance.speechEndSample
+      ),
+      ...part.utterance.pauseSamples.length > 0 ? { pauseSamples: part.utterance.pauseSamples } : {}
+    } : {}
+  });
+}
+function enqueueFinal(utterance, lineId, hasText = false, attributeSpeakers = true) {
   enqueueDecode(
-    (jobSession) => decodeUtterance(utterance, lineId, jobSession),
+    (jobSession) => decodeUtterance(utterance, lineId, jobSession, attributeSpeakers),
     "final",
     lineId,
     { hasText, samples: utterance.audio.length }
@@ -37668,12 +38359,12 @@ function createSegmenter() {
     enqueueFinal(utterance, lineId);
   });
 }
-function configureEnv() {
+function configureEnv(gpu) {
   const wasm = env.backends?.onnx?.wasm;
   if (wasm) {
     wasm.wasmPaths = ortWasmBaseUrl;
     wasm.proxy = false;
-    wasm.numThreads = 1;
+    wasm.numThreads = family === "parakeet" && !gpu ? ortThreadCount() : 1;
   }
   env.allowLocalModels = true;
   env.allowRemoteModels = true;
@@ -37734,8 +38425,8 @@ async function getTdtFile(path, rawSize) {
     return getModelFile(tdtModel.id, path, { progress: reportDownload });
   }
 }
-async function loadTranscriber() {
-  const gpu = forceCpu ? false : await hasWebGpu();
+async function loadTranscriber(gpu) {
+  const cpuThreads = ortThreadCount();
   gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
   const qwenF16 = family === "qwen" && gpu ? await webGpuSupportsF16() : false;
   chooseBackend(gpu, qwenF16);
@@ -37767,7 +38458,12 @@ async function loadTranscriber() {
       backend: gpu ? "webgpu-hybrid" : "wasm",
       preprocessorBackend: "js",
       nMels: tdtModel.nMels ?? 128,
-      wasmPaths: ortWasmBaseUrl
+      wasmPaths: ortWasmBaseUrl,
+      // The hybrid decoder and the CPU encoder both use ORT WASM; explicit
+      // before either session. Measured warm over repeated runs on 47 and
+      // 130 s clips, the 4-thread GPU-hybrid decoder was 8-12% faster and
+      // the CPU fallback roughly 3-5x faster. Non-isolated runs resolve to 1.
+      cpuThreads
     });
     applyTdtOverrides();
     return;
@@ -37963,30 +38659,24 @@ async function settleVad(final = true) {
   if (session !== settleSession) return;
   segmenter.feedFrame(tail, probability);
 }
-async function decodeUtterance(utterance, lineId, jobSession) {
+async function decodeUtterance(utterance, lineId, jobSession, attributeSpeakers = true) {
   if (!engineReady()) return;
   try {
-    const text = await transcribeWithTimeout(utterance.audio);
-    if (jobSession !== session) return;
-    const cleaned = sanitizeTranscript(text, {
-      speechProbability: utterance.meanProbability,
-      collapseRepeatedPassages: batchMode,
-      utteranceSeconds: utterance.audio.length / SAMPLE_RATE
-    });
-    if (cleaned) {
-      const startSample = utterance.speechStartSample;
-      const endSample = Math.max(startSample + 1, utterance.speechEndSample);
-      post({
-        type: "caption",
-        kind: "final",
-        text: cleaned,
-        lineId,
-        ...batchMode ? {
-          startSample,
-          endSample,
-          ...utterance.pauseSamples.length > 0 ? { pauseSamples: utterance.pauseSamples } : {}
-        } : {}
+    if (attributeSpeakers && speakerClient) {
+      await waitForSpeakerCoverage(utterance.speechEndSample);
+      if (jobSession !== session) return;
+    }
+    const parts = attributeSpeakers ? speakerPartsFor(utterance, lineId) : [{ utterance, lineId }];
+    for (const part of parts) {
+      if (jobSession !== session) return;
+      const text = await transcribeWithTimeout(part.utterance.audio);
+      if (jobSession !== session) return;
+      const cleaned = sanitizeTranscript(text, {
+        speechProbability: part.utterance.meanProbability,
+        collapseRepeatedPassages: batchMode,
+        utteranceSeconds: part.utterance.audio.length / SAMPLE_RATE
       });
+      if (cleaned) postFinalCaption(cleaned, part.lineId, part);
     }
   } catch (error) {
     if (jobSession !== session) return;
@@ -38061,6 +38751,14 @@ function appendAudio(samples, sampleRate) {
   }
   const converted = resampler.push(samples);
   if (converted.length === 0) return;
+  if (speakerClient) {
+    speakerClient.push(converted);
+    speakerPushedSamples += converted.length;
+    if (!batchMode && speakerReady && speakerPushedSamples - speakerCoveredSamples() > LIVE_SPEAKER_MAX_LAG_SECONDS * SAMPLE_RATE) {
+      console.warn("[brevier] speaker detection fell behind live audio; restarting it");
+      void resetSpeakerSession();
+    }
+  }
   enqueue(converted);
   void drainVad();
 }
@@ -38068,6 +38766,10 @@ async function stop() {
   decodeReadyAt = 0;
   await settleVad();
   segmenter.flush();
+  if (speakerClient) {
+    if (speakerReady) await speakerClient.flush();
+    else clearSpeakerSession();
+  }
   await settleDecodes();
 }
 async function settleDecodes() {
@@ -38102,11 +38804,12 @@ function dropStaleAudio(keepOpenLine = false) {
   decodeQueue.length = 0;
   segmenter = createSegmenter();
   if (carriedPending) {
-    enqueueFinal(carriedPending.utterance, carriedPending.lineId);
+    enqueueFinal(carriedPending.utterance, carriedPending.lineId, false, false);
   }
   if (carried && carriedLineId !== null) {
-    enqueueFinal(carried, carriedLineId, carriedHasText);
+    enqueueFinal(carried, carriedLineId, carriedHasText, false);
   }
+  if (keepOpenLine) void resetSpeakerSession();
 }
 function reset() {
   dropStaleAudio();
@@ -38134,20 +38837,44 @@ async function handle(request) {
       forceCpu = request.forceCpu === true;
       if (request.tdt) tdtModel = request.tdt;
       linePrefix = request.linePrefix ? `${request.linePrefix}-` : "";
-      configureEnv();
-      vadClient?.dispose();
-      vadClient = null;
-      if (family === "qwen") {
-        vadClient = await VadClient.create(ortWasmBaseUrl, VAD_TIMEOUT_MS);
-      } else {
-        await getVad();
-      }
+      clearSpeakerSession();
+      speakersEnabled = request.speakers === true;
+      speakerProgressGated = false;
+      pendingSpeakerProgress = null;
+      const gpu = forceCpu ? false : await hasWebGpu();
+      configureEnv(gpu);
+      let speakerInit = null;
+      let speakerInitError = null;
       try {
-        await loadTranscriber();
+        if (request.speakers) {
+          speakerProgressGated = true;
+          pendingSpeakerProgress = null;
+          speakerInit = initSpeakerClient(ortWasmBaseUrl).catch((error) => {
+            speakerInitError = error;
+          });
+        }
+        vadClient?.dispose();
+        vadClient = null;
+        if (family === "qwen") {
+          vadClient = await VadClient.create(ortWasmBaseUrl, VAD_TIMEOUT_MS);
+        } else {
+          await getVad();
+        }
+        await loadTranscriber(gpu);
         segmenter = createSegmenter();
+        if (speakerInit) flushSpeakerProgress();
         await warmUp();
+        if (speakerInit) {
+          await speakerInit;
+          if (speakerInitError) throw speakerInitError;
+        }
         post({ type: "ready", id: request.id });
       } catch (error) {
+        speakerProgressGated = false;
+        pendingSpeakerProgress = null;
+        if (speakerInit) {
+          clearSpeakerSession();
+        }
         post({ type: "error", id: request.id, message: errorMessage(error) });
       }
       return;
@@ -38163,6 +38890,7 @@ async function handle(request) {
     case "batch-flush": {
       try {
         await settleVad(false);
+        if (speakerClient) await speakerClient.flush();
         await settleDecodes();
         post({
           type: "batch-flushed",
@@ -38179,6 +38907,7 @@ async function handle(request) {
       try {
         await settleVad();
         segmenter.flush();
+        if (speakerClient) await speakerClient.flush();
         await settleDecodes();
         post({
           type: "batch-flushed",
@@ -38192,7 +38921,13 @@ async function handle(request) {
     }
     case "batch-reset": {
       reset();
+      await resetSpeakerSession();
       post({ type: "batch-reset-done", id: request.id });
+      return;
+    }
+    case "release-speakers": {
+      clearSpeakerSession();
+      post({ type: "speakers-released", id: request.id });
       return;
     }
     case "transcribe": {
@@ -38207,12 +38942,14 @@ async function handle(request) {
     }
     case "reset": {
       reset();
+      await resetSpeakerSession();
       return;
     }
     case "config": {
       overrides = request.overrides ?? {};
       applyTdtOverrides();
       reset();
+      await resetSpeakerSession();
       return;
     }
     case "stop": {

@@ -114,6 +114,14 @@
             </li>
           </ol>
 
+          <h2>Speaker detection</h2>
+          <ul>
+            <li>Speaker detection is opt-in. Turn on <strong>Detect speakers</strong> in the popup or Studio; the first run downloads a separate on-device model (about 121 MB on CPU or 398 MB on WebGPU) and caches it for offline use.</li>
+            <li>Live and prepared captions mark each change of speaker with a turn dash. Studio and Notes show speaker names that you can rename before exporting; captions always use dashes so they stay compact and portable.</li>
+            <li>Detected speakers are anonymous session-local labels, not voice recognition. A new session, seek, gap or engine restart can start a fresh set of speaker labels.</li>
+            <li>If the model cannot load, Brevier keeps captioning and transcribing without speaker labels instead of blocking the session.</li>
+          </ul>
+
           <h2>Prepared video captions</h2>
           <ul>
             <li>This works on recorded videos with a direct, non-DRM file or an unencrypted HLS or DASH VOD stream (many embedded players expose one). Choose the video in the popup, then press Prepare captions. If the video is served from another site, Chrome asks for access to that video server; the grant is per site and can be revoked later. If the player is streamed and the popup asks you to play it first, play for a second and press Rescan. Open the popup again to remove the captions or start live captions instead.</li>

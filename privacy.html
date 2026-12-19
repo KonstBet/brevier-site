@@ -53,7 +53,7 @@
       <div class="container">
         <div class="page-header">
           <h1>Privacy policy</h1>
-          <p class="meta-line">Last updated: December 1, 2026</p>
+          <p class="meta-line">Last updated: December 18, 2026</p>
         </div>
 
         <div class="prose">
@@ -70,7 +70,7 @@
           <p>
             Brevier is a Chrome extension that shows live captions for the audio of a tab you explicitly choose,
             can optionally translate those captions, and can transcribe the audio track of a file you select in its
-            Studio page. All speech recognition and translation run locally inside Chrome:
+            Studio page. All speech recognition, speaker detection and translation run locally inside Chrome:
           </p>
           <ul>
             <li>
@@ -83,6 +83,12 @@
               machine - with on-device models (Parakeet JA, Parakeet TDT, Qwen3-ASR, and optionally Hy-MT3) or with
               Chrome's built-in translator — and are displayed in the caption overlay. They are never sent to a
               server.
+            </li>
+            <li>
+              <strong>Speaker detection (optional).</strong> If you turn on Detect speakers, an on-device
+              diarization model labels anonymous speakers from the same audio being captioned or transcribed.
+              Speaker names you assign are stored only with your local notes or transcript history, and nothing
+              is sent to a server.
             </li>
             <li>
               <strong>Files in Studio.</strong> A file is read only after you choose it in Brevier Studio. Its
@@ -100,8 +106,8 @@
               does not have to transcribe the same part again.
             </li>
             <li>
-              <strong>Saved notes and AI summaries.</strong> If you turn on Save notes, final caption text and its
-              on-device translation are written to a local notes database as text. Audio is never recorded for
+              <strong>Saved notes and AI summaries.</strong> If you turn on Save notes, final caption text, any
+              on-device translation and any speaker labels are written to a local notes database as text. Audio is never recorded for
               notes. When you ask for a summary, the note text is passed only to Chrome's built-in on-device
               language model; it is not sent to a server. Chrome may download that model once, and the summary
               stays in the note until you delete it.
@@ -118,21 +124,23 @@
             so the extension works the way you configured it:
           </p>
           <ul>
-            <li>Your settings: engine, language, translation options, caption appearance, and Studio speech-model choice.</li>
+            <li>Your settings: engine, language, translation options, caption appearance, speaker detection and label display options, and Studio speech-model choice.</li>
             <li>The caption bar position.</li>
             <li>Your Brevier Pro status, if you bought it.</li>
             <li>The number of free Studio transcriptions and transcript translations used this month.</li>
             <li>The number of free videos with prepared captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
             <li>The number of free AI summaries used this month, shared by Studio and Notes.</li>
             <li>
-              Saved notes: caption text, translations and any summary you generated, in IndexedDB on this device.
-              Notes are deleted only when you delete them in the Notes page. The original audio is never stored.
+              Saved notes: caption text, translations, speaker labels and any names you assign, and any summary
+              you generated, in IndexedDB on this device. Notes are deleted only when you delete them in the
+              Notes page. The original audio is never stored.
             </li>
             <li>A local count of caption sessions used only to decide when to show an occasional support reminder, and whether its review link was opened. It stays on this device and is never sent anywhere.</li>
             <li>
               Finished Studio transcripts. Up to 50 recent transcripts are stored in IndexedDB on this device;
-              older ones are removed automatically. You can delete any transcript from its history. The original
-              file is not stored. A Studio summary is saved with its transcript and passed only to Chrome's
+              older ones are removed automatically. You can delete any transcript from its history. Speaker labels
+              and any names you assign are saved with the transcript. The original file is not stored. A Studio
+              summary is saved with its transcript and passed only to Chrome's
               built-in on-device language model, never to a server.
             </li>
             <li>
@@ -146,8 +154,9 @@
           </p>
           <p>
             <strong>Web Studio.</strong> The free Studio at <code>/studio/</code> uses this website's local
-            browser storage instead: downloaded model files in Cache Storage and IndexedDB, your model choice and
-            free-plan counters in local storage. Audio and transcripts stay in the page. Model weights are fetched
+            browser storage instead: downloaded model files in Cache Storage and IndexedDB, your model choice,
+            speaker preferences and free-plan counters in local storage. Audio and transcripts stay in the page.
+            Model weights are fetched
             from Hugging Face when they are not already cached (Hugging Face receives the usual request metadata,
             such as your IP address); if the extension is installed, the page can instead copy cached models from it
             after you click the copy button. The website does not process payments. Brevier Pro is purchased and

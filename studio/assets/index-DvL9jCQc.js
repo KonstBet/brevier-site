@@ -938,6 +938,10 @@ const DEFAULT_SETTINGS = {
   preloadDisplay: "overlay",
   // Opt-in: the in-page panel is useful but should never surprise a viewer.
   pagePanel: false,
+  // Speaker detection is opt-in and has a separate model download. Studio and
+  // Notes default to speaker names; captions always use turn dashes.
+  detectSpeakers: false,
+  speakerDisplay: "names",
   // Notes are opt-in too; nothing is stored until the viewer asks for it.
   notesEnabled: false,
   // Follow the browser's time zone and region until the user swaps it.
@@ -1758,6 +1762,73 @@ function renderSummaryBody(container, summary) {
     container.append(list);
   }
 }
+function speakerOrder(items) {
+  const seen2 = /* @__PURE__ */ new Set();
+  const order = [];
+  for (const item of items) {
+    if (!item.speaker || seen2.has(item.speaker)) continue;
+    seen2.add(item.speaker);
+    order.push(item.speaker);
+  }
+  return order;
+}
+function speakerLabelsFor(items, names) {
+  const labels = /* @__PURE__ */ new Map();
+  const order = speakerOrder(items);
+  for (const [index, id] of order.entries()) {
+    const custom = names?.[id]?.replace(/\s+/g, " ").trim();
+    labels.set(id, custom || `Speaker ${index + 1}`);
+  }
+  return labels;
+}
+function speakerNameEntries(items, names) {
+  return speakerOrder(items).map((id, index) => ({
+    id,
+    name: names?.[id] ?? "",
+    fallback: `Speaker ${index + 1}`
+  }));
+}
+function cleanSpeakerNames(names) {
+  if (!names) return void 0;
+  const cleaned = {};
+  for (const [id, value] of Object.entries(names)) {
+    const text = value.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (text !== "") cleaned[id] = text;
+  }
+  return Object.keys(cleaned).length > 0 ? cleaned : void 0;
+}
+const SPEAKER_TONE_COUNT = 4;
+const SPEAKER_DASH = "–";
+function speakerToneIndex(labels, id) {
+  if (!id) return 0;
+  let index = 0;
+  for (const key of labels.keys()) {
+    if (key === id) return index % SPEAKER_TONE_COUNT;
+    index += 1;
+  }
+  return 0;
+}
+function isSpeakerTurn(items, index) {
+  const item = items[index];
+  if (!item?.speaker) return false;
+  if (item.speakerTurn !== void 0) return item.speakerTurn;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const previous = items[i]?.speaker;
+    if (previous !== void 0) return previous !== item.speaker;
+  }
+  return true;
+}
+function speakerPrefix(line, style, labels) {
+  if (!line.speaker) return "";
+  if (style === "dashes") return line.speakerTurn ? `${SPEAKER_DASH} ` : "";
+  return `${labels.get(line.speaker) ?? "Speaker"}: `;
+}
+function speakerDisplayText(text, line, style, labels) {
+  return `${speakerPrefix(line, style, labels)}${text}`;
+}
+function dashText(text, speakerTurn) {
+  return speakerTurn ? `${SPEAKER_DASH} ${text}` : text;
+}
 const TRANSCRIPT_SAMPLE_RATE = 16e3;
 function segmentHasTranslation(segment2) {
   return (segment2.translation ?? "").trim() !== "";
@@ -1800,7 +1871,7 @@ function baseFilename(title) {
   const cleaned = title.replace(/\.[^.]+$/, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim();
   return cleaned.slice(0, 120) || "transcript";
 }
-function exportTranscript(document2, format, mode = "source") {
+function exportTranscript(document2, format, mode = "source", options2 = {}) {
   const translated = mode === "translation" && document2.translationLanguage !== void 0 && hasTranslatedSegments(document2.segments);
   const language = translated ? document2.translationLanguage ?? document2.language : document2.language;
   const textFor = (segment2) => {
@@ -1809,12 +1880,21 @@ function exportTranscript(document2, format, mode = "source") {
       translated && translation.trim() !== "" ? translation : segment2.text
     );
   };
+  const speakerStyle = options2.speakerStyle ?? "names";
+  const labels = speakerLabelsFor(document2.segments, document2.speakerNames);
   const segments2 = document2.segments.filter((segment2) => textFor(segment2) !== "").slice().sort((a, b) => a.startSample - b.startSample);
   const title = baseFilename(document2.title);
   const suffix = translated ? `.${document2.translationLanguage}` : "";
+  const lineText = (segment2) => {
+    const text = textFor(segment2);
+    if (format === "srt" || format === "vtt") {
+      return dashText(text, segment2.speakerTurn);
+    }
+    return speakerDisplayText(text, segment2, speakerStyle, labels);
+  };
   if (format === "srt") {
     const cues = buildSubtitleCues(
-      segments2.map((segment2) => ({ ...segment2, text: textFor(segment2) })),
+      segments2.map((segment2) => ({ ...segment2, text: lineText(segment2) })),
       language,
       document2.durationSamples
     );
@@ -1835,7 +1915,7 @@ ${cue.lines.join("\n")}`;
   }
   if (format === "vtt") {
     const cues = buildSubtitleCues(
-      segments2.map((segment2) => ({ ...segment2, text: textFor(segment2) })),
+      segments2.map((segment2) => ({ ...segment2, text: lineText(segment2) })),
       language,
       document2.durationSamples
     );
@@ -1856,7 +1936,7 @@ ${body}${body ? "\n" : ""}`,
   }
   if (format === "md") {
     const lines = segments2.map(
-      (segment2) => `- **${formatClock(segment2.startSample)}** ${textFor(segment2)}`
+      (segment2) => `- **${formatClock(segment2.startSample)}** ${lineText(segment2)}`
     );
     return {
       text: `# ${title}
@@ -1867,13 +1947,13 @@ ${lines.join("\n")}${lines.length > 0 ? "\n" : ""}`,
     };
   }
   return {
-    text: `${segments2.map(textFor).join("\n")}${segments2.length > 0 ? "\n" : ""}`,
+    text: `${segments2.map(lineText).join("\n")}${segments2.length > 0 ? "\n" : ""}`,
     filename: `${title}${suffix}.txt`,
     mime: "text/plain;charset=utf-8"
   };
 }
-function transcriptPlainText(document2, mode = "source") {
-  return exportTranscript(document2, "txt", mode).text;
+function transcriptPlainText(document2, mode = "source", options2 = {}) {
+  return exportTranscript(document2, "txt", mode, options2).text;
 }
 function sourceEndSample(source) {
   let end = source.durationSamples;
@@ -1894,9 +1974,11 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
     ids.add(source.id);
   }
   const segments2 = [];
+  const speakerNames2 = {};
   let offset = 0;
-  for (const source of sources) {
+  for (const [sourceIndex, source] of sources.entries()) {
     const ordered = [...source.segments].sort((a, b) => a.startSample - b.startSample);
+    const idPrefix = `p${sourceIndex + 1}`;
     for (let index = 0; index < ordered.length; index += 1) {
       const segment2 = ordered[index];
       const next = {
@@ -1908,6 +1990,13 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
       if (segment2.pauseSamples && segment2.pauseSamples.length > 0) {
         next.pauseSamples = segment2.pauseSamples.map((sample) => sample + offset);
       }
+      if (segment2.speaker !== void 0) {
+        const oldId = segment2.speaker;
+        const mapped = `${idPrefix}:${oldId}`;
+        next.speaker = mapped;
+        const custom = source.speakerNames?.[oldId];
+        if (custom) speakerNames2[mapped] = custom;
+      }
       if (index === 0 && segments2.length > 0) {
         next.partTitle = (source.title.trim() || "Next part").slice(0, 120);
       }
@@ -1915,6 +2004,7 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
     }
     offset += sourceEndSample(source);
   }
+  const cleanedNames = cleanSpeakerNames(speakerNames2);
   return {
     id: newId,
     title: "Combined transcript",
@@ -1922,7 +2012,8 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
     ...translationLanguage !== void 0 ? { translationLanguage } : {},
     durationSamples: Math.max(offset, segments2.at(-1)?.endSample ?? 0),
     createdAt,
-    segments: segments2
+    segments: segments2,
+    ...cleanedNames ? { speakerNames: cleanedNames } : {}
   };
 }
 const F16_MIN_CHROME = 150;
@@ -2136,9 +2227,11 @@ class GpuAsrEngine {
   stopWaiters = /* @__PURE__ */ new Map();
   batchWaiters = /* @__PURE__ */ new Map();
   resetWaiters = /* @__PURE__ */ new Map();
+  speakerReleaseWaiters = /* @__PURE__ */ new Map();
   nextStopId = 1;
   nextBatchId = 1;
   nextResetId = 1;
+  nextSpeakerReleaseId = 1;
   batchMode = false;
   /** Open utterance speech start from the last batch flush, in stream samples. */
   pendingBatchSpeechStart = null;
@@ -2167,7 +2260,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-cYYG5jCv.js", import.meta.url).href,
+      "" + new URL("worker-DXG76wOy.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2176,6 +2269,7 @@ class GpuAsrEngine {
     worker.onmessage = (event) => this.handleMessage(event.data);
     worker.onerror = (event) => {
       const error = new Error(event.message || `The ${config.label} worker failed to load.`);
+      this.settleSpeakerReleaseWaiters();
       const pending = this.pendingInit;
       if (pending) {
         this.pendingInit = null;
@@ -2218,7 +2312,8 @@ class GpuAsrEngine {
           linePrefix: this.linePrefix,
           ortWasmBaseUrl,
           ...options2.segmentation ? { segmentation: options2.segmentation } : {},
-          ...options2.minMeanProbability !== void 0 ? { minMeanProbability: options2.minMeanProbability } : {}
+          ...options2.minMeanProbability !== void 0 ? { minMeanProbability: options2.minMeanProbability } : {},
+          ...context.settings.detectSpeakers ? { speakers: true } : {}
         });
       });
     } finally {
@@ -2328,6 +2423,26 @@ class GpuAsrEngine {
   rebind(context) {
     this.context = context;
   }
+  /**
+   * Frees the optional speaker sidecar worker while keeping the ASR worker and
+   * model warm. Best effort: resolves on the worker's reply or after a timeout.
+   */
+  releaseSpeakers() {
+    const worker = this.worker;
+    if (!worker || !this.ready) return Promise.resolve();
+    const id = this.nextSpeakerReleaseId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        this.speakerReleaseWaiters.delete(id);
+        resolve();
+      }, 5e3);
+      this.speakerReleaseWaiters.set(id, () => {
+        clearTimeout(timer);
+        resolve();
+      });
+      worker.postMessage({ type: "release-speakers", id });
+    });
+  }
   resetState(timeoutMs, timeoutMessage) {
     const worker = this.worker;
     if (!worker) {
@@ -2391,6 +2506,7 @@ class GpuAsrEngine {
     pending?.reject(new Error("The engine stopped before it finished loading."));
     this.rejectBatchWaiters(new Error("File transcription was cancelled."));
     this.rejectResetWaiters(new Error("Video caption preparation was cancelled."));
+    this.settleSpeakerReleaseWaiters();
     this.settleStopWaiters(
       this.batchMode ? new Error("File transcription was cancelled.") : null
     );
@@ -2410,6 +2526,10 @@ class GpuAsrEngine {
   rejectResetWaiters(error) {
     for (const waiter of this.resetWaiters.values()) waiter.reject(error);
     this.resetWaiters.clear();
+  }
+  settleSpeakerReleaseWaiters() {
+    for (const resolve of this.speakerReleaseWaiters.values()) resolve();
+    this.speakerReleaseWaiters.clear();
   }
   /** `null` resolves the stop promises (live stop); an Error rejects them. */
   settleStopWaiters(error) {
@@ -2467,7 +2587,9 @@ class GpuAsrEngine {
           ...message.lineId ? { lineId: message.lineId } : {},
           ...message.startSample !== void 0 ? { startSample: message.startSample, endSample: message.endSample } : {},
           ...message.pauseSamples !== void 0 ? { pauseSamples: message.pauseSamples } : {},
-          ...message.provisional ? { provisional: true } : {}
+          ...message.provisional ? { provisional: true } : {},
+          ...message.speaker !== void 0 ? { speaker: message.speaker } : {},
+          ...message.speakerTurn !== void 0 ? { speakerTurn: message.speakerTurn } : {}
         });
         return;
       case "batch-flushed": {
@@ -2484,6 +2606,14 @@ class GpuAsrEngine {
         if (waiter) {
           this.resetWaiters.delete(message.id);
           waiter.resolve();
+        }
+        return;
+      }
+      case "speakers-released": {
+        const waiter = this.speakerReleaseWaiters.get(message.id);
+        if (waiter) {
+          this.speakerReleaseWaiters.delete(message.id);
+          waiter();
         }
         return;
       }
@@ -3062,7 +3192,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-57NW4cNi.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-cfLLxQCB.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -3304,10 +3434,20 @@ function appendCaptionSegment(segments2, lastEnd, event) {
     startSample,
     endSample,
     text: event.text.trim(),
-    ...event.pauseSamples && event.pauseSamples.length > 0 ? { pauseSamples: event.pauseSamples } : {}
+    ...event.pauseSamples && event.pauseSamples.length > 0 ? { pauseSamples: event.pauseSamples } : {},
+    ...event.speaker !== void 0 ? { speaker: event.speaker } : {},
+    ...event.speakerTurn !== void 0 ? { speakerTurn: event.speakerTurn } : {}
   };
-  if (existing >= 0) segments2[existing] = segment2;
-  else segments2.push(segment2);
+  if (existing >= 0) {
+    const previous = segments2[existing];
+    if (segment2.speaker === void 0 && previous.speaker !== void 0) {
+      segment2.speaker = previous.speaker;
+    }
+    if (segment2.speakerTurn === void 0 && previous.speakerTurn !== void 0) {
+      segment2.speakerTurn = previous.speakerTurn;
+    }
+    segments2[existing] = segment2;
+  } else segments2.push(segment2);
   return { segment: segment2, lastEnd: endSample, replaced: existing >= 0 };
 }
 function buildDocument(file, language, segments2, source, processedSamples, lastEnd) {
@@ -3971,6 +4111,8 @@ class WebStudioLease {
   }
 }
 const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
+const SPEAKER_DISPLAY_KEY = "brevier:speakerDisplay";
+const DETECT_SPEAKERS_KEY = "brevier:detectSpeakers";
 const ACCESS_KEY = "brevier:freeAccess";
 const LEGACY_KEYS = [
   "brevier:studioFreeRunsUsed",
@@ -4018,7 +4160,14 @@ function createWebHost() {
     isDev: false,
     access,
     async loadSettings() {
-      return DEFAULT_SETTINGS;
+      let display = DEFAULT_SETTINGS.speakerDisplay;
+      let detectSpeakers = DEFAULT_SETTINGS.detectSpeakers;
+      try {
+        display = globalThis.localStorage?.getItem(SPEAKER_DISPLAY_KEY) === "dashes" ? "dashes" : DEFAULT_SETTINGS.speakerDisplay;
+        detectSpeakers = globalThis.localStorage?.getItem(DETECT_SPEAKERS_KEY) === "1";
+      } catch {
+      }
+      return { ...DEFAULT_SETTINGS, speakerDisplay: display, detectSpeakers };
     },
     async loadEntitlement() {
       return FREE_ENTITLEMENT;
@@ -4052,6 +4201,18 @@ function createWebHost() {
     async writeStudioModel(value) {
       try {
         globalThis.localStorage?.setItem(STUDIO_MODEL_KEY, value);
+      } catch {
+      }
+    },
+    async saveSpeakerDisplay(value) {
+      try {
+        globalThis.localStorage?.setItem(SPEAKER_DISPLAY_KEY, value);
+      } catch {
+      }
+    },
+    async saveDetectSpeakers(value) {
+      try {
+        globalThis.localStorage?.setItem(DETECT_SPEAKERS_KEY, value ? "1" : "0");
       } catch {
       }
     },
@@ -4450,6 +4611,7 @@ class TranscriptView {
   render(segments2) {
     this.clear();
     for (const segment2 of segments2) this.upsert(segment2);
+    this.refreshSpeakers(segments2);
     setHidden(this.empty, segments2.length > 0);
   }
   /**
@@ -4466,6 +4628,36 @@ class TranscriptView {
       return;
     }
     this.render(segments2);
+  }
+  /** Updates speaker chips in place after a display-style or name change. */
+  refreshSpeakers(segments2) {
+    segments2.forEach((segment2, index) => {
+      const row = this.rows.get(segment2.id);
+      if (!row) return;
+      row.segment = segment2;
+      this.paintSpeaker(row, index, segments2);
+    });
+  }
+  paintSpeaker(row, index, segments2) {
+    const label = this.options.speakerLabel?.(row.segment, index, segments2) ?? null;
+    if (label?.kind === "name") {
+      row.chip.hidden = false;
+      row.chipName.textContent = label.text;
+      row.chipName.title = label.text;
+      row.dot.dataset.tone = String(label.tone);
+      row.prefix.hidden = true;
+      row.prefix.textContent = "";
+      return;
+    }
+    row.chip.hidden = true;
+    row.chipName.textContent = "";
+    if (label?.kind === "dash") {
+      row.prefix.hidden = false;
+      row.prefix.textContent = SPEAKER_DASH;
+    } else {
+      row.prefix.hidden = true;
+      row.prefix.textContent = "";
+    }
   }
   /** Adds or updates one line while transcription streams in. */
   upsert(segment2) {
@@ -4553,6 +4745,20 @@ class TranscriptView {
     time.title = this.options.canSeek() ? "Play from this line" : "History keeps text and timings; the original audio is not stored";
     const body = document.createElement("div");
     body.className = "segment-body";
+    const chip = document.createElement("div");
+    chip.className = "segment-chip";
+    chip.hidden = true;
+    const dot = document.createElement("span");
+    dot.className = "speaker-dot";
+    dot.setAttribute("aria-hidden", "true");
+    const chipName = document.createElement("span");
+    chipName.className = "segment-chip-name";
+    chip.append(dot, chipName);
+    const line = document.createElement("div");
+    line.className = "segment-line";
+    const prefix = document.createElement("span");
+    prefix.className = "segment-speaker";
+    prefix.hidden = true;
     const text = document.createElement("textarea");
     text.className = "segment-text";
     text.value = segment2.text;
@@ -4590,9 +4796,21 @@ class TranscriptView {
       }
       this.options.onCommit();
     });
-    const row = { item, check, time, text, translation, segment: segment2 };
+    const row = {
+      item,
+      check,
+      time,
+      chip,
+      chipName,
+      dot,
+      prefix,
+      text,
+      translation,
+      segment: segment2
+    };
     time.addEventListener("click", () => this.options.onSeek(row.segment.startSample));
-    body.append(text, translation);
+    line.append(prefix, text);
+    body.append(chip, line, translation);
     item.append(check, time, body);
     this.list.append(item);
     requestAnimationFrame(() => {
@@ -4770,6 +4988,7 @@ const ui = {
   player: element("player"),
   language: element("language"),
   studioModel: element("studioModel"),
+  studioSpeakers: element("studioSpeakers"),
   deviceHint: element("deviceHint"),
   limitNote: element("limitNote"),
   startButton: element("startButton"),
@@ -4787,6 +5006,10 @@ const ui = {
   transcriptMeta: element("transcriptMeta"),
   newFileButton: element("newFileButton"),
   retrySaveButton: element("retrySaveButton"),
+  speakerPanel: element("speakerPanel"),
+  speakerPanelCount: element("speakerPanelCount"),
+  speakerRename: element("speakerRename"),
+  speakerHint: element("speakerHint"),
   exportModeWrap: element("exportModeWrap"),
   exportMode: element("exportMode"),
   copyButton: element("copyButton"),
@@ -4837,6 +5060,9 @@ const ui = {
   siteHome: element("siteHome"),
   siteHomeDivider: element("siteHomeDivider")
 };
+const speakerStyleInputs = Array.from(
+  document.querySelectorAll('input[name="speakerStyle"]')
+);
 const summaryCardUi = {
   hint: ui.summaryHint,
   status: ui.summaryStatus,
@@ -4864,6 +5090,9 @@ let durationProbeDone = false;
 let selectedObjectUrl = null;
 let segments = [];
 let currentDocument = null;
+let speakerNames = {};
+let currentSpeakerLabels = /* @__PURE__ */ new Map();
+let speakerRenameSignature = "";
 let transcriber = null;
 let decodeController = null;
 let busy = false;
@@ -4913,7 +5142,16 @@ const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
     updateTranscriptHeading();
   },
   onCommit: () => void flushScheduledSave(),
-  onSelectionChange: () => paintTranslationControls()
+  onSelectionChange: () => paintTranslationControls(),
+  speakerLabel: (segment2, index, all) => {
+    if (!segment2.speaker || !isSpeakerTurn(all, index)) return null;
+    if (settings.speakerDisplay === "dashes") return { kind: "dash" };
+    return {
+      kind: "name",
+      text: currentSpeakerLabels.get(segment2.speaker) ?? "Speaker",
+      tone: speakerToneIndex(currentSpeakerLabels, segment2.speaker)
+    };
+  }
 });
 const historyView = new HistoryView(ui.historyList, {
   onOpen: (transcript) => void openHistory(transcript),
@@ -5067,8 +5305,16 @@ async function generateSummary() {
   renderSummary();
   updateStartState();
   try {
+    refreshSpeakerLabels();
     const { text } = await runSummary(
-      segments.map((segment2) => segment2.text),
+      segments.map(
+        (segment2) => speakerDisplayText(
+          segment2.text,
+          segment2,
+          "names",
+          currentSpeakerLabels
+        )
+      ),
       options2,
       controller.signal,
       (prompt, signal) => runSummaryPrompt(prompt, {
@@ -5505,6 +5751,7 @@ function updateStartState() {
   ui.startButton.disabled = locked || selectedFile === null || noFreeRuns;
   ui.language.disabled = locked;
   ui.studioModel.disabled = locked;
+  ui.studioSpeakers.disabled = locked;
   ui.replaceFile.disabled = locked;
   ui.pasteTextButton.disabled = locked;
   setHidden(ui.startButton, busy);
@@ -5618,6 +5865,87 @@ function releaseObjectUrl() {
     selectedObjectUrl = null;
   }
 }
+function refreshSpeakerLabels() {
+  currentSpeakerLabels = speakerLabelsFor(segments, speakerNames);
+}
+function speakerCountLabel(count) {
+  return count === 1 ? "1 speaker" : `${count} speakers`;
+}
+function renderSpeakerRename(force = false) {
+  const entries = speakerNameEntries(segments, speakerNames);
+  const showNames = settings.speakerDisplay === "names" && entries.length > 0;
+  setHidden(ui.speakerRename, !showNames);
+  if (entries.length === 0) {
+    ui.speakerRename.replaceChildren();
+    speakerRenameSignature = "";
+    return;
+  }
+  const signature = entries.map((entry) => entry.id).join("|");
+  if (!force && signature === speakerRenameSignature) {
+    for (const input of ui.speakerRename.querySelectorAll("input[data-speaker]")) {
+      const entry = entries.find((item) => item.id === input.dataset.speaker);
+      if (entry && document.activeElement !== input) input.value = entry.name;
+    }
+    return;
+  }
+  speakerRenameSignature = signature;
+  const fragment = document.createDocumentFragment();
+  for (const entry of entries) {
+    const label = document.createElement("label");
+    const dot = document.createElement("span");
+    dot.className = "speaker-dot";
+    dot.dataset.tone = String(speakerToneIndex(currentSpeakerLabels, entry.id));
+    dot.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.className = "speaker-name";
+    name.textContent = entry.fallback;
+    const input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = 60;
+    input.value = entry.name;
+    input.placeholder = "Add a name";
+    input.dataset.speaker = entry.id;
+    input.setAttribute("aria-label", `Name for ${entry.fallback}`);
+    input.addEventListener("input", () => {
+      const next = { ...speakerNames };
+      if (input.value.trim() === "") delete next[entry.id];
+      else next[entry.id] = input.value;
+      speakerNames = cleanSpeakerNames(next) ?? {};
+      if (currentDocument) {
+        const cleaned = cleanSpeakerNames(speakerNames);
+        if (cleaned) currentDocument.speakerNames = cleaned;
+        else delete currentDocument.speakerNames;
+      }
+      refreshSpeakerLabels();
+      transcriptView.refreshSpeakers(segments);
+      updateTranscriptHeading();
+      scheduleHistorySave();
+    });
+    label.append(dot, name, input);
+    fragment.append(label);
+  }
+  ui.speakerRename.replaceChildren(fragment);
+}
+function refreshSpeakerUI(rebuildRename = false) {
+  refreshSpeakerLabels();
+  const hasSpeakers = segments.some((segment2) => segment2.speaker !== void 0);
+  setHidden(ui.speakerPanel, !hasSpeakers);
+  for (const input of speakerStyleInputs) {
+    input.checked = input.value === settings.speakerDisplay;
+  }
+  if (!hasSpeakers) {
+    ui.speakerPanelCount.textContent = "";
+    ui.speakerHint.textContent = "";
+    renderSpeakerRename(rebuildRename);
+    transcriptView.refreshSpeakers(segments);
+    return;
+  }
+  const entries = speakerNameEntries(segments, speakerNames);
+  ui.speakerPanelCount.textContent = speakerCountLabel(entries.length);
+  ui.speakerHint.textContent = settings.speakerDisplay === "names" ? "Names appear in the transcript and exports. Leave blank to use the default label." : "A dash marks each change of speaker.";
+  renderSpeakerRename(rebuildRename);
+  transcriptView.refreshSpeakers(segments);
+}
 function clearTranscriptView() {
   historyOpenRequest += 1;
   void flushScheduledSave();
@@ -5626,8 +5954,12 @@ function clearTranscriptView() {
   historySaveFailed = false;
   summaryError = false;
   segments = [];
+  speakerNames = {};
+  currentSpeakerLabels = /* @__PURE__ */ new Map();
+  speakerRenameSignature = "";
   translationRunKind = null;
   transcriptView.clear();
+  refreshSpeakerUI(true);
   setHidden(ui.transcriptSection, true);
   hideTranslationProgress();
   ui.translateStatus.textContent = "";
@@ -6152,8 +6484,10 @@ function seekTo(samples) {
   });
 }
 function renderSegments() {
+  refreshSpeakerLabels();
   transcriptView.render(segments);
   updateTranscriptHeading();
+  refreshSpeakerUI(true);
   renderSummary();
 }
 function updateTranscriptHeading() {
@@ -6169,6 +6503,7 @@ function updateTranscriptHeading() {
   )}` : "";
   ui.transcriptMeta.textContent = `${segments.length} ${segments.length === 1 ? "line" : "lines"}${duration}${translated} · ${state}`;
   setHidden(ui.retrySaveButton, !saveFailed);
+  setHidden(ui.speakerPanel, !segments.some((segment2) => segment2.speaker !== void 0));
   updateExportMode();
 }
 function addCaption(event) {
@@ -6188,16 +6523,24 @@ function addCaption(event) {
   if (!appended) return;
   lastCaptionEnd = appended.lastEnd;
   transcriptView.upsert(appended.segment);
+  if (appended.segment.speaker !== void 0) refreshSpeakerUI(false);
   updateTranscriptHeading();
+}
+function syncSpeakerNamesToDocument(document2) {
+  const cleaned = cleanSpeakerNames(speakerNames);
+  if (cleaned) document2.speakerNames = cleaned;
+  else delete document2.speakerNames;
 }
 function scheduleHistorySave() {
   if (currentDocument === null) return;
   currentDocument.segments = segments;
+  syncSpeakerNamesToDocument(currentDocument);
   historyQueue.schedule(currentDocument);
 }
 function flushScheduledSave() {
   if (currentDocument === null) return Promise.resolve(true);
   currentDocument.segments = segments;
+  syncSpeakerNamesToDocument(currentDocument);
   return historyQueue.flush();
 }
 async function retryHistorySave() {
@@ -6251,7 +6594,7 @@ async function copyCachedModels() {
 function currentDocumentOrNull() {
   if (currentDocument !== null) return currentDocument;
   if (selectedFile === null || segments.length === 0) return null;
-  return {
+  const fresh = {
     id: crypto.randomUUID(),
     title: selectedFile.name,
     language: selectedLanguage(),
@@ -6259,6 +6602,8 @@ function currentDocumentOrNull() {
     createdAt: Date.now(),
     segments
   };
+  syncSpeakerNamesToDocument(fresh);
+  return fresh;
 }
 function promotePartialTranscript(file) {
   if (currentDocument !== null || segments.length === 0) return;
@@ -6274,6 +6619,7 @@ function promotePartialTranscript(file) {
     createdAt: Date.now(),
     segments
   };
+  syncSpeakerNamesToDocument(transcript);
   currentDocument = transcript;
   transcriptView.finish(segments);
   updateTranscriptHeading();
@@ -6295,7 +6641,11 @@ async function copyTranscript() {
   const document2 = currentDocumentOrNull();
   if (!document2) return;
   try {
-    await navigator.clipboard.writeText(transcriptPlainText(document2, currentTextMode()));
+    await navigator.clipboard.writeText(
+      transcriptPlainText(document2, currentTextMode(), {
+        speakerStyle: settings.speakerDisplay
+      })
+    );
     ui.copyButton.textContent = "Copied";
     window.setTimeout(() => {
       ui.copyButton.textContent = "Copy";
@@ -6307,7 +6657,9 @@ async function copyTranscript() {
 function downloadExport(format) {
   const transcript = currentDocumentOrNull();
   if (!transcript) return;
-  const result = exportTranscript(transcript, format, currentTextMode());
+  const result = exportTranscript(transcript, format, currentTextMode(), {
+    speakerStyle: settings.speakerDisplay
+  });
   const url = URL.createObjectURL(
     new Blob([result.text], {
       type: `${result.mime.replace(";charset=utf-8", "")};charset=utf-8`
@@ -6397,6 +6749,9 @@ function showTranscriptDocument(transcript, status) {
   summaryContentSignature = "";
   ui.summaryContent.replaceChildren();
   segments = transcript.segments;
+  speakerNames = transcript.speakerNames ?? {};
+  currentSpeakerLabels = /* @__PURE__ */ new Map();
+  speakerRenameSignature = "";
   canSeek = false;
   ui.player.pause();
   setHidden(ui.fileCard, true);
@@ -6469,9 +6824,13 @@ async function startTranscription() {
     audioSource = source;
     if (cancelRequested) throw new TranscriptionCancelledError();
     segments = [];
+    speakerNames = {};
+    currentSpeakerLabels = /* @__PURE__ */ new Map();
+    speakerRenameSignature = "";
     lastCaptionEnd = 0;
     freeRunCounted = false;
     freeRunWrite = null;
+    refreshSpeakerUI(true);
     transcriptView.clear();
     currentDocument = null;
     historyBacked = false;
@@ -6528,6 +6887,8 @@ async function startTranscription() {
       createdAt: Date.now(),
       segments
     };
+    syncSpeakerNamesToDocument(currentDocument);
+    refreshSpeakerUI(true);
     transcriptView.finish(segments);
     updateTranscriptHeading();
     summaryError = false;
@@ -6935,6 +7296,10 @@ function wireEvents() {
     updateEngineHint();
     void host.writeStudioModel(ui.studioModel.value);
   });
+  ui.studioSpeakers.addEventListener("change", () => {
+    settings = { ...settings, detectSpeakers: ui.studioSpeakers.checked };
+    void host.saveDetectSpeakers?.(settings.detectSpeakers);
+  });
   ui.pasteTextButton.addEventListener("click", () => openTextPanel());
   ui.textPanelClose.addEventListener("click", () => closeTextPanel());
   ui.textTranslate.addEventListener("click", () => void startTextTranslation());
@@ -6956,6 +7321,17 @@ function wireEvents() {
   );
   ui.translateTarget.addEventListener("change", () => paintTranslationControls());
   ui.translateProvider.addEventListener("change", () => paintTranslationControls());
+  for (const input of speakerStyleInputs) {
+    input.addEventListener("change", () => {
+      if (!input.checked) return;
+      settings = {
+        ...settings,
+        speakerDisplay: input.value === "dashes" ? "dashes" : "names"
+      };
+      void host.saveSpeakerDisplay?.(settings.speakerDisplay);
+      refreshSpeakerUI(false);
+    });
+  }
   for (const button of [ui.upgradeButton, ui.upgradeInline]) {
     button.addEventListener("click", () => void openUpgrade());
   }
@@ -7040,6 +7416,10 @@ async function init() {
   host.prepare?.();
   ui.fileInput.accept = STUDIO_ACCEPT;
   settings = await host.loadSettings().catch(() => DEFAULT_SETTINGS);
+  for (const input of speakerStyleInputs) {
+    input.checked = input.value === settings.speakerDisplay;
+  }
+  ui.studioSpeakers.checked = settings.detectSpeakers;
   usage = await host.access.read();
   const storedModel = await host.readStudioModel();
   await host.adoptTabOwner(lease);
