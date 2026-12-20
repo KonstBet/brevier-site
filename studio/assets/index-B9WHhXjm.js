@@ -106,6 +106,7 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
 options(PARAKEET_TDT_LANGUAGE_CODES);
 options(["ja"]);
 const PARAKEET_LANGUAGE = "ja";
+options(["ja"]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
   /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, PARAKEET_LANGUAGE])
 );
@@ -120,6 +121,9 @@ function supportsParakeetTdtLanguage(code) {
   return TDT_SET.has(code);
 }
 function supportsParakeetLanguage(code) {
+  return code === PARAKEET_LANGUAGE;
+}
+function supportsHaasLanguage(code) {
   return code === PARAKEET_LANGUAGE;
 }
 const DEFAULT_QWEN_MODEL = "0.6b";
@@ -154,9 +158,14 @@ const PARAKEET_JA_MODEL = {
   cpuSizeMB: 486
 };
 const PARAKEET_TDT_MODEL = {
-  id: "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx",
-  sizeMB: 335,
-  cpuSizeMB: 610
+  id: "konstbet/transcribepsy2-0.6b-onnx",
+  sizeMB: 442,
+  cpuSizeMB: 709
+};
+const HAAS_JA_MODEL = {
+  id: "third-intelligence/Haas-ja-v1.5-ONNX",
+  sizeMB: 1275,
+  cpuSizeMB: 689
 };
 function engineConfig(id, settings2, options2 = {}) {
   switch (id) {
@@ -188,6 +197,15 @@ function engineConfig(id, settings2, options2 = {}) {
         sizeMB: PARAKEET_JA_MODEL.sizeMB,
         cpuSizeMB: PARAKEET_JA_MODEL.cpuSizeMB,
         cpuDtype: PARAKEET_JA_MODEL.cpuDtype
+      };
+    case "haas":
+      return {
+        label: "Haas JA",
+        model: HAAS_JA_MODEL.id,
+        family: "haas",
+        language: "ja",
+        sizeMB: HAAS_JA_MODEL.sizeMB,
+        cpuSizeMB: HAAS_JA_MODEL.cpuSizeMB
       };
     default: {
       const exhaustive = id;
@@ -444,6 +462,54 @@ function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
 }
+const PRO_INFO_HOST_ID = "brevier-pro-info-host";
+const PRO_INFO_TIP = "What's included in Brevier Pro";
+const PRO_INFO_HEADING = "What's included in Brevier Pro";
+const PRO_INFO_FOOTER = "Everything runs on your device.";
+const PRO_INFO_ITEMS = [
+  {
+    title: "Live captions stay free",
+    detail: "All 39 languages, bilingual captions, both translators and every appearance setting."
+  },
+  {
+    title: "Supports Brevier's development",
+    detail: "Brevier Pro funds ongoing work on the on-device engines."
+  },
+  {
+    title: "A quieter app",
+    detail: "No Brevier Pro upgrade buttons or reminder notifications while Pro is active."
+  },
+  {
+    title: "Unlimited prepared video captions",
+    detail: "2 free videos a day on the free plan."
+  },
+  {
+    title: "Unlimited Studio file transcriptions",
+    detail: "2 free files a month on the free plan."
+  },
+  {
+    title: "Unlimited transcript translations",
+    detail: "2 free translations a month on the free plan."
+  },
+  {
+    title: "Unlimited AI summaries",
+    detail: "For Studio and Notes, with styles, length, focus and formatted HTML reports. 3 free a month shared by both."
+  },
+  {
+    title: "Best-accuracy speech model",
+    detail: "Qwen3-ASR 1.7B for live and prepared captions."
+  }
+];
+const PRO_INFO_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="5.05" r="0.95" fill="currentColor"/></svg>';
+function escapeHtml(value) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function proInfoItemsHtml() {
+  const items = PRO_INFO_ITEMS.map(
+    (item) => `<li><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.detail)}</span></li>`
+  ).join("");
+  return `<ul class="pro-info-list">${items}</ul><p class="pro-info-foot">${escapeHtml(PRO_INFO_FOOTER)}</p>`;
+}
 function createOverlayHost(id, options2) {
   document.getElementById(id)?.remove();
   const host2 = document.createElement("div");
@@ -452,7 +518,8 @@ function createOverlayHost(id, options2) {
     host2.style.setProperty(property, value, "important");
   };
   set("all", "initial");
-  set("display", "none");
+  set("font-family", 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif');
+  set("display", options2.hidden ? "none" : "block");
   set("position", "fixed");
   set("inset", "0");
   set("width", "100%");
@@ -464,10 +531,282 @@ function createOverlayHost(id, options2) {
   set("pointer-events", options2.pointerEvents);
   set("z-index", "2147483647");
   const root = host2.attachShadow({ mode: "open" });
-  document.documentElement.append(host2);
+  const infoHost = document.getElementById(PRO_INFO_HOST_ID);
+  if (id !== PRO_INFO_HOST_ID && infoHost?.parentElement) {
+    infoHost.parentElement.insertBefore(host2, infoHost);
+  } else {
+    document.documentElement.append(host2);
+  }
   return { host: host2, root };
 }
+const HOST_ID$1 = PRO_INFO_HOST_ID;
+const STYLES$1 = `
+  :host {
+    all: initial;
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 2147483647;
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    color: #e2e8f0;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  .backdrop {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(2, 8, 20, 0.72);
+  }
+
+  .dialog {
+    position: relative;
+    width: min(720px, 100%);
+    max-height: calc(100vh - 24px);
+    overflow: auto;
+    padding: 26px 30px 24px;
+    border: 1px solid #2d3c56;
+    border-radius: 18px;
+    background: #0f172a;
+    color: #e2e8f0;
+    box-shadow: 0 22px 60px rgba(0, 6, 23, 0.55);
+  }
+
+  .close {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: 1px solid #64748b;
+    border-radius: 50%;
+    background: #0f172a;
+    color: #f1f5f9;
+    font: inherit;
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .close:hover,
+  .close:focus-visible {
+    border-color: #94a3b8;
+    color: #f8fafc;
+  }
+
+  .close:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
+
+  .support-tag {
+    display: inline-block;
+    margin: 0 0 10px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(245, 158, 11, 0.16);
+    color: #fcd34d;
+    font-size: 12px;
+    font-weight: 750;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+
+  h2 {
+    margin: 2px 52px 18px 0;
+    color: #ffffff;
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  h2:focus {
+    outline: none;
+  }
+
+  .pro-info-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    columns: 2;
+    column-gap: 30px;
+  }
+
+  .pro-info-list li {
+    position: relative;
+    margin: 0 0 14px;
+    padding-left: 19px;
+    break-inside: avoid;
+    color: #c3cedc;
+    font-size: 1.0625rem;
+    line-height: 1.5;
+  }
+
+  .pro-info-list li::before {
+    content: '';
+    position: absolute;
+    top: 9px;
+    left: 2px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fbbf24;
+  }
+
+  .pro-info-list strong {
+    display: block;
+    margin-bottom: 3px;
+    color: #ffffff;
+    font-weight: 700;
+  }
+
+  .pro-info-list span {
+    display: block;
+    color: #c3cedc;
+  }
+
+  .pro-info-foot {
+    margin: 4px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid rgba(148, 163, 184, 0.26);
+    color: #a9b7c9;
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  @media (max-width: 680px) {
+    .backdrop {
+      padding: 10px;
+    }
+
+    .dialog {
+      max-height: calc(100vh - 20px);
+      padding: 22px 20px 20px;
+      border-radius: 14px;
+    }
+
+    .close {
+      top: 12px;
+      right: 12px;
+    }
+
+    h2 {
+      margin-bottom: 14px;
+      padding-right: 6px;
+      font-size: 1.5rem;
+    }
+
+    .pro-info-list {
+      columns: 1;
+    }
+
+    .pro-info-list li {
+      margin-bottom: 12px;
+      font-size: 1.0625rem;
+      line-height: 1.48;
+    }
+  }
+`;
+const MARKUP = `
+  <div class="backdrop">
+    <section
+      class="dialog"
+      id="proInfoDialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="proInfoTitle"
+      tabindex="-1"
+    >
+      <button class="close" id="proInfoClose" type="button" aria-label="Close">×</button>
+      <span class="support-tag">Support Development</span>
+      <h2 id="proInfoTitle" tabindex="-1">${PRO_INFO_HEADING}</h2>
+      ${proInfoItemsHtml()}
+    </section>
+  </div>
+`;
+class ProInfoDialog {
+  constructor(options2) {
+    this.options = options2;
+    const { host: host2, root } = createOverlayHost(HOST_ID$1, {
+      hidden: false,
+      pointerEvents: "auto"
+    });
+    this.host = host2;
+    this.root = root;
+    this.root.innerHTML = `<style>${STYLES$1}</style>${MARKUP}`;
+    const dialog = this.q("proInfoDialog");
+    this.backdrop = dialog.parentElement;
+    this.closeButton = this.q("proInfoClose");
+    this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.backdrop.addEventListener("click", (event) => {
+      if (event.target === this.backdrop) this.close();
+    });
+    this.closeButton.addEventListener("click", () => this.close());
+    this.root.addEventListener("keydown", (event) => this.handleKeyDown(event));
+    this.focus();
+  }
+  host;
+  root;
+  backdrop;
+  closeButton;
+  previousFocus;
+  closed = false;
+  focus() {
+    if (this.closed) return;
+    this.q("proInfoTitle").focus({ preventScroll: true });
+  }
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.host.remove();
+    if (activeDialog === this) activeDialog = null;
+    const target = this.options.returnFocus ?? this.previousFocus;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+    this.options.onClose?.();
+  }
+  q(id) {
+    const node = this.root.getElementById(id);
+    if (node === null) throw new Error(`Missing Pro info dialog element: ${id}`);
+    return node;
+  }
+  handleKeyDown(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.close();
+      return;
+    }
+    if (event.key !== "Tab") return;
+    event.preventDefault();
+    this.closeButton.focus({ preventScroll: true });
+  }
+}
+let activeDialog = null;
+function openProInfoDialog(options2 = {}) {
+  if (activeDialog !== null) {
+    activeDialog.focus();
+    return;
+  }
+  activeDialog = new ProInfoDialog(options2);
+}
 const SUPPORT_NUDGE_EVERY = 5;
+const SUPPORT_CARD_SESSIONS = 3;
+const SUPPORT_CARD_ACTIVE_MS = 15 * 60 * 1e3;
 const SUPPORT_NUDGE_MS = 1e4;
 const SUPPORT_TOAST_MS = SUPPORT_NUDGE_MS;
 const SUPPORT_ACTIVE_REMINDER_MS = 30 * 60 * 1e3;
@@ -488,6 +827,7 @@ function emptySupportNudge() {
       dismissedAt: null
     },
     pro: { activeMs: 0, due: false, shownAt: null },
+    support: { sessions: 0, activeMs: 0, shownAt: null, due: false },
     lastPromptAt: null,
     lastPromptKind: null
   };
@@ -502,7 +842,7 @@ function pickVersion(value) {
   return typeof value === "string" && value !== "" ? value : null;
 }
 function pickPromptKind(value) {
-  return value === "review" || value === "pro" ? value : null;
+  return value === "review" || value === "pro" || value === "support" ? value : null;
 }
 function clamped(value, max) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : 0;
@@ -525,6 +865,15 @@ function parsePro(raw) {
     shownAt: pickTime(raw.shownAt)
   };
 }
+function parseSupport(raw) {
+  if (raw === null) return emptySupportNudge().support;
+  return {
+    sessions: clamped(raw.sessions, SUPPORT_CARD_SESSIONS),
+    activeMs: clamped(raw.activeMs, SUPPORT_CARD_ACTIVE_MS),
+    shownAt: pickTime(raw.shownAt),
+    due: false
+  };
+}
 function reviewCoolingDown(review, now) {
   if (review.reviewedAt !== null && now - review.reviewedAt < REVIEW_COOLDOWN_MS) {
     return true;
@@ -533,6 +882,9 @@ function reviewCoolingDown(review, now) {
 }
 function proCoolingDown(pro2, now) {
   return pro2.shownAt !== null && now - pro2.shownAt < PRO_NUDGE_COOLDOWN_MS;
+}
+function supportCoolingDown(support, now) {
+  return support.shownAt !== null && now - support.shownAt < PRO_NUDGE_COOLDOWN_MS;
 }
 function crossSuppressed(state, kind, now) {
   return state.lastPromptAt !== null && state.lastPromptKind !== null && state.lastPromptKind !== kind && now - state.lastPromptAt < PROMPT_CROSS_COOLDOWN_MS;
@@ -547,6 +899,13 @@ function withDue(state, now) {
     pro: {
       ...state.pro,
       due: state.pro.activeMs >= SUPPORT_ACTIVE_REMINDER_MS && !proCoolingDown(state.pro, now) && !crossSuppressed(state, "pro", now)
+    },
+    support: {
+      ...state.support,
+      due: (
+        // Active use never asks before the user has completed a live session.
+        (state.support.sessions >= SUPPORT_CARD_SESSIONS || state.support.sessions >= 1 && state.support.activeMs >= SUPPORT_CARD_ACTIVE_MS) && !supportCoolingDown(state.support, now) && !crossSuppressed(state, "support", now)
+      )
     }
   };
 }
@@ -560,6 +919,7 @@ function normalizeSupportNudge(value, now = Date.now()) {
       {
         review: parseReview(reviewRaw),
         pro: parsePro(proRaw),
+        support: parseSupport(objectOrNull(raw.support)),
         lastPromptAt: pickTime(raw.lastPromptAt),
         lastPromptKind: pickPromptKind(raw.lastPromptKind)
       },
@@ -584,6 +944,7 @@ function normalizeSupportNudge(value, now = Date.now()) {
         due: false,
         shownAt: null
       },
+      support: emptySupportNudge().support,
       lastPromptAt: null,
       lastPromptKind: null
     },
@@ -596,18 +957,33 @@ function recordReviewSuccessInState(state, now = Date.now()) {
   if (successes === state.review.successes) return state;
   return withDue({ ...state, review: { ...state.review, successes } }, now);
 }
-function recordSupportActivityInState(state, elapsedMs, now = Date.now()) {
-  if (state.pro.activeMs >= SUPPORT_ACTIVE_REMINDER_MS || !Number.isFinite(elapsedMs) || elapsedMs <= 0) {
-    return state;
+function recordSupportActivityInState(state, elapsedMs, now = Date.now(), live = false) {
+  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return state;
+  const step = Math.floor(elapsedMs);
+  if (step <= 0) return state;
+  let next = state;
+  if (state.pro.activeMs < SUPPORT_ACTIVE_REMINDER_MS) {
+    next = {
+      ...next,
+      pro: {
+        ...next.pro,
+        activeMs: Math.min(SUPPORT_ACTIVE_REMINDER_MS, state.pro.activeMs + step)
+      }
+    };
   }
-  const activeMs = Math.min(
-    SUPPORT_ACTIVE_REMINDER_MS,
-    state.pro.activeMs + Math.floor(elapsedMs)
-  );
-  if (activeMs === state.pro.activeMs) return state;
-  return withDue({ ...state, pro: { ...state.pro, activeMs } }, now);
+  if (live && state.support.activeMs < SUPPORT_CARD_ACTIVE_MS) {
+    next = {
+      ...next,
+      support: {
+        ...next.support,
+        activeMs: Math.min(SUPPORT_CARD_ACTIVE_MS, state.support.activeMs + step)
+      }
+    };
+  }
+  if (next === state) return state;
+  return withDue(next, now);
 }
-const PRO_PROMPT_BODY = "Unlimited prepared video captions, file transcripts, translations and AI summaries — all on your device. Live captions stay free.";
+const PRO_PROMPT_BODY = "Unlimited prepared video captions, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Try Pro free for 7 days — no card required.";
 const PRO_REMINDER_COPY = {
   live: PRO_PROMPT_BODY,
   preloaded: PRO_PROMPT_BODY,
@@ -628,7 +1004,9 @@ const STYLES = `
     top: var(--toast-top, 12px);
     right: 12px;
     width: min(330px, calc(100vw - 24px));
-    overflow: hidden;
+    max-height: calc(100vh - var(--toast-top, 12px) - 12px);
+    overflow-x: hidden;
+    overflow-y: auto;
     pointer-events: auto;
     color: #f8fafc;
     color-scheme: dark;
@@ -657,7 +1035,7 @@ const STYLES = `
     to { width: 100%; }
   }
   .body {
-    padding: 11px 36px 12px 12px;
+    padding: 11px 64px 12px 12px;
     font-size: 12.5px;
     line-height: 1.45;
     color: #cbd5e1;
@@ -723,6 +1101,64 @@ const STYLES = `
     background: rgba(148, 163, 184, 0.16);
     color: #f8fafc;
   }
+  .pro-info-toggle {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid rgba(245, 158, 11, 0.42);
+    border-radius: 50%;
+    background: transparent;
+    color: #94a3b8;
+    line-height: 1;
+  }
+  .pro-info-toggle:hover,
+  .pro-info-toggle:focus-visible {
+    border-color: #fbbf24;
+    background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24;
+  }
+  .pro-info-toggle.info {
+    position: absolute;
+    top: 7px;
+    right: 33px;
+  }
+  .pro-info-toggle::after {
+    content: attr(data-tip);
+    position: absolute;
+    top: calc(100% + 7px);
+    right: -3px;
+    z-index: 30;
+    width: max-content;
+    max-width: 220px;
+    padding: 5px 8px;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    background: #0b1220;
+    box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-2px);
+    transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
+  }
+  .pro-info-toggle:hover::after,
+  .pro-info-toggle:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
   button:focus-visible {
     outline: 2px solid #f8fafc;
     outline-offset: 2px;
@@ -732,9 +1168,11 @@ const STYLES = `
   }
 `;
 class ProToast {
-  constructor(onUpgrade) {
+  constructor(onUpgrade, checkPro) {
     this.onUpgrade = onUpgrade;
+    this.checkPro = checkPro;
     const { host: host2, root } = createOverlayHost(HOST_ID, {
+      hidden: true,
       pointerEvents: "none"
     });
     this.hostEl = host2;
@@ -754,10 +1192,17 @@ class ProToast {
         </div>
         <span class="copy"></span>
       </div>
+      <button
+        class="info pro-info-toggle"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label="${PRO_INFO_TIP}"
+        data-tip="${PRO_INFO_TIP}"
+      >${PRO_INFO_ICON_SVG}</button>
+      <button class="dismiss" type="button" aria-label="Dismiss Brevier Pro message">×</button>
       <div class="actions">
         <button class="upgrade" type="button">Get Brevier Pro</button>
       </div>
-      <button class="dismiss" type="button" aria-label="Dismiss Brevier Pro message">×</button>
     `;
     root.append(style, this.toastEl);
     this.titleEl = this.find(".title");
@@ -765,11 +1210,13 @@ class ProToast {
     this.barEl = this.find(".bar span");
     this.upgradeButton = this.find(".upgrade");
     this.dismissButton = this.find(".dismiss");
+    this.infoButton = this.find(".info");
     this.upgradeButton.addEventListener("click", () => {
       this.hide();
       this.onUpgrade();
     });
     this.dismissButton.addEventListener("click", () => this.hide());
+    this.infoButton.addEventListener("click", () => this.openInfoDialog());
     this.toastEl.addEventListener("pointerenter", () => {
       this.hovered = true;
       this.syncPaused();
@@ -788,6 +1235,10 @@ class ProToast {
       this.focused = false;
       this.syncPaused();
     });
+    if (this.checkPro) {
+      window.addEventListener("focus", this.onWindowFocus);
+      document.addEventListener("visibilitychange", this.onVisibilityChange);
+    }
   }
   hostEl;
   toastEl;
@@ -796,16 +1247,43 @@ class ProToast {
   barEl;
   upgradeButton;
   dismissButton;
+  infoButton;
   timer = null;
   remainingMs = SUPPORT_TOAST_MS;
   startedAt = 0;
   hovered = false;
   focused = false;
+  infoOpen = false;
   visible = false;
+  onWindowFocus = () => {
+    this.hideIfPro();
+  };
+  onVisibilityChange = () => {
+    if (document.visibilityState === "visible") this.hideIfPro();
+  };
+  hideIfPro() {
+    if (!this.visible || !this.checkPro) return;
+    void this.checkPro().then((pro2) => {
+      if (pro2 && this.visible) this.hide();
+    }).catch(() => void 0);
+  }
+  openInfoDialog() {
+    if (this.infoOpen) return;
+    this.infoOpen = true;
+    this.syncPaused();
+    openProInfoDialog({
+      returnFocus: this.infoButton,
+      onClose: () => {
+        this.infoOpen = false;
+        this.syncPaused();
+      }
+    });
+  }
   show(feature, topOffset = 12) {
     this.titleEl.textContent = "Brevier Pro";
     this.bodyEl.textContent = PRO_REMINDER_COPY[feature];
     this.hostEl.style.setProperty("--toast-top", `${Math.max(12, Math.round(topOffset))}px`);
+    this.infoOpen = false;
     this.hovered = false;
     this.focused = false;
     this.visible = true;
@@ -820,12 +1298,19 @@ class ProToast {
   hide() {
     if (!this.visible && this.timer === null) return;
     this.visible = false;
+    this.infoOpen = false;
     this.clearTimer();
     this.barEl.classList.remove("run", "paused");
     this.hostEl.style.setProperty("display", "none", "important");
   }
   destroy() {
+    this.visible = false;
+    this.infoOpen = false;
     this.clearTimer();
+    if (this.checkPro) {
+      window.removeEventListener("focus", this.onWindowFocus);
+      document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    }
     this.hostEl.remove();
   }
   find(selector) {
@@ -835,7 +1320,7 @@ class ProToast {
   }
   syncPaused() {
     if (!this.visible) return;
-    if (this.hovered || this.focused) {
+    if (this.hovered || this.focused || this.infoOpen) {
       if (this.timer !== null) {
         this.remainingMs = Math.max(0, this.remainingMs - (Date.now() - this.startedAt));
         this.clearTimer();
@@ -947,7 +1432,7 @@ const DEFAULT_SETTINGS = {
   // Follow the browser's time zone and region until the user swaps it.
   pricingCurrency: "auto"
 };
-const MEASURED_TDT_LANGUAGES = /* @__PURE__ */ new Set(["en", "de", "fr", "es", "it"]);
+const MEASURED_TDT_LANGUAGES = new Set(PARAKEET_TDT_LANGUAGE_CODES);
 const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
   if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
     return {
@@ -963,9 +1448,9 @@ const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
     return {
       code: language.code,
       name: language.name,
-      engine: "parakeet",
-      model: PARAKEET_JA_MODEL.id,
-      sizeMB: PARAKEET_JA_MODEL.sizeMB,
+      engine: "haas",
+      model: HAAS_JA_MODEL.id,
+      sizeMB: HAAS_JA_MODEL.sizeMB,
       evidence: "measured"
     };
   }
@@ -983,13 +1468,14 @@ function bestModelFor(code) {
 }
 function autoEngineOrder(language) {
   const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "parakeet"] : ["qwen", "parakeet-tdt", "parakeet"];
+  const candidates = primary ? [primary, "parakeet", "qwen", "parakeet-tdt", "haas"] : ["qwen", "parakeet-tdt", "parakeet", "haas"];
   const order = [];
   for (const id of candidates) {
     if (order.includes(id)) continue;
     if (id === "qwen" && !supportsQwenLanguage(language)) continue;
     if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
     if (id === "parakeet" && !supportsParakeetLanguage(language)) continue;
+    if (id === "haas" && !supportsHaasLanguage(language)) continue;
     order.push(id);
   }
   return order;
@@ -1043,9 +1529,9 @@ function updateSupportNudge(update) {
 function recordReviewSuccess() {
   return updateSupportNudge(recordReviewSuccessInState);
 }
-function recordSupportActivity(elapsedMs) {
+function recordSupportActivity(elapsedMs, live = false) {
   return updateSupportNudge(
-    (current, now) => recordSupportActivityInState(current, elapsedMs, now)
+    (current, now) => recordSupportActivityInState(current, elapsedMs, now, live)
   );
 }
 function startSupportActivityTicker(options2) {
@@ -1061,7 +1547,7 @@ function startSupportActivityTicker(options2) {
     if (elapsed <= 0) return;
     busy2 = true;
     try {
-      const state = await recordSupportActivity(elapsed);
+      const state = await recordSupportActivity(elapsed, options2.feature() === "live");
       if (!active || !state.pro.due || !options2.canShow()) return;
       const request = { type: "support:claim" };
       const reply = await chrome.runtime.sendMessage(request);
@@ -1580,7 +2066,7 @@ function describeSummaryCard(input) {
     detail = "Chrome is downloading it once.";
   } else if (!allowed) {
     status = `You've used this month's ${quota.limit} free ${noun}.`;
-    detail = `Resets ${reset}.`;
+    detail = `Resets ${reset}. Brevier Pro removes the limit.`;
   } else if (failed) {
     status = "Couldn't write the summary.";
     detail = "Try again, or use a shorter transcript.";
@@ -2260,7 +2746,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-DXG76wOy.js", import.meta.url).href,
+      "" + new URL("worker-BuTv5DMD.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2576,7 +3062,8 @@ class GpuAsrEngine {
           total: message.fraction === null ? null : 100,
           file: message.file || `${this.label} model`,
           model: message.model ?? this.label,
-          sizeMB: message.sizeMB
+          sizeMB: message.sizeMB,
+          stage: message.stage ?? "speech"
         });
         return;
       case "caption":
@@ -3192,7 +3679,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-cfLLxQCB.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-DrWVqKRd.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -4946,6 +5433,9 @@ const ui = {
   copyModelsButton: element("copyModelsButton"),
   copyModelsStatus: element("copyModelsStatus"),
   upgradeButton: element("upgradeButton"),
+  limitRow: element("limitRow"),
+  introSupport: element("introSupport"),
+  proInfoToggle: element("studioProInfoToggle"),
   dropZone: element("dropZone"),
   pickFile: element("pickFile"),
   pasteTextButton: element("pasteTextButton"),
@@ -5078,7 +5568,7 @@ const summaryCardUi = {
 };
 const host = createStudioHost();
 const isDev = host.isDev;
-const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro removes the limit.";
+const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro makes translations unlimited (7-day free trial).";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
@@ -5171,10 +5661,23 @@ let supportActivity = null;
 function syncSupportActivity() {
   supportActivity?.setActive(lease.isHeld() || summaryRunning);
 }
+async function checkProStatus() {
+  try {
+    const reply = await chrome.runtime.sendMessage({
+      type: "support:pro-check"
+    });
+    return reply?.pro === true;
+  } catch {
+    return false;
+  }
+}
 function showStudioProToast(feature) {
-  studioProToast ??= new ProToast(() => {
-    void openUpgrade();
-  });
+  studioProToast ??= new ProToast(
+    () => {
+      void openUpgrade();
+    },
+    checkProStatus
+  );
   studioProToast.show(feature, 12);
 }
 function noteReviewSuccess() {
@@ -5697,6 +6200,8 @@ function paintQuota() {
 }
 function paintAccess() {
   setHidden(ui.upgradeButton, pro);
+  setHidden(ui.limitRow, pro);
+  setHidden(ui.introSupport, pro);
   setHidden(ui.historyNote, false);
   paintQuota();
   updateStartState();
@@ -6268,7 +6773,7 @@ async function startBatch() {
       paintAccess();
       void openUpgrade();
       setBatchStatus(
-        "No free file transcriptions left this month. Brevier Pro runs the whole queue."
+        "No free file transcriptions left this month. Brevier Pro runs the whole queue (7-day free trial)."
       );
       updateBatchState();
       return;
@@ -6916,7 +7421,7 @@ async function startTranscription() {
       hideProgress();
       void openUpgrade();
       setStatus(
-        "You have used this month's free file transcriptions. Brevier Pro removes the count limit."
+        "You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited (7-day free trial)."
       );
     } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
       setStatus(
@@ -7335,6 +7840,9 @@ function wireEvents() {
   for (const button of [ui.upgradeButton, ui.upgradeInline]) {
     button.addEventListener("click", () => void openUpgrade());
   }
+  ui.proInfoToggle.addEventListener("click", () => {
+    openProInfoDialog({ returnFocus: ui.proInfoToggle });
+  });
   ui.summaryUpgrade.addEventListener("click", () => void openUpgrade());
   ui.summaryAction.addEventListener("click", () => void generateSummary());
   ui.summaryCancel.addEventListener("click", () => cancelSummary());

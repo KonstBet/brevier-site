@@ -33,8 +33,8 @@
       content="Transcribe a local audio or video file into a timed transcript in Chrome. Two files a month free, any length. Nothing is uploaded."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/06-studio-file-transcription.png" />
-    <script type="module" crossorigin src="./assets/index-DvL9jCQc.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DUZRr6te.css">
+    <script type="module" crossorigin src="./assets/index-B9WHhXjm.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CFt96KGW.css">
   </head>
   <body>
     <header class="studio-header">
@@ -66,7 +66,7 @@
             Drop in one or more audio or video files. Brevier transcribes them locally, one at a
             time, into editable transcripts you can copy or export. Nothing is uploaded.
           </p>
-          <div class="limit-row" aria-label="File limits">
+          <div id="limitRow" class="limit-row" aria-label="File limits">
             <span class="limit-item">
               <span class="limit-label">Free</span>
               <span class="limit-value">2 transcriptions / month</span>
@@ -77,9 +77,23 @@
               <span class="limit-value">Unlimited</span>
             </span>
           </div>
-          <p class="intro-support">
+          <p id="introSupport" class="intro-support">
             <span class="support-tag">Support Development</span>
-            Buying Brevier Pro supports development of the project.
+            <span>Buying Brevier Pro supports development of the project.</span>
+            <button
+              id="studioProInfoToggle"
+              class="pro-info-toggle"
+              type="button"
+              aria-haspopup="dialog"
+              aria-label="What's included in Brevier Pro"
+              data-tip="What's included in Brevier Pro"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4" />
+                <path d="M8 7.3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+                <circle cx="8" cy="5.05" r="0.95" fill="currentColor" />
+              </svg>
+            </button>
           </p>
         </div>
 
@@ -507,7 +521,7 @@
       <details>
         <summary>Does it work offline?</summary>
         <p>
-          After the speech model has downloaded once (roughly 335 MB to 2.7 GB depending on the model),
+          After the speech model has downloaded once (roughly 442 MB to 2.7 GB depending on the model),
           transcription works without a network connection. On the web, the page itself still needs a
           connection the first time it loads.
         </p>

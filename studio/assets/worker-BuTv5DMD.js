@@ -33293,6 +33293,7 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
 options(PARAKEET_TDT_LANGUAGE_CODES);
 options(["ja"]);
 const PARAKEET_LANGUAGE = "ja";
+options(["ja"]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
   /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, PARAKEET_LANGUAGE])
 );
@@ -33319,16 +33320,35 @@ const QWEN_MODELS = {
 };
 const QWEN_MODEL = QWEN_MODELS[DEFAULT_QWEN_MODEL];
 const PARAKEET_TDT_MODEL = {
-  id: "Olicorne/parakeet-tdt-0.6b-v3-ultra-onnx",
+  id: "konstbet/transcribepsy2-0.6b-onnx",
   encoder: "w4a8/encoder-model.w4a8.onnx",
   cpuEncoder: "int8/encoder-model.int8.onnx",
   decoder: "int8/decoder_joint-model.int8.onnx",
   vocab: "vocab.txt",
-  encoderSize: 383355483,
-  cpuEncoderSize: 649431593,
-  decoderSize: 18203490,
-  sizeMB: 335,
-  cpuSizeMB: 610
+  encoderSize: 424076806,
+  cpuEncoderSize: 690152964,
+  decoderSize: 18214841,
+  sizeMB: 442,
+  cpuSizeMB: 709
+};
+const HAAS_JA_MODEL = {
+  id: "third-intelligence/Haas-ja-v1.5-ONNX",
+  gpuDir: "Haas-ja-v1.5-fp16",
+  cpuDir: "Haas-ja-v1.5-int8",
+  encoderWeights: "encoder_weights.bin",
+  encoderGraph: "encoder.onnx",
+  decoderStep: "decoder_step.onnx",
+  decoderJoint: "decoder_joint.onnx",
+  config: "config.json",
+  vocab: "vocab.json",
+  tokenizer: "tokenizer.json",
+  melWindow: "mel_window.f32",
+  melFilterbank: "mel_filterbank.f32",
+  gpuWeightsSize: 1241037824,
+  cpuWeightsSize: 655100928,
+  decoderStepSize: 25046229,
+  sizeMB: 1275,
+  cpuSizeMB: 689
 };
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -34092,6 +34112,320 @@ function zstdResponse(source, rawSize, file) {
       "content-length": String(rawSize)
     }
   });
+}
+function fft512(re, im) {
+  const n = 512;
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) {
+      const tr2 = re[i];
+      re[i] = re[j];
+      re[j] = tr2;
+      const ti2 = im[i];
+      im[i] = im[j];
+      im[j] = ti2;
+    }
+  }
+  for (let len2 = 2; len2 <= n; len2 <<= 1) {
+    const ang = -2 * Math.PI / len2;
+    const wr2 = Math.cos(ang), wi = Math.sin(ang);
+    const half = len2 >> 1;
+    for (let i = 0; i < n; i += len2) {
+      let cwr = 1, cwi = 0;
+      for (let k = 0; k < half; k++) {
+        const ur2 = re[i + k], ui2 = im[i + k];
+        const vr2 = re[i + k + half] * cwr - im[i + k + half] * cwi;
+        const vi = re[i + k + half] * cwi + im[i + k + half] * cwr;
+        re[i + k] = ur2 + vr2;
+        im[i + k] = ui2 + vi;
+        re[i + k + half] = ur2 - vr2;
+        im[i + k + half] = ui2 - vi;
+        const nwr = cwr * wr2 - cwi * wi;
+        cwi = cwr * wi + cwi * wr2;
+        cwr = nwr;
+      }
+    }
+  }
+}
+class HaasFrontend {
+  constructor(windowArr, bankArr, cfg) {
+    this.cfg = cfg;
+    if (cfg.n_fft !== 512) {
+      throw new Error(`Haas frontend expects n_fft 512, got ${cfg.n_fft}`);
+    }
+    const padded = new Float32Array(cfg.n_fft);
+    const left = Math.floor((cfg.n_fft - windowArr.length) / 2);
+    padded.set(windowArr, left);
+    this.window = padded;
+    this.bank = bankArr;
+  }
+  window;
+  bank;
+  compute(audio) {
+    const { n_fft: nFft, hop, preemph, log_guard: guard, std_eps: eps, n_mels: nMels } = this.cfg;
+    const nBins = nFft / 2 + 1;
+    const half = nFft / 2;
+    const frames = Math.floor(audio.length / hop);
+    if (frames === 0) return new Float32Array(0);
+    const sig = new Float32Array(audio.length + 2 * half);
+    sig[half] = audio[0];
+    for (let i = 1; i < audio.length; i++) {
+      sig[half + i] = audio[i] - preemph * audio[i - 1];
+    }
+    const mel = new Float32Array(nMels * frames);
+    const re = new Float32Array(nFft);
+    const im = new Float32Array(nFft);
+    const power = new Float32Array(nBins);
+    for (let f = 0; f < frames; f++) {
+      const base = f * hop;
+      for (let i = 0; i < nFft; i++) {
+        re[i] = sig[base + i] * this.window[i];
+        im[i] = 0;
+      }
+      fft512(re, im);
+      for (let b = 0; b < nBins; b++) power[b] = re[b] * re[b] + im[b] * im[b];
+      for (let m = 0; m < nMels; m++) {
+        let acc = 0;
+        const row = m * nBins;
+        for (let b = 0; b < nBins; b++) acc += this.bank[row + b] * power[b];
+        mel[f * nMels + m] = Math.log(acc + guard);
+      }
+    }
+    const out = new Float32Array(frames * nMels);
+    for (let m = 0; m < nMels; m++) {
+      let sum = 0;
+      for (let f = 0; f < frames; f++) sum += mel[f * nMels + m];
+      const mean2 = sum / frames;
+      let std = 0;
+      if (frames > 1) {
+        let sq = 0;
+        for (let f = 0; f < frames; f++) {
+          const d = mel[f * nMels + m] - mean2;
+          sq += d * d;
+        }
+        std = Math.sqrt(sq / (frames - 1));
+      }
+      const scale = 1 / (std + eps);
+      for (let f = 0; f < frames; f++) {
+        out[f * nMels + m] = (mel[f * nMels + m] - mean2) * scale;
+      }
+    }
+    return out;
+  }
+}
+function decodeUtf8Run(bytes) {
+  let out = "";
+  let i = 0;
+  while (i < bytes.length) {
+    const lead = bytes[i];
+    const size = lead < 128 ? 1 : lead < 224 ? 2 : lead < 240 ? 3 : 4;
+    try {
+      out += new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(i, i + size));
+      i += size;
+    } catch {
+      out += "�";
+      i += 1;
+    }
+  }
+  return out;
+}
+const BYTE_PIECE = /^<0x([0-9A-Fa-f]{2})>$/;
+const UNKNOWN_TEXT = " ⁇ ";
+function detokenize(pieces, punctuation, control) {
+  let text = "";
+  let run = [];
+  const flush = () => {
+    if (run.length) {
+      text += decodeUtf8Run(new Uint8Array(run));
+      run = [];
+    }
+  };
+  for (const piece of pieces) {
+    const match = BYTE_PIECE.exec(piece);
+    if (match) {
+      run.push(parseInt(match[1], 16));
+      continue;
+    }
+    flush();
+    if (piece === "<unk>") text += UNKNOWN_TEXT;
+    else if (!control.has(piece)) text += piece.replace(/▁/g, " ");
+  }
+  flush();
+  const punct = new Set(punctuation);
+  let kept = "";
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    if (/\s/u.test(c) && i + 1 < chars.length && punct.has(chars[i + 1])) continue;
+    kept += c;
+  }
+  return kept.trim();
+}
+async function loadOrt() {
+  const mod = await import("./ort.bundle.min-BVN-fSK-.js");
+  return mod.default ?? mod;
+}
+async function loadHaasRuntime(options2) {
+  const ort = await loadOrt();
+  if (ort.env?.wasm) {
+    ort.env.wasm.wasmPaths = options2.wasmPaths;
+    ort.env.wasm.proxy = false;
+    ort.env.wasm.numThreads = options2.cpuThreads;
+    ort.env.wasm.simd = true;
+  }
+  const [config, vocab, tokenizerJson, windowArr, bankArr] = await Promise.all([
+    (await fetch(options2.configUrl)).json(),
+    (await fetch(options2.vocabUrl)).json(),
+    (await fetch(options2.tokenizerUrl)).json(),
+    (await fetch(options2.melWindowUrl)).arrayBuffer(),
+    (await fetch(options2.melFilterbankUrl)).arrayBuffer()
+  ]);
+  const control = new Set(
+    (tokenizerJson.pieces ?? []).filter((p) => p.kind === "control").map((p) => p.piece)
+  );
+  const frontend = new HaasFrontend(
+    new Float32Array(windowArr),
+    new Float32Array(bankArr),
+    config.mel
+  );
+  const sessionOpts = (providers) => ({
+    executionProviders: providers,
+    graphOptimizationLevel: "all"
+  });
+  const encoderProviders = options2.backend === "webgpu" ? ["webgpu", "wasm"] : ["wasm"];
+  const encoder = await ort.InferenceSession.create(options2.encoderUrl, {
+    ...sessionOpts(encoderProviders),
+    externalData: [{ path: options2.weightsName, data: options2.weightsUrl }]
+  });
+  const decStep = await ort.InferenceSession.create(
+    options2.decoderStepUrl,
+    sessionOpts(["wasm"])
+  );
+  const decJoint = await ort.InferenceSession.create(
+    options2.decoderJointUrl,
+    sessionOpts(["wasm"])
+  );
+  const verbatimIndex = config.modes.indexOf("verbatim");
+  const modeIndex = verbatimIndex >= 0 ? verbatimIndex : 0;
+  async function transcribe(audio) {
+    const framesIn = Math.floor(audio.length / config.mel.hop);
+    if (framesIn === 0) return "";
+    const timeMajor = frontend.compute(audio);
+    const melT = new Float32Array(timeMajor.length);
+    for (let f = 0; f < framesIn; f++) {
+      for (let m = 0; m < config.mel.n_mels; m++) {
+        melT[m * framesIn + f] = timeMajor[f * config.mel.n_mels + m];
+      }
+    }
+    const mel = new ort.Tensor("float32", melT, [1, config.mel.n_mels, framesIn]);
+    const dim = config.speaker_embedding_dim;
+    const spkEmb = new ort.Tensor("float32", new Float32Array(dim), [1, dim]);
+    const spkW = new ort.Tensor("float32", new Float32Array(1), [1]);
+    let projected = null;
+    let encodedLength = null;
+    let state = null;
+    let modeTensor = null;
+    let predProj = null;
+    try {
+      const outs = await encoder.run({ mel, speaker_embedding: spkEmb, speaker_weight: spkW });
+      projected = outs.encoded_projected;
+      encodedLength = outs.encoded_length;
+      const frames = Number(encodedLength.data[0]);
+      const data = projected.data;
+      const jointDim = config.joint_dim;
+      const blankId = config.blank_id;
+      const durations = config.durations;
+      const maxSymbols = config.max_symbols;
+      const labels = [];
+      state = new ort.Tensor("float32", new Float32Array(config.state_size), [1, config.state_size]);
+      modeTensor = new ort.Tensor("int32", new Int32Array([modeIndex]), [1]);
+      const frameTensor = (t) => {
+        const slice3 = data.subarray(t * jointDim, (t + 1) * jointDim);
+        return new ort.Tensor("float32", slice3.slice(), [1, jointDim]);
+      };
+      const pick2 = (tokenArr, durArr) => {
+        const token = Number(tokenArr.data[0]);
+        let duration = durations[Number(durArr.data[0])];
+        if (token === blankId && duration === 0) duration = 1;
+        return [token, duration];
+      };
+      const runStep = async (label2, frame) => {
+        const ft2 = frameTensor(frame);
+        const labelTensor = new ort.Tensor("int32", new Int32Array([label2]), [1]);
+        const o = await decStep.run({
+          label: labelTensor,
+          decoder_state: state,
+          mode: modeTensor,
+          encoded_projected: ft2
+        });
+        const picked = pick2(o.token, o.duration);
+        ft2.dispose?.();
+        labelTensor.dispose?.();
+        o.token.dispose?.();
+        o.duration.dispose?.();
+        o.label_logits?.dispose?.();
+        const oldState = state;
+        const oldProj = predProj;
+        predProj = o.decoder_projected;
+        state = o.next_decoder_state;
+        oldState?.dispose?.();
+        oldProj?.dispose?.();
+        return picked;
+      };
+      const runJoint = async (frame) => {
+        const ft2 = frameTensor(frame);
+        const o = await decJoint.run({
+          encoded_projected: ft2,
+          decoder_projected: predProj
+        });
+        const picked = pick2(o.token, o.duration);
+        ft2.dispose?.();
+        o.token.dispose?.();
+        o.duration.dispose?.();
+        o.label_logits?.dispose?.();
+        return picked;
+      };
+      if (frames > 0) {
+        let pending2 = await runStep(blankId, 0);
+        let t = 0;
+        let lastTime = -1;
+        let repeats = 0;
+        while (t < frames) {
+          let labelTime = t;
+          let [token, duration] = pending2 !== null ? pending2 : await runJoint(t);
+          t += duration;
+          while (token === blankId && t < frames) {
+            labelTime = t;
+            [token, duration] = await runJoint(t);
+            t += duration;
+          }
+          if (token === blankId) break;
+          labels.push(token);
+          repeats = lastTime === labelTime ? repeats + 1 : 1;
+          lastTime = labelTime;
+          if (t < frames && maxSymbols !== null && repeats >= maxSymbols && lastTime === t) t += 1;
+          pending2 = await runStep(token, Math.min(t, frames - 1));
+        }
+      }
+      return detokenize(
+        labels.map((id) => vocab[id] ?? "<unk>"),
+        config.punctuation,
+        control
+      );
+    } finally {
+      mel.dispose?.();
+      spkEmb.dispose?.();
+      spkW.dispose?.();
+      state?.dispose?.();
+      predProj?.dispose?.();
+      modeTensor?.dispose?.();
+      encodedLength?.dispose?.();
+      projected?.dispose?.();
+    }
+  }
+  return { transcribe };
 }
 const QWEN_CACHE = "qwen-asr-v1";
 const QWEN_ASR_TEXT_ID = 151704;
@@ -37219,7 +37553,8 @@ class StatefulStreamingTranscriber {
 const STUDIO_GPU_SECONDS = {
   qwen: 20,
   parakeet: 60,
-  "parakeet-tdt": 60
+  "parakeet-tdt": 60,
+  haas: 60
 };
 const STUDIO_CPU_SECONDS = 20;
 const PRELOAD_SECONDS = 15;
@@ -37869,7 +38204,8 @@ const MIN_MEAN_PROBABILITY = 0.05;
 const INTERIM_DEFAULTS = {
   qwen: { first: 2, step: 2.5 },
   parakeet: { first: 0.5, step: 0.7 },
-  "parakeet-tdt": { first: 0.8, step: 1.2 }
+  "parakeet-tdt": { first: 0.8, step: 1.2 },
+  haas: { first: 0.8, step: 1.2 }
 };
 const DECODE_TIMEOUT_MS = 25e3;
 const CPU_DECODE_TIMEOUT_MS = 12e4;
@@ -37891,6 +38227,7 @@ class EngineStallError extends Error {
 let qwen = null;
 let ctc = null;
 let tdt = null;
+let haas = null;
 let language;
 let family = "qwen";
 let label = "Qwen3-ASR";
@@ -38110,7 +38447,8 @@ function reportProgress(progress) {
     file: baseName(progress.file ?? ""),
     fraction,
     model: progressModel,
-    sizeMB: progressSizeMB
+    sizeMB: progressSizeMB,
+    stage: "speech"
   });
 }
 function speakerCoveredSamples() {
@@ -38155,7 +38493,8 @@ function postSpeakerProgress(message) {
     file: message.file,
     fraction: message.fraction,
     model: message.model,
-    ...message.sizeMB !== void 0 ? { sizeMB: message.sizeMB } : {}
+    ...message.sizeMB !== void 0 ? { sizeMB: message.sizeMB } : {},
+    stage: "speakers"
   };
   if (speakerProgressGated) {
     pendingSpeakerProgress = progress;
@@ -38425,6 +38764,29 @@ async function getTdtFile(path, rawSize) {
     return getModelFile(tdtModel.id, path, { progress: reportDownload });
   }
 }
+async function getHaasFile(path, rawSize) {
+  if (!rawSize) {
+    return getModelFile(HAAS_JA_MODEL.id, path, { progress: reportDownload });
+  }
+  const options2 = {
+    progress: reportDownload,
+    fetchModel: async (url) => {
+      const response = await fetch(`${url}.zst`);
+      if (!response.ok) {
+        console.info("[haas] compressed model missing, using raw", path);
+        return fetch(url);
+      }
+      console.info("[haas] compressed model", path);
+      return zstdResponse(response, rawSize, path);
+    }
+  };
+  try {
+    return await getModelFile(HAAS_JA_MODEL.id, path, options2);
+  } catch (error) {
+    console.warn("[haas] compressed model failed, using raw", path, error);
+    return getModelFile(HAAS_JA_MODEL.id, path, { progress: reportDownload });
+  }
+}
 async function loadTranscriber(gpu) {
   const cpuThreads = ortThreadCount();
   gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
@@ -38468,6 +38830,49 @@ async function loadTranscriber(gpu) {
     applyTdtOverrides();
     return;
   }
+  if (family === "haas") {
+    if (haas) return;
+    const dir = gpu ? HAAS_JA_MODEL.gpuDir : HAAS_JA_MODEL.cpuDir;
+    const weightsSize = gpu ? HAAS_JA_MODEL.gpuWeightsSize : HAAS_JA_MODEL.cpuWeightsSize;
+    const at = (name) => `${dir}/${name}`;
+    const [
+      encoderUrl,
+      weightsUrl,
+      decoderStepUrl,
+      decoderJointUrl,
+      configUrl,
+      vocabUrl,
+      tokenizerUrl,
+      melWindowUrl,
+      melFilterbankUrl
+    ] = await Promise.all([
+      getHaasFile(at(HAAS_JA_MODEL.encoderGraph)),
+      getHaasFile(at(HAAS_JA_MODEL.encoderWeights), weightsSize),
+      getHaasFile(at(HAAS_JA_MODEL.decoderStep), HAAS_JA_MODEL.decoderStepSize),
+      getHaasFile(at(HAAS_JA_MODEL.decoderJoint)),
+      getHaasFile(at(HAAS_JA_MODEL.config)),
+      getHaasFile(at(HAAS_JA_MODEL.vocab)),
+      getHaasFile(at(HAAS_JA_MODEL.tokenizer)),
+      getHaasFile(at(HAAS_JA_MODEL.melWindow)),
+      getHaasFile(at(HAAS_JA_MODEL.melFilterbank))
+    ]);
+    haas = await loadHaasRuntime({
+      encoderUrl,
+      weightsUrl,
+      weightsName: HAAS_JA_MODEL.encoderWeights,
+      decoderStepUrl,
+      decoderJointUrl,
+      configUrl,
+      vocabUrl,
+      tokenizerUrl,
+      melWindowUrl,
+      melFilterbankUrl,
+      backend: gpu ? "webgpu" : "wasm",
+      wasmPaths: ortWasmBaseUrl,
+      cpuThreads
+    });
+    return;
+  }
   if (family === "parakeet") {
     if (ctc) return;
     const dtype = gpu ? dtypeOption : cpuDtype ?? dtypeOption;
@@ -38490,6 +38895,7 @@ function engineReady() {
   if (family === "qwen") return qwen !== null;
   if (family === "parakeet") return ctc !== null;
   if (family === "parakeet-tdt") return tdt !== null;
+  if (family === "haas") return haas !== null;
   return false;
 }
 function applyTdtOverrides() {
@@ -38509,6 +38915,10 @@ async function transcribeAudio(audio) {
     if (!tdt) return "";
     const result = await tdt.transcribe(normalized, SAMPLE_RATE, { enableProfiling: false });
     return result.utterance_text ?? "";
+  }
+  if (family === "haas") {
+    if (!haas) return "";
+    return haas.transcribe(normalized);
   }
   if (family === "parakeet") {
     if (!ctc) return "";

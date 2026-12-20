@@ -293,6 +293,71 @@ button {
   white-space: nowrap;
 }
 
+.intro-support .pro-info-toggle {
+  margin: -2px 0;
+}
+
+/* Round i trigger for the Studio intro: hover/focus shows a short label,
+   click opens the shared Pro info modal. */
+.pro-info-toggle {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--lc-border-control) 70%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--lc-text-secondary);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pro-info-toggle:hover,
+.pro-info-toggle:focus-visible {
+  border-color: var(--lc-support-hover);
+  background: color-mix(in srgb, var(--lc-support) 14%, transparent);
+  color: var(--lc-support-hover);
+}
+
+.pro-info-toggle::after {
+  content: attr(data-tip);
+  position: absolute;
+  top: calc(100% + 7px);
+  right: -4px;
+  z-index: 30;
+  width: max-content;
+  max-width: 230px;
+  padding: 5px 8px;
+  border: 1px solid var(--lc-border-control);
+  border-radius: 7px;
+  background: var(--lc-bg);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+  color: var(--lc-text);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition: opacity 120ms ease, transform 120ms ease, visibility 120ms ease;
+}
+
+.pro-info-toggle:hover::after,
+.pro-info-toggle:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 .limit-divider {
   width: 1px;
   height: 12px;

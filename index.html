@@ -44,7 +44,7 @@
         "operatingSystem": "Windows, macOS, Linux, ChromeOS",
         "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional speaker detection and Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
         "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "1.0.0",
+        "softwareVersion": "1.1.0",
         "offers": [
           { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
           { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
@@ -56,7 +56,7 @@
         ],
         "featureList": [
           "On-device live captions for any Chrome tab",
-          "Three on-device engines: Parakeet JA, Parakeet TDT, and Qwen3-ASR",
+          "Four on-device engines: Haas JA, Parakeet JA, Parakeet TDT, and Qwen3-ASR",
           "All 39 languages free, with bilingual original + translation captions",
           "On-device caption translation with Chrome's built-in translator or Hy-MT3",
           "Optional on-device speaker detection with turn dashes in captions and renameable speaker names in Studio and Notes",
@@ -110,7 +110,7 @@
             "name": "Does Brevier work offline?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "After the first model download, yes. Models are cached locally and reused — roughly 335 MB to 2.7 GB depending on the engine and model. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
+              "text": "After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB depending on the engine and model. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
             }
           },
           {
@@ -300,9 +300,9 @@
               </p>
             </article>
             <article class="card">
-              <h3>Three on-device engines</h3>
+              <h3>Four on-device engines</h3>
               <p>
-                Parakeet JA, Parakeet TDT, and Qwen3-ASR all run inside Chrome with WebAssembly and WebGPU. Auto
+                Haas JA, Parakeet JA, Parakeet TDT, and Qwen3-ASR all run inside Chrome with WebAssembly and WebGPU. Auto
                 picks the best engine for the language and switches if one cannot load.
               </p>
             </article>
@@ -349,7 +349,7 @@
             <article class="card">
               <h3>Works offline</h3>
               <p>
-                Models download once (roughly 335 MB to 2.7 GB, plus about 121–398 MB if you turn on speaker
+                Models download once (roughly 442 MB to 2.7 GB, plus about 121–398 MB if you turn on speaker
                 detection) and are cached for offline use. After that, captions need no network at all.
               </p>
             </article>
@@ -446,21 +446,21 @@
           <h2>Three on-device engines. 39 languages.</h2>
           <p class="section-lead">
             Auto picks the right engine for the language and falls back automatically if one cannot load.
-            Everything runs inside Chrome — models are downloaded once and cached for offline use. All three
+            Everything runs inside Chrome — models are downloaded once and cached for offline use. All four
             engines use WebGPU when available and fall back to CPU transcription; WebGPU is recommended for live
             speed.
           </p>
           <div class="engine-grid">
             <article class="card engine">
               <span class="chip solid">Japanese</span>
-              <h3>Parakeet JA</h3>
+              <h3>Haas JA</h3>
               <p>
-                Japanese only. Fastest Japanese live text, in tens of milliseconds, with the final line the moment a
-                sentence ends.
+                Japanese only. Our most accurate Japanese model, with live text about a second after speech
+                starts and the final line at sentence end.
               </p>
               <div class="chip-row">
                 <span class="chip">Japanese</span>
-                <span class="chip">≈486 MB once</span>
+                <span class="chip">≈1.3 GB once</span>
                 <span class="chip">Live text</span>
               </div>
             </article>
@@ -469,7 +469,7 @@
               <h3>Parakeet TDT</h3>
               <p>
                 A multilingual transducer for 25 European languages — English, German, French, Spanish, Italian,
-                Greek, and more. Fast, accurate, and about 335 MB.
+                Greek, and more. Fast, accurate, and about 442 MB.
               </p>
               <div class="chip-row">
                 <span class="chip">English</span>
@@ -485,7 +485,7 @@
               <h3>Qwen3-ASR</h3>
               <p>
                 Two model sizes for Chinese, Korean, Arabic, Hindi, Turkish, and more — including the languages
-                Parakeet JA and Parakeet TDT do not cover. 0.6B (about 0.9–1.3 GB) is faster; 1.7B (about 2.0–2.7 GB) is more accurate.
+                Haas JA and Parakeet TDT do not cover. 0.6B (about 0.9–1.3 GB) is faster; 1.7B (about 2.0–2.7 GB) is more accurate.
               </p>
               <div class="chip-row">
                 <span class="chip">Chinese</span>
@@ -614,7 +614,7 @@
           <details>
             <summary>Does Brevier work offline?</summary>
             <p>
-              After the first model download, yes. Models are cached locally and reused — roughly 335 MB to 2.7 GB
+              After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB
               depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web
               Studio caches its models the same way; the page itself still needs a connection the first time it
               loads.
