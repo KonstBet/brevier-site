@@ -23295,46 +23295,6 @@ var WhisperProcessor = class extends Processor {
     return await this.feature_extractor(audio);
   }
 };
-var AutoProcessor = class {
-  /** @type {typeof Processor.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
-    const preprocessorConfig = await getModelJSON(
-      pretrained_model_name_or_path,
-      IMAGE_PROCESSOR_NAME,
-      true,
-      options2
-    );
-    const { image_processor_type, feature_extractor_type, processor_class } = preprocessorConfig;
-    if (processor_class && processors_exports[processor_class]) {
-      return processors_exports[processor_class].from_pretrained(pretrained_model_name_or_path, options2);
-    }
-    if (!image_processor_type && !feature_extractor_type) {
-      throw new Error("No `image_processor_type` or `feature_extractor_type` found in the config.");
-    }
-    const components = {};
-    if (image_processor_type) {
-      const image_processor_class = image_processors_exports[image_processor_type.replace(/Fast$/, "")];
-      if (!image_processor_class) {
-        throw new Error(`Unknown image_processor_type: '${image_processor_type}'.`);
-      }
-      components.image_processor = new image_processor_class(preprocessorConfig);
-    }
-    if (feature_extractor_type) {
-      const image_processor_class = image_processors_exports[feature_extractor_type];
-      if (image_processor_class) {
-        components.image_processor = new image_processor_class(preprocessorConfig);
-      } else {
-        const feature_extractor_class = feature_extractors_exports[feature_extractor_type];
-        if (!feature_extractor_class) {
-          throw new Error(`Unknown feature_extractor_type: '${feature_extractor_type}'.`);
-        }
-        components.feature_extractor = new feature_extractor_class(preprocessorConfig);
-      }
-    }
-    const config = {};
-    return new Processor(config, components, null);
-  }
-};
 async function loadConfig(pretrained_model_name_or_path, options2) {
   return await getModelJSON(pretrained_model_name_or_path, "config.json", true, options2);
 }
@@ -32681,9 +32641,9 @@ var AutoModel = class extends PretrainedMixin {
 (class extends PretrainedMixin {
   static MODEL_CLASS_MAPPINGS = [MODEL_MAPPINGS.MODEL_FOR_MASK_GENERATION_MAPPING_NAMES];
 });
-var AutoModelForCTC = class extends PretrainedMixin {
+(class extends PretrainedMixin {
   static MODEL_CLASS_MAPPINGS = [MODEL_MAPPINGS.MODEL_FOR_CTC_MAPPING_NAMES];
-};
+});
 (class extends PretrainedMixin {
   static MODEL_CLASS_MAPPINGS = [MODEL_MAPPINGS.MODEL_FOR_AUDIO_CLASSIFICATION_MAPPING_NAMES];
 });
@@ -33291,11 +33251,10 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
   "uk"
 ];
 options(PARAKEET_TDT_LANGUAGE_CODES);
-options(["ja"]);
-const PARAKEET_LANGUAGE = "ja";
-options(["ja"]);
+const HAAS_LANGUAGE = "ja";
+options([HAAS_LANGUAGE]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
-  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, PARAKEET_LANGUAGE])
+  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
 );
 options(SUPPORTED_LANGUAGE_CODES);
 new Set(QWEN_LANGUAGE_CODES);
@@ -33332,7 +33291,7 @@ const PARAKEET_TDT_MODEL = {
   cpuSizeMB: 709
 };
 const HAAS_JA_MODEL = {
-  id: "third-intelligence/Haas-ja-v1.5-ONNX",
+  id: "konstbet/Haas-ja-v1.5-ONNX",
   gpuDir: "Haas-ja-v1.5-fp16",
   cpuDir: "Haas-ja-v1.5-int8",
   encoderWeights: "encoder_weights.bin",
@@ -33347,8 +33306,8 @@ const HAAS_JA_MODEL = {
   gpuWeightsSize: 1241037824,
   cpuWeightsSize: 655100928,
   decoderStepSize: 25046229,
-  sizeMB: 1275,
-  cpuSizeMB: 689
+  sizeMB: 962,
+  cpuSizeMB: 607
 };
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -37552,7 +37511,6 @@ class StatefulStreamingTranscriber {
 }
 const STUDIO_GPU_SECONDS = {
   qwen: 20,
-  parakeet: 60,
   "parakeet-tdt": 60,
   haas: 60
 };
@@ -37568,21 +37526,6 @@ function batchMaxUtteranceSeconds(family2, profile, gpu, requestedSeconds) {
     return limit;
   }
   return Math.min(requestedSeconds, limit);
-}
-function ctcGreedyIds(logits, frames, vocab) {
-  const blank = vocab - 1;
-  const ids = [];
-  let previous = -1;
-  for (let frame = 0; frame < frames; frame++) {
-    const base = frame * vocab;
-    let best = 0;
-    for (let i = 1; i < vocab; i++) {
-      if (logits[base + i] > logits[base + best]) best = i;
-    }
-    if (best !== blank && best !== previous) ids.push(best);
-    previous = best;
-  }
-  return ids;
 }
 function totalSamples(queued, incoming) {
   let total = incoming;
@@ -38203,7 +38146,6 @@ const ENERGY_SPEECH_RMS = 5e-3;
 const MIN_MEAN_PROBABILITY = 0.05;
 const INTERIM_DEFAULTS = {
   qwen: { first: 2, step: 2.5 },
-  parakeet: { first: 0.5, step: 0.7 },
   "parakeet-tdt": { first: 0.8, step: 1.2 },
   haas: { first: 0.8, step: 1.2 }
 };
@@ -38225,18 +38167,15 @@ class EngineStallError extends Error {
   }
 }
 let qwen = null;
-let ctc = null;
 let tdt = null;
 let haas = null;
 let language;
 let family = "qwen";
 let label = "Qwen3-ASR";
 let ortWasmBaseUrl = "";
-let dtypeOption = "q4";
 let modelId = QWEN_MODEL.id;
 let sizeMB;
 let cpuSizeMB;
-let cpuDtype;
 let forceCpu = false;
 let qwenVariant;
 let batchMode = false;
@@ -38435,7 +38374,6 @@ function baseName(file) {
   return parts[parts.length - 1] || file;
 }
 function reportProgress(progress) {
-  if (progress.status !== "progress" && progress.status !== "download") return;
   const total = typeof progress.total === "number" ? progress.total : 0;
   const loaded = typeof progress.loaded === "number" ? progress.loaded : 0;
   const fraction = total > 0 ? Math.min(1, loaded / total) : null;
@@ -38703,7 +38641,7 @@ function configureEnv(gpu) {
   if (wasm) {
     wasm.wasmPaths = ortWasmBaseUrl;
     wasm.proxy = false;
-    wasm.numThreads = family === "parakeet" && !gpu ? ortThreadCount() : 1;
+    wasm.numThreads = 1;
   }
   env.allowLocalModels = true;
   env.allowRemoteModels = true;
@@ -38739,7 +38677,7 @@ function chooseBackend(gpu, f16) {
   progressSizeMB = gpu && gpuSize ? sizeMB : cpuSizeMB ?? sizeMB;
 }
 function reportDownload(progress) {
-  reportProgress({ status: "progress", loaded: progress.loaded, total: progress.total, file: progress.file });
+  reportProgress({ loaded: progress.loaded, total: progress.total, file: progress.file });
 }
 async function getTdtFile(path, rawSize) {
   if (!rawSize) {
@@ -38873,27 +38811,9 @@ async function loadTranscriber(gpu) {
     });
     return;
   }
-  if (family === "parakeet") {
-    if (ctc) return;
-    const dtype = gpu ? dtypeOption : cpuDtype ?? dtypeOption;
-    const model = await AutoModelForCTC.from_pretrained(modelId, {
-      device: gpu ? "webgpu" : "wasm",
-      dtype,
-      progress_callback: reportProgress
-    });
-    const processor = await AutoProcessor.from_pretrained(modelId, {
-      progress_callback: reportProgress
-    });
-    const tokenizer = await AutoTokenizer.from_pretrained(modelId, {
-      progress_callback: reportProgress
-    });
-    ctc = { model, processor, tokenizer };
-    return;
-  }
 }
 function engineReady() {
   if (family === "qwen") return qwen !== null;
-  if (family === "parakeet") return ctc !== null;
   if (family === "parakeet-tdt") return tdt !== null;
   if (family === "haas") return haas !== null;
   return false;
@@ -38919,26 +38839,6 @@ async function transcribeAudio(audio) {
   if (family === "haas") {
     if (!haas) return "";
     return haas.transcribe(normalized);
-  }
-  if (family === "parakeet") {
-    if (!ctc) return "";
-    const inputs = await ctc.processor(normalized);
-    try {
-      const output = await ctc.model(inputs);
-      try {
-        const ids = ctcGreedyIds(
-          output.logits.data,
-          output.logits.dims[1],
-          output.logits.dims[2]
-        );
-        if (ids.length === 0) return "";
-        return ctc.tokenizer.decode(ids, { skip_special_tokens: true });
-      } finally {
-        output.logits.dispose?.();
-      }
-    } finally {
-      for (const tensor of Object.values(inputs)) tensor.dispose?.();
-    }
   }
   return "";
 }
@@ -39238,12 +39138,10 @@ async function handle(request) {
       family = request.family ?? "qwen";
       label = request.label ?? "Qwen3-ASR";
       ortWasmBaseUrl = request.ortWasmBaseUrl;
-      if (request.dtype) dtypeOption = request.dtype;
       if (request.model) modelId = request.model;
       if (request.qwenVariant) qwenVariant = request.qwenVariant;
       if (request.sizeMB) sizeMB = request.sizeMB;
       if (request.cpuSizeMB) cpuSizeMB = request.cpuSizeMB;
-      if (request.cpuDtype) cpuDtype = request.cpuDtype;
       forceCpu = request.forceCpu === true;
       if (request.tdt) tdtModel = request.tdt;
       linePrefix = request.linePrefix ? `${request.linePrefix}-` : "";
@@ -39252,7 +39150,7 @@ async function handle(request) {
       speakerProgressGated = false;
       pendingSpeakerProgress = null;
       const gpu = forceCpu ? false : await hasWebGpu();
-      configureEnv(gpu);
+      configureEnv();
       let speakerInit = null;
       let speakerInitError = null;
       try {

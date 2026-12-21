@@ -104,11 +104,10 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
   "uk"
 ];
 options(PARAKEET_TDT_LANGUAGE_CODES);
-options(["ja"]);
-const PARAKEET_LANGUAGE = "ja";
-options(["ja"]);
+const HAAS_LANGUAGE = "ja";
+options([HAAS_LANGUAGE]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
-  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, PARAKEET_LANGUAGE])
+  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
 );
 const SUPPORTED_LANGUAGES = options(SUPPORTED_LANGUAGE_CODES);
 const QWEN_SET = new Set(QWEN_LANGUAGE_CODES);
@@ -120,11 +119,8 @@ function supportsQwenLanguage(code) {
 function supportsParakeetTdtLanguage(code) {
   return TDT_SET.has(code);
 }
-function supportsParakeetLanguage(code) {
-  return code === PARAKEET_LANGUAGE;
-}
 function supportsHaasLanguage(code) {
-  return code === PARAKEET_LANGUAGE;
+  return code === HAAS_LANGUAGE;
 }
 const DEFAULT_QWEN_MODEL = "0.6b";
 const QWEN_MODELS = {
@@ -150,22 +146,15 @@ function isQwenModelSize(value) {
 function qwenModelFor(size) {
   return isQwenModelSize(size) ? QWEN_MODELS[size] : QWEN_MODEL;
 }
-const PARAKEET_JA_MODEL = {
-  id: "konstbet/parakeet-ctc-0.6b-ja-dialogue-onnx",
-  sizeMB: 486,
-  dtype: "q4",
-  cpuDtype: "q4",
-  cpuSizeMB: 486
-};
 const PARAKEET_TDT_MODEL = {
   id: "konstbet/transcribepsy2-0.6b-onnx",
   sizeMB: 442,
   cpuSizeMB: 709
 };
 const HAAS_JA_MODEL = {
-  id: "third-intelligence/Haas-ja-v1.5-ONNX",
-  sizeMB: 1275,
-  cpuSizeMB: 689
+  id: "konstbet/Haas-ja-v1.5-ONNX",
+  sizeMB: 962,
+  cpuSizeMB: 607
 };
 function engineConfig(id, settings2, options2 = {}) {
   switch (id) {
@@ -187,16 +176,6 @@ function engineConfig(id, settings2, options2 = {}) {
         family: "parakeet-tdt",
         sizeMB: PARAKEET_TDT_MODEL.sizeMB,
         cpuSizeMB: PARAKEET_TDT_MODEL.cpuSizeMB
-      };
-    case "parakeet":
-      return {
-        label: "Parakeet JA",
-        model: PARAKEET_JA_MODEL.id,
-        family: "parakeet",
-        dtype: PARAKEET_JA_MODEL.dtype,
-        sizeMB: PARAKEET_JA_MODEL.sizeMB,
-        cpuSizeMB: PARAKEET_JA_MODEL.cpuSizeMB,
-        cpuDtype: PARAKEET_JA_MODEL.cpuDtype
       };
     case "haas":
       return {
@@ -1468,13 +1447,12 @@ function bestModelFor(code) {
 }
 function autoEngineOrder(language) {
   const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "parakeet", "qwen", "parakeet-tdt", "haas"] : ["qwen", "parakeet-tdt", "parakeet", "haas"];
+  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "haas"] : ["qwen", "parakeet-tdt", "haas"];
   const order = [];
   for (const id of candidates) {
     if (order.includes(id)) continue;
     if (id === "qwen" && !supportsQwenLanguage(language)) continue;
     if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
-    if (id === "parakeet" && !supportsParakeetLanguage(language)) continue;
     if (id === "haas" && !supportsHaasLanguage(language)) continue;
     order.push(id);
   }
@@ -1578,6 +1556,20 @@ function startSupportActivityTicker(options2) {
     }
   };
 }
+const CAPTION_READING_TAIL_MS = 500;
+const CAPTION_READING_CHARS_PER_SECOND = 17;
+const CAPTION_READING_MIN_MS = 1200;
+const CAPTION_READING_MAX_MS = 7e3;
+function readingTimeMs(text) {
+  const normalized = text.replace(/\s+/gu, " ").trim();
+  if (normalized === "") return 0;
+  const chars = Array.from(normalized).length;
+  const raw = CAPTION_READING_TAIL_MS + chars / CAPTION_READING_CHARS_PER_SECOND * 1e3;
+  return Math.min(
+    CAPTION_READING_MAX_MS,
+    Math.max(CAPTION_READING_MIN_MS, Math.ceil(raw))
+  );
+}
 const SAMPLE_RATE$1 = 16e3;
 function hasSubtitleTimestamps(text) {
   return /\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}\s*-->\s*/u.test(text);
@@ -1586,10 +1578,7 @@ const MAX_LINE_CHARS = 42;
 const CJK_LINE_CHARS = 20;
 const THAI_LINE_CHARS = 30;
 const MAX_CUE_SECONDS = 7;
-const MIN_CUE_SECONDS = 0.8;
 const MIN_GAP_SECONDS = 0.08;
-const TAIL_PAD_SECONDS = 0.4;
-const MAX_CHARS_PER_SECOND = 20;
 const PAUSE_SNAP_SECONDS = 1;
 const MIN_SNAPPED_CUE_SECONDS = 0.4;
 const CJK_LANGUAGES = /* @__PURE__ */ new Set(["zh", "ja", "ko", "yue"]);
@@ -1754,13 +1743,11 @@ function snapBoundaries(boundaries, pauses, startSample, endSample) {
   }
   return output;
 }
-function finalize(cues, durationSamples) {
+function finalize(cues, durationSamples, extendReading = true) {
   const ordered = cues.slice().sort((a, b) => a.startSample - b.startSample);
   const limit = durationSamples !== void 0 && durationSamples > 0 ? durationSamples : Number.POSITIVE_INFINITY;
   const minGap = Math.round(MIN_GAP_SECONDS * SAMPLE_RATE$1);
-  const minCue = Math.round(MIN_CUE_SECONDS * SAMPLE_RATE$1);
   const maxCue = Math.round(MAX_CUE_SECONDS * SAMPLE_RATE$1);
-  const tailPad = Math.round(TAIL_PAD_SECONDS * SAMPLE_RATE$1);
   const output = [];
   for (let i = 0; i < ordered.length; i++) {
     const cue = ordered[i];
@@ -1770,14 +1757,13 @@ function finalize(cues, durationSamples) {
     const nextStart = Math.min(next ? next.startSample : limit, limit);
     const gap = nextStart - cue.endSample >= minGap ? minGap : Math.max(1, Math.round(1e-3 * SAMPLE_RATE$1));
     const maxEnd = Math.max(start + 1, nextStart - gap);
-    const ceiling = Math.max(cue.endSample, start + maxCue);
-    let end = Math.max(start + 1, Math.min(cue.endSample, maxEnd));
-    end = Math.min(maxEnd, Math.min(end + tailPad, ceiling));
-    end = Math.min(maxEnd, Math.max(end, Math.min(start + minCue, ceiling)));
-    const chars = cue.lines.join(" ").length;
-    const readEnd = start + Math.ceil(chars / MAX_CHARS_PER_SECOND * SAMPLE_RATE$1);
-    end = Math.min(maxEnd, Math.max(end, Math.min(readEnd, ceiling)));
-    end = Math.max(start + 1, Math.min(end, nextStart));
+    let end = cue.endSample;
+    if (extendReading) {
+      const ceiling = Math.max(cue.endSample, start + maxCue);
+      const readEnd = start + Math.round(readingTimeMs(cue.text ?? cue.lines.join(" ")) / 1e3 * SAMPLE_RATE$1);
+      end = Math.max(cue.endSample, Math.min(readEnd, ceiling));
+    }
+    end = Math.min(maxEnd, Math.max(start + 1, end));
     const lines = cue.lines.filter((line) => line !== "");
     if (lines.length > 0 && end > start) {
       output.push({
@@ -1840,7 +1826,7 @@ function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}
       cueStart = Math.max(cueStart + 1, cueEnd);
     }
   }
-  return finalize(cues, durationSamples).map((cue) => ({
+  return finalize(cues, durationSamples, options2.extendReading !== false).map((cue) => ({
     text: cue.text ?? cue.lines.join(isUnspaced(language) ? "" : " "),
     startSample: cue.startSample,
     endSample: cue.endSample
@@ -2746,7 +2732,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-BuTv5DMD.js", import.meta.url).href,
+      "" + new URL("worker-BYXCsNSL.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2791,10 +2777,8 @@ class GpuAsrEngine {
           family: config.family,
           label: config.label,
           model: config.model,
-          dtype: config.dtype,
           sizeMB: config.sizeMB,
           cpuSizeMB: config.cpuSizeMB,
-          cpuDtype: config.cpuDtype,
           linePrefix: this.linePrefix,
           ortWasmBaseUrl,
           ...options2.segmentation ? { segmentation: options2.segmentation } : {},
@@ -3679,7 +3663,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-DrWVqKRd.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Cdo8atD5.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
