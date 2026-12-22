@@ -1,3 +1,6 @@
+# Search and AI crawlers are welcome to index the Brevier site.
+# The developer preview download is excluded; install-dev.html is noindex.
+# Machine-readable overview for AI assistants: https://konstbet.github.io/brevier-site/llms.txt
 User-agent: *
 Allow: /
 Disallow: /downloads/

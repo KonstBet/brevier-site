@@ -3,179 +3,260 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Brevier — Private live captions &amp; file transcription</title>
+    <title>Brevier — Private live captions &amp; transcription for Chrome</title>
     <meta
       name="description"
-      content="Private, on-device live captions and translation for any Chrome tab. Transcribe audio and video files to text locally. No uploads, no account."
+      content="Private on-device live captions and translation for any Chrome tab, plus local audio/video transcription, captioned playback and notes. No uploads or account."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/" />
     <meta name="theme-color" content="#0b1220" />
-    <meta name="robots" content="index, follow" />
-    <link rel="icon" href="assets/icon48.png" type="image/png" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="icon" href="assets/icon48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="assets/icon128.png" type="image/png" sizes="128x128" />
     <link rel="apple-touch-icon" href="assets/icon128.png" />
     <link rel="stylesheet" href="styles.css" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Brevier" />
-    <meta property="og:title" content="Brevier — Private live captions &amp; file transcription" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Brevier — Private live captions &amp; transcription for Chrome" />
     <meta
       property="og:description"
-      content="Private, on-device live captions and translation for any Chrome tab. Transcribe audio and video files to text locally. No uploads, no account."
+      content="Private on-device live captions and translation for any Chrome tab, plus local audio/video transcription, captioned playback and notes. No uploads or account."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png" />
+    <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="800" />
     <meta property="og:image:alt" content="Brevier's caption bar showing live captions over a video stream in Chrome" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Brevier — Private live captions &amp; file transcription" />
+    <meta name="twitter:title" content="Brevier — Private live captions &amp; transcription for Chrome" />
     <meta
       name="twitter:description"
-      content="Private, on-device live captions and translation for any Chrome tab. Transcribe audio and video files to text locally. No uploads, no account."
+      content="Private on-device live captions and translation for any Chrome tab, plus local audio/video transcription, captioned playback and notes. No uploads or account."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png" />
+    <meta name="twitter:image:alt" content="Brevier's caption bar showing live captions over a video stream in Chrome" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "Brevier",
-        "url": "https://konstbet.github.io/brevier-site/",
-        "installUrl": "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa",
-        "applicationCategory": "BrowserApplication",
-        "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-        "description": "Private on-device live captions and translation for any Chrome tab, plus two free file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with optional speaker detection and Brevier Pro. Speech recognition runs locally with WebAssembly and WebGPU; audio never leaves the machine.",
-        "screenshot": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
-        "softwareVersion": "1.1.1",
-        "offers": [
-          { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR" },
-          { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR" },
-          { "@type": "Offer", "name": "Brevier Pro yearly (EUR)", "price": "44.99", "priceCurrency": "EUR" },
-          { "@type": "Offer", "name": "Brevier Pro monthly (USD)", "price": "5.69", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD" },
-          { "@type": "Offer", "name": "Brevier Pro lifetime (EUR)", "price": "99.99", "priceCurrency": "EUR" },
-          { "@type": "Offer", "name": "Brevier Pro lifetime (USD)", "price": "113.99", "priceCurrency": "USD" }
-        ],
-        "featureList": [
-          "On-device live captions for any Chrome tab",
-          "Three on-device engines: Haas JA, Parakeet TDT, and Qwen3-ASR",
-          "All 39 languages free, with bilingual original + translation captions",
-          "On-device caption translation with Chrome's built-in translator or Hy-MT3",
-          "Optional on-device speaker detection with turn dashes in captions and renameable speaker names in Studio and Notes",
-          "Local text notes with free TXT and Markdown export",
-          "Optional on-device AI summaries, three free per month shared by Studio and Notes; Brevier Pro adds styles, length, focus and HTML reports and makes them unlimited",
-          "Draggable, click-through caption overlay above fullscreen video",
-          "Prepared captions for recorded video, generated ahead of playback",
-          "2 free file transcriptions a month of any length, prepared captions for 2 videos a day, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes; local history and all exports are free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports"
-        ]
-      }
-    </script>
-    <script type="application/ld+json">
-      {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
+        "@graph": [
           {
-            "@type": "Question",
-            "name": "Is my audio uploaded anywhere?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Tab audio is captured only while live captions run, and Studio reads only the file you select. Everything is processed in memory by on-device engines; audio and transcripts are never transmitted."
-            }
+            "@type": "Organization",
+            "@id": "https://konstbet.github.io/brevier-site/#organization",
+            "name": "Brevier",
+            "url": "https://konstbet.github.io/brevier-site/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://konstbet.github.io/brevier-site/assets/icon128.png",
+              "width": 128,
+              "height": 128
+            },
+            "sameAs": [
+              "https://github.com/KonstBet/brevier-site",
+              "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+            ]
           },
           {
-            "@type": "Question",
-            "name": "What do I need to run Brevier?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
-            }
+            "@type": "WebSite",
+            "@id": "https://konstbet.github.io/brevier-site/#website",
+            "url": "https://konstbet.github.io/brevier-site/",
+            "name": "Brevier",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://konstbet.github.io/brevier-site/#organization" }
           },
           {
-            "@type": "Question",
-            "name": "How can I install Brevier today?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Open the Brevier listing on the Chrome Web Store and click Add to Chrome — the store build updates automatically. If you prefer testing builds, the developer preview is still available: download the zip, extract it, and load it from chrome://extensions in Developer mode. Preview builds do not update automatically and cannot complete paid purchases."
-            }
+            "@type": "WebPage",
+            "@id": "https://konstbet.github.io/brevier-site/#webpage",
+            "url": "https://konstbet.github.io/brevier-site/",
+            "name": "Brevier — Private live captions & transcription for Chrome",
+            "description": "Private on-device live captions and translation for any Chrome tab, plus local audio/video transcription, captioned playback and notes. No uploads or account.",
+            "isPartOf": { "@id": "https://konstbet.github.io/brevier-site/#website" },
+            "about": { "@id": "https://konstbet.github.io/brevier-site/#software" },
+            "primaryImageOfPage": {
+              "@type": "ImageObject",
+              "url": "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
+              "width": 1280,
+              "height": 800
+            },
+            "inLanguage": "en",
+            "dateModified": "2026-12-22"
           },
           {
-            "@type": "Question",
-            "name": "Can I use Studio without installing the extension?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. The Web Studio at /studio/ runs the free plan in Chrome: two file transcriptions a month, two transcript translations a month, three AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro is bought and activated in the Chrome extension."
-            }
+            "@type": "SoftwareApplication",
+            "@id": "https://konstbet.github.io/brevier-site/#software",
+            "name": "Brevier",
+            "url": "https://konstbet.github.io/brevier-site/",
+            "installUrl": "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa",
+            "applicationCategory": "BrowserApplication",
+            "applicationSubCategory": "On-device live captions, translation and file transcription",
+            "operatingSystem": "Windows, macOS, Linux, ChromeOS",
+            "browserRequirements": "Desktop Chrome 116 or newer; Chrome 138 or newer for Chrome's built-in translator and AI summaries; Web Studio needs Chrome 148 or newer for built-in AI summaries.",
+            "softwareVersion": "1.2.0",
+            "isAccessibleForFree": true,
+            "inLanguage": "en",
+            "license": "https://konstbet.github.io/brevier-site/licenses.html",
+            "permissions": "tabCapture, offscreen, storage, activeTab, scripting; optional host access to the chosen video server",
+            "description": "Private on-device live captions and translation for any Chrome tab, with prepared video captions, local audio and video transcription, captioned playback, saved notes with an optional on-page drawer, on-device AI summaries, optional speaker detection and Brevier Pro. Speech recognition, speaker detection, translation and summaries run locally with WebAssembly, WebGPU and Chrome's built-in AI; audio and files never leave the machine.",
+            "publisher": { "@id": "https://konstbet.github.io/brevier-site/#organization" },
+            "screenshot": [
+              "https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png",
+              "https://konstbet.github.io/brevier-site/assets/02-popup-controls.png",
+              "https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png",
+              "https://konstbet.github.io/brevier-site/assets/04-studio-file-transcription.png",
+              "https://konstbet.github.io/brevier-site/assets/05-notes-page.png"
+            ],
+            "featureList": [
+              "On-device live captions for any Chrome tab, with all 39 languages free",
+              "Three on-device engines: Haas JA, Parakeet TDT and Qwen3-ASR",
+              "Bilingual original + translation captions, free",
+              "On-device caption translation with Chrome's built-in translator or Hy-MT3",
+              "Prepared video captions for direct files, HLS VOD (including AES-128) and unencrypted DASH VOD, about 50 seconds ahead",
+              "Draggable, click-through caption overlay above fullscreen video, plus an optional on-page quick panel",
+              "Optional on-device speaker detection with turn dashes in captions and renameable speaker names in Studio and Notes",
+              "Local text-only notes with an optional read-only on-page notes drawer and free TXT and Markdown export",
+              "Studio file transcription for audio and video of any size, with TXT, SRT, Markdown and VTT export",
+              "Studio captioned playback with captions appearing in 2.5% steps as they become ready (one free run a month; unlimited with Brevier Pro)",
+              "Optional on-device AI summaries: three free a month shared by Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries",
+              "Free plan: two Studio file transcriptions a month, one captioned playback run a month, two transcript translations a month, prepared captions for two videos a day, three AI summaries a month shared by Studio and Notes, unlimited notes, local Studio history and every export. Brevier Pro adds unlimited Studio transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports, and Qwen3-ASR 1.7B for live and prepared captions"
+            ],
+            "offers": [
+              { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro yearly (EUR)", "price": "44.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro monthly (USD)", "price": "5.69", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro lifetime (EUR)", "price": "99.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro lifetime (USD)", "price": "113.99", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" }
+            ]
           },
           {
-            "@type": "Question",
-            "name": "Does Brevier work offline?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB depending on the engine and model. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can I transcribe an audio or video file?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted, and Studio decodes the audio in chunks instead of loading the whole movie. The free plan includes two file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries. Files are processed on-device and are never uploaded."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Which languages are supported?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine that supports the language you choose. Bilingual captions (original + translation together) are free too."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Does it caption fullscreen video?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes. The caption bar stays above fullscreen players, and it is click-through except for its drag handle, so it never blocks buttons or links."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can it caption Chrome's own pages?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "No. Chrome does not allow extensions to capture chrome:// pages, the Chrome Web Store, or other extension pages. Any normal website that plays audio works."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Can Brevier tell who is speaking?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Yes, optionally. Turn on Detect speakers to run an on-device speaker-detection model that labels anonymous speakers. Live and prepared captions mark each change of speaker with a dash; Studio and Notes show speaker names you can rename, and exports and AI summaries include them. Speaker detection is off by default and downloads a separate model (about 121–398 MB)."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "What is Brevier Pro?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How is Brevier funded?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Live captions are free. Brevier Pro subscriptions fund development of the on-device engines. Existing yearly Patrons keep Brevier Pro access at their current price."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "How can I support Brevier's development?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Brevier Pro is the main way to fund ongoing work. Reporting bugs, leaving a review, and sharing Brevier with someone who needs captions helps just as much."
-            }
+            "@type": "FAQPage",
+            "@id": "https://konstbet.github.io/brevier-site/#faq",
+            "isPartOf": { "@id": "https://konstbet.github.io/brevier-site/#webpage" },
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Is my audio uploaded anywhere?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Tab audio is captured only while live captions run, and Studio reads only the file you select. Everything is processed in memory by on-device engines; audio, files and transcripts are never transmitted. Saved notes are text only and stay in this browser."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What do I need to run Brevier?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback. Speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How can I install Brevier today?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open the Brevier listing on the Chrome Web Store and click Add to Chrome — the store build updates automatically. If you prefer testing builds, the developer preview is still available: download the zip, extract it, and load it from chrome://extensions in Developer mode. Preview builds do not update automatically and cannot complete paid purchases."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use Studio without installing the extension?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The Web Studio at /studio/ runs the free plan directly in Chrome: two file transcriptions a month, one captioned playback run a month, two transcript translations a month, three AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro is bought and activated in the Chrome extension. Your files stay on your device either way."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Brevier work offline?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I transcribe an audio or video file?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted, and audio is decoded in chunks instead of loading the whole movie. Turn on Captioned playback to watch or listen while captions appear as they become ready, and export timed text as TXT, SRT, Markdown or VTT. The free plan includes two file transcriptions a month, one captioned playback run a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes; local history and every export are free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries. Files are processed on-device and are never uploaded."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is captioned playback in Studio?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Captioned playback plays a local video or audio file while Studio transcribes it, with captions appearing in 2.5% steps as they become ready. If you play or seek past the captioned part, playback pauses at that point and resumes when the next captions are ready; once the file is finished, the whole recording plays normally. The free plan includes one captioned run a month; Brevier Pro makes captioned playback unlimited. The file must be one Chrome can preview; some containers, such as some MKV or MPEG-TS files, can still be transcribed without captioned playback."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I read notes on the page while captions run?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Turn on Save notes, then leave Show notes on page on (it is on by default) to show a read-only notes drawer on the captured tab. It displays final caption lines with subtle elapsed timestamps, follows new lines until you scroll up, includes a text-size menu (Small, Normal, Large, Extra large), keeps its text selectable for copying, and stays above fullscreen video. Closing it leaves a small Notes handle at the right edge. The drawer shows the latest 200 lines; the full note is saved in the Notes page, where it can be renamed, deleted, combined and exported as TXT or Markdown for free. Notes are text only and never leave this browser."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Which languages are supported?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine that supports the language you choose. Bilingual captions (original + translation together) are free too. Qwen3-ASR 1.7B is available for live and prepared captions with Brevier Pro, and as a manual choice in Studio."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does it caption fullscreen video?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The caption bar stays above fullscreen players, and it is click-through except for its drag handle, so it never blocks buttons or links. The optional on-page notes drawer also stays visible above fullscreen video."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can it caption Chrome's own pages?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. Chrome does not allow extensions to capture chrome:// pages, the Chrome Web Store, or other extension pages. Any normal website that plays audio works."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can Brevier tell who is speaking?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes, optionally. Turn on Detect speakers to run an on-device speaker-detection model that labels anonymous speakers. Live and prepared captions mark each change of speaker with a dash; Studio and Notes show speaker names you can rename, and exports and AI summaries include them. Speaker detection is off by default and downloads a separate model (about 121–398 MB)."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "What is Brevier Pro?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, one captioned playback run a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports, and unlocks Qwen3-ASR 1.7B for live and prepared captions. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How is Brevier funded?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Live captions are free. Brevier Pro subscriptions fund development of the on-device engines. Existing yearly Patrons keep Brevier Pro access at their current price. Checkout is handled by ExtensionPay."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How can I support Brevier's development?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Brevier Pro is the main way to fund ongoing work. Reporting bugs, leaving a review, and sharing Brevier with someone who needs captions helps just as much."
+                }
+              }
+            ]
           }
         ]
       }
@@ -191,18 +272,25 @@
           <strong>Brevier is live on the Chrome Web Store.</strong> Install it with one click and get
           automatic updates.
         </span>
-        <a href="install-dev.html" data-store-link>Add to Chrome →</a>
+        <a
+          href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-store-link
+          >Add to Chrome →</a
+        >
       </div>
     </div>
 
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="index.html">
+        <a class="brand" href="./">
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
           <a href="#features">Features</a>
+          <a href="#notes">Notes</a>
           <a href="#studio">Studio</a>
           <a href="studio/">Web Studio</a>
           <a href="#engines">Engines</a>
@@ -210,7 +298,14 @@
           <a href="#faq">FAQ</a>
           <a href="support.html">Support</a>
         </nav>
-        <a class="btn btn-primary header-cta" href="install-dev.html" data-store-link>Add to Chrome</a>
+        <a
+          class="btn btn-primary header-cta"
+          href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-store-link
+          >Add to Chrome</a
+        >
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
           <span></span><span></span><span></span>
         </button>
@@ -226,11 +321,18 @@
             <p class="lead">
               Brevier adds real-time captions to whatever you are watching or listening to — calls, streams,
               lectures, podcasts — and can translate them on-device. Studio turns an audio or video file into an
-              editable, timed transcript. It all runs on your machine: audio is never uploaded, recorded, or sent to
-              a server.
+              editable, timed transcript and can play it with captions while it transcribes. It all runs on your
+              machine: audio is never uploaded, recorded, or sent to a server.
             </p>
             <div class="cta-row">
-              <a class="btn btn-primary btn-lg" href="install-dev.html" data-store-link>Add to Chrome</a>
+              <a
+                class="btn btn-primary btn-lg"
+                href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-store-link
+                >Add to Chrome</a
+              >
               <a class="btn btn-secondary btn-lg" href="studio/">Try Web Studio free</a>
             </div>
             <p class="cta-note">Live captions and caption translation free · Brevier Pro optional · Desktop Chrome 116+</p>
@@ -238,23 +340,28 @@
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
               <li>Optional on-device speaker detection: turn dashes in captions, named speakers in Studio and Notes</li>
-              <li>2 free Studio files a month, prepared captions for 2 videos a day, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
+              <li>Live notes with an optional read-only notes drawer on the captured page; TXT and Markdown export free</li>
+              <li>2 free Studio files a month, 1 captioned playback run a month, prepared captions for 2 videos a day, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
               <li>Studio history and TXT, SRT, Markdown or VTT export free</li>
-              <li>Save live-caption notes locally; export TXT or Markdown free</li>
               <li>Optional on-device AI summaries, three free per month shared by Studio and Notes</li>
-              <li>Brevier Pro: unlimited transcriptions, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and HTML reports</li>
+              <li>Brevier Pro: unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and HTML reports, and Qwen3-ASR 1.7B for live and prepared captions</li>
               <li>No uploads; local processing on every feature</li>
             </ul>
           </div>
           <figure class="hero-shot">
             <a class="shot" href="assets/01-live-captions-any-tab.png" data-lightbox>
-              <img
-                src="assets/01-live-captions-any-tab.png"
-                alt="Brevier's caption bar showing live captions over a video stream in Chrome"
-                width="1280"
-                height="800"
-                fetchpriority="high"
-              />
+              <picture>
+                <source type="image/avif" srcset="assets/01-live-captions-any-tab.avif" />
+                <source type="image/webp" srcset="assets/01-live-captions-any-tab.webp" />
+                <img
+                  src="assets/01-live-captions-any-tab.png"
+                  alt="Brevier's caption bar showing live captions over a video stream in Chrome"
+                  width="1280"
+                  height="800"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+              </picture>
             </a>
           </figure>
         </div>
@@ -268,8 +375,15 @@
             <li>
               <h3>Install Brevier</h3>
               <p>
-                Add the extension from the <a href="install-dev.html" data-store-link>Chrome Web Store</a> — or
-                install the <a href="install-dev.html">developer preview</a> if you want to test builds.
+                Add the extension from the
+                <a
+                  href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-store-link
+                  >Chrome Web Store</a
+                >
+                — or install the <a href="install-dev.html">developer preview</a> if you want to test builds.
               </p>
             </li>
             <li>
@@ -312,15 +426,16 @@
                 On a page with a normal recorded video, choose it from the popup and Brevier prepares captions
                 ahead of playback, keeping up to 50 seconds ready. Show them in Brevier's caption bar or on the video itself,
                 and translate them on-device when translation is on. Seeking re-buffers that part, so captions
-                stay in sync. Direct files, unencrypted HLS streams and unencrypted DASH VOD work,
+                stay in sync. Direct files, HLS VOD (including AES-128) and unencrypted DASH VOD work,
                 including many embedded players; DRM players and live streams use live captions.
               </p>
             </article>
             <article class="card">
               <h3>Works on any site that plays audio</h3>
               <p>
-                Including fullscreen video players. The overlay is click-through except for its
-                grip, so buttons and links stay usable.
+                Including fullscreen video players. The overlay is click-through except for its grip, so buttons and
+                links stay usable. Turn on the optional in-page quick panel to start, prepare or stop captions and
+                change engine, language, Qwen size, translation and appearance without opening the popup.
               </p>
             </article>
             <article class="card">
@@ -347,6 +462,15 @@
               </p>
             </article>
             <article class="card">
+              <h3>Captioned playback in Studio</h3>
+              <p>
+                Turn on Captioned playback to watch or listen to a local video or audio file while Studio
+                transcribes it. Captions appear in 2.5% steps as they become ready; if you play or seek ahead,
+                playback pauses until they catch up. The free plan includes one captioned run a month, and
+                Brevier Pro makes it unlimited.
+              </p>
+            </article>
+            <article class="card">
               <h3>Works offline</h3>
               <p>
                 Models download once (roughly 442 MB to 2.7 GB, plus about 121–398 MB if you turn on speaker
@@ -356,13 +480,18 @@
           </div>
           <figure class="wide-shot">
             <a class="shot" href="assets/02-popup-controls.png" data-lightbox>
-              <img
-                src="assets/02-popup-controls.png"
-                alt="The Brevier popup with controls for engine, spoken language, translation, and caption appearance"
-                width="1280"
-                height="800"
-                loading="lazy"
-              />
+              <picture>
+                <source type="image/avif" srcset="assets/02-popup-controls.avif" />
+                <source type="image/webp" srcset="assets/02-popup-controls.webp" />
+                <img
+                  src="assets/02-popup-controls.png"
+                  alt="The Brevier popup with controls for engine, spoken language, translation, and caption appearance"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
             </a>
           </figure>
         </div>
@@ -372,13 +501,18 @@
         <div class="container split">
           <figure>
             <a class="shot" href="assets/03-on-device-translation.png" data-lightbox>
-              <img
-                src="assets/03-on-device-translation.png"
-                alt="Brevier showing original captions and their on-device translation at the same time"
-                width="1280"
-                height="800"
-                loading="lazy"
-              />
+              <picture>
+                <source type="image/avif" srcset="assets/03-on-device-translation.avif" />
+                <source type="image/webp" srcset="assets/03-on-device-translation.webp" />
+                <img
+                  src="assets/03-on-device-translation.png"
+                  alt="Brevier showing original captions and their on-device translation at the same time, with the live notes drawer on the right"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
             </a>
           </figure>
           <div>
@@ -398,37 +532,100 @@
         </div>
       </section>
 
+      <section class="section alt" id="notes">
+        <div class="container">
+          <h2>Live notes that stay with you</h2>
+          <p class="section-lead">
+            Turn on Save notes to keep final caption lines as a local text note. Read them on the page while
+            captions run, then rename, combine, summarize or export them anytime — nothing leaves this browser.
+          </p>
+          <div class="feature-grid">
+            <article class="card">
+              <h3>Saved notes, on your device</h3>
+              <p>
+                Final caption lines — with on-device translations and speaker labels when enabled — are written to
+                a text-only note in this browser. Interim lines are ignored, and audio is never recorded. Rename,
+                delete, combine and export notes as TXT or Markdown for free; notes are unlimited and never uploaded.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Show notes on page</h3>
+              <p>
+                Show notes on page is on by default whenever Save notes is on. A read-only drawer sits at the right
+                edge of the captured tab, follows saved lines with subtle elapsed timestamps, and stays above
+                fullscreen video. Scroll up to pause following, change text size with Aa (Small, Normal, Large or
+                Extra large), select text to copy, or close it to leave a small Notes handle. The drawer keeps the
+                latest 200 lines; the full note stays in Notes.
+              </p>
+            </article>
+            <article class="card">
+              <h3>On-device AI summaries</h3>
+              <p>
+                Summarize a note or a Studio transcript with Chrome's built-in on-device AI (Chrome 138+; Web Studio
+                Chrome 148+). Three summaries a month are free and shared by Studio and Notes. Brevier Pro adds
+                meeting, study and interview styles, length and focus controls, formatted HTML reports, and
+                unlimited summaries.
+              </p>
+            </article>
+          </div>
+          <figure class="wide-shot">
+            <a class="shot" href="assets/05-notes-page.png" data-lightbox>
+              <picture>
+                <source type="image/avif" srcset="assets/05-notes-page.avif" />
+                <source type="image/webp" srcset="assets/05-notes-page.webp" />
+                <img
+                  src="assets/05-notes-page.png"
+                  alt="The Brevier Notes page showing an on-device summary, renameable speaker labels and a bilingual transcript with TXT and Markdown exports"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            </a>
+          </figure>
+          <p class="section-more"><a href="support.html#notes">Notes and on-page notes help →</a></p>
+        </div>
+      </section>
+
       <section class="section" id="studio">
         <div class="container split">
           <figure>
-            <a class="shot" href="assets/06-studio-file-transcription.png" data-lightbox>
-              <img
-                src="assets/06-studio-file-transcription.png"
-                alt="Brevier Studio showing a timed transcript next to local transcript history"
-                width="1280"
-                height="800"
-                loading="lazy"
-              />
+            <a class="shot" href="assets/04-studio-file-transcription.png" data-lightbox>
+              <picture>
+                <source type="image/avif" srcset="assets/04-studio-file-transcription.avif" />
+                <source type="image/webp" srcset="assets/04-studio-file-transcription.webp" />
+                <img
+                  src="assets/04-studio-file-transcription.png"
+                  alt="Brevier Studio playing a video with live captions while it transcribes into a timed transcript"
+                  width="1280"
+                  height="800"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
             </a>
           </figure>
           <div>
             <h2>Transcribe audio and video files into text</h2>
             <p>
               Brevier Studio turns a local recording into timed text without uploading it.
-              Drop in a lecture, interview, voice memo, podcast or screen recording, then edit lines, replay a
-              timestamp, and export the result. Studio uses the same per-language Auto engine as live captions,
-              falls back to another on-device engine when needed, and lets you choose a specific speech model,
-              including Qwen3-ASR 1.7B for quality. You can then translate the
-              whole file, selected lines or pasted text on-device with Hy-MT3 or Chrome's translator, and export
-              translated subtitles.
+              Drop in a lecture, interview, voice memo, podcast or screen recording — any size, including MP4, MKV
+              and MPEG-TS video — then edit lines, replay a timestamp, and export the result. Studio uses the same
+              per-language Auto engine as live captions, falls back to another on-device engine when needed, and lets
+              you choose a specific speech model, including Qwen3-ASR 1.7B for quality. Turn on Captioned playback to
+              watch or listen while captions appear as they become ready; if you jump ahead, playback waits until
+              they catch up. You can then translate the whole file, selected lines or pasted text on-device with
+              Hy-MT3 or Chrome's translator, and export translated subtitles.
             </p>
             <ul class="check-list">
-              <li>Free plan: 2 file transcriptions a month, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes</li>
-              <li>Brevier Pro: unlimited Studio transcriptions, prepared video captions, transcript translations and AI summaries — €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL</li>
+              <li>Free plan: 2 file transcriptions a month, 1 captioned playback run a month, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes</li>
+              <li>Brevier Pro: unlimited Studio transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries — €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
               <li>Optional on-device speaker detection labels who is speaking; rename speakers before export</li>
               <li>Queue several files; each finished transcript is saved to local history</li>
               <li>Local history and TXT, SRT, Markdown or VTT export free</li>
+              <li>Supports MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video; only the audio track is read</li>
               <li>Combine transcripts split across files, in the order you choose. Original files are never copied into storage.</li>
             </ul>
             <div class="cta-row">
@@ -445,10 +642,11 @@
         <div class="container">
           <h2>Three on-device engines. 39 languages.</h2>
           <p class="section-lead">
-            Auto picks the right engine for the language and falls back automatically if one cannot load.
-            Everything runs inside Chrome — models are downloaded once and cached for offline use. All four
+            Auto routes each language to the best measured engine — Haas JA for Japanese, Parakeet TDT for its
+            25 European languages and Qwen3-ASR for the other 13 — and falls back automatically if one cannot load.
+            Everything runs inside Chrome: models are downloaded once and cached for offline use. All three
             engines use WebGPU when available and fall back to CPU transcription; WebGPU is recommended for live
-            speed.
+            speed. Auto always uses Qwen3-ASR 0.6B.
           </p>
           <div class="engine-grid">
             <article class="card engine">
@@ -485,7 +683,9 @@
               <h3>Qwen3-ASR</h3>
               <p>
                 Two model sizes for Chinese, Korean, Arabic, Hindi, Turkish, and more — including the languages
-                Haas JA and Parakeet TDT do not cover. 0.6B (about 0.9–1.3 GB) is faster; 1.7B (about 2.0–2.7 GB) is more accurate.
+                Haas JA and Parakeet TDT do not cover. 0.6B (about 0.9–1.3 GB) is faster and is what Auto uses;
+                1.7B (about 2.0–2.7 GB) is more accurate. Brevier Pro unlocks 1.7B for live and prepared captions,
+                and Studio offers it as a manual choice.
               </p>
               <div class="chip-row">
                 <span class="chip">Chinese</span>
@@ -502,13 +702,13 @@
 
       <section class="section" id="pricing">
         <div class="container">
-          <h2>Live captions free. Brevier Pro for unlimited transcriptions, translations and summaries.</h2>
+          <h2>Live captions free. Brevier Pro for unlimited transcriptions, captioned playback, translations and summaries.</h2>
           <p class="section-lead">
             Every live-caption feature runs on your device and stays free: all 39 languages, bilingual captions,
             both translators and every appearance setting. Brevier prepares captions for two web videos a day
-            and includes two free Studio files and two transcript translations a month, plus three AI summaries
-            a month shared by Studio and Notes. Brevier Pro supports development and removes
-            those limits.
+            and includes two free Studio files a month, one free captioned playback run a month, two transcript
+            translations a month, three AI summaries a month shared by Studio and Notes, and unlimited local notes.
+            Brevier Pro supports development and removes those limits.
           </p>
           <div class="pricing">
             <article class="price-card featured">
@@ -520,11 +720,18 @@
                 <li>Bilingual captions: original + translation together</li>
                 <li>Live translation with Chrome's built-in translator and Hy-MT3</li>
                 <li>Prepared video captions: 2 videos a day</li>
-                <li>Studio: 2 file transcriptions a month, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
-                <li>Notes: unlimited saved notes; TXT/Markdown export free</li>
+                <li>Studio: 2 file transcriptions a month, 1 captioned playback run a month, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
+                <li>Notes: unlimited saved notes, optional read-only on-page notes drawer; TXT/Markdown export free</li>
                 <li>Studio history, TXT, SRT, Markdown and VTT export free</li>
               </ul>
-              <a class="btn btn-primary" href="install-dev.html" data-store-link>Add to Chrome</a>
+              <a
+                class="btn btn-primary"
+                href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-store-link
+                >Add to Chrome</a
+              >
             </article>
             <article class="price-card">
               <div class="price-heading">
@@ -540,16 +747,24 @@
               <p class="price-note">Or <b data-price-lifetime>€99.99</b> once for lifetime access</p>
               <p class="price-support-note">Buying Brevier Pro supports development of the project.</p>
               <ul>
-                <li>Unlimited Studio transcriptions</li>
+                <li>Unlimited Studio transcriptions and captioned playback</li>
                 <li>Unlimited prepared video captions</li>
                 <li>Unlimited transcript translations (Hy-MT3 or Chrome's built-in translator)</li>
                 <li>Unlimited AI summaries for Studio and Notes, with styles, length, focus and formatted HTML reports</li>
+                <li>Qwen3-ASR 1.7B for live and prepared captions</li>
               </ul>
-              <a class="btn btn-secondary" href="install-dev.html#pro" data-store-pro>Get Brevier Pro</a>
+              <a
+                class="btn btn-secondary"
+                href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-store-pro
+                >Get Brevier Pro</a
+              >
             </article>
           </div>
           <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price.</p>
-          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Monthly and yearly Brevier Pro plans renew until cancelled; the lifetime plan (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea) is a one-time payment. A 7-day free trial is available in the extension: no card required, confirmed by email. Refund requests are reviewed case by case — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Monthly and yearly Brevier Pro plans renew until cancelled; the lifetime plan (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea) is a one-time payment. A 7-day free trial is available in the extension: no card required, confirmed by email. Refund requests are reviewed case by case within 14 days — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 
@@ -559,9 +774,9 @@
           <ul class="check-list">
             <li>Audio is captured only from the tab you start captions on, and only while captions are running.</li>
             <li>Studio reads only the file you choose; the original file is not copied into history.</li>
-            <li>Saved notes are text only and stay in this browser. AI summaries run on Chrome's built-in on-device model; the transcript is never sent to a server.</li>
-            <li>Speech, speaker detection, captions, files, transcripts, and translations are processed in Chrome on your machine — nothing is transmitted.</li>
-            <li>The overlay only draws the caption bar; it never reads page content.</li>
+            <li>Saved notes are text only and stay in this browser; the optional on-page notes drawer shows only final lines already saved to your local note. AI summaries run on Chrome's built-in on-device model; the transcript is never sent to a server.</li>
+            <li>Speech, speaker detection, captions, files, transcripts, notes and translations are processed locally in Chrome — your audio is never uploaded.</li>
+            <li>The overlay only draws the caption bar and optional notes drawer; it never reads page content.</li>
             <li>No account needed for free captions, and no analytics, tracking, or advertising.</li>
           </ul>
           <p class="section-more"><a href="privacy.html">Read the privacy policy →</a></p>
@@ -576,24 +791,33 @@
             <summary>Is my audio uploaded anywhere?</summary>
             <p>
               No. Tab audio is captured only while live captions run, and Studio reads only the file you select.
-              Everything is processed in memory by on-device engines. Audio and transcripts are never transmitted.
+              Everything is processed in memory by on-device engines; audio, files and transcripts are never
+              transmitted. Saved notes are text only and stay in this browser.
             </p>
           </details>
 
           <details>
             <summary>What do I need to run Brevier?</summary>
             <p>
-              Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer.
-              Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback; speech engines also
-              prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed.
+              Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer;
+              in the Web Studio, built-in AI summaries need Chrome 148 or newer. Hy-MT3 translation runs on WebGPU,
+              with Chrome's built-in translator as the fallback. Speech engines also prefer WebGPU and fall back to
+              CPU. WebGPU is recommended for live speed.
             </p>
           </details>
 
           <details>
             <summary>How can I install Brevier today?</summary>
             <p>
-              Open the Brevier listing on the <a href="install-dev.html" data-store-link>Chrome Web Store</a> and
-              click Add to Chrome — the store build updates automatically. If you prefer testing builds, the
+              Open the Brevier listing on the
+              <a
+                href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-store-link
+                >Chrome Web Store</a
+              >
+              and click Add to Chrome — the store build updates automatically. If you prefer testing builds, the
               <a href="install-dev.html">developer preview</a> is still available: download the zip, extract it,
               and load it from chrome://extensions in Developer mode. Preview builds do not update automatically
               and cannot complete paid purchases.
@@ -603,11 +827,10 @@
           <details>
             <summary>Can I use Studio without installing the extension?</summary>
             <p>
-              Yes. The <a href="studio/">Web Studio</a> runs the free plan directly in Chrome: two file
-              transcriptions a month, two transcript translations a month, three AI summaries a month shared by Studio and Notes,
-              local history and every export. Install the extension for Brevier Pro: unlimited transcriptions,
-              prepared video captions, transcript translations and AI summaries, plus styles, length, focus and HTML
-              reports. Your files stay on your device either way.
+              Yes. The <a href="studio/">Web Studio</a> at /studio/ runs the free plan directly in Chrome: two file
+              transcriptions a month, one captioned playback run a month, two transcript translations a month, three
+              AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro is bought
+              and activated in the Chrome extension. Your files stay on your device either way.
             </p>
           </details>
 
@@ -624,21 +847,50 @@
           <details>
             <summary>Can I transcribe an audio or video file?</summary>
             <p>
-              Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V,
-              MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted,
-              and the audio is decoded in chunks instead of loading the whole movie. The free plan includes two file
-              transcriptions a month, prepared captions for two videos a day, two transcript translations a month and
-              three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited
-              transcriptions, prepared video captions, transcript translations and AI summaries. Files are
+              Yes. Brevier Studio accepts MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM,
+              MKV and MPEG-TS video (only the audio track is read). Files of any size are accepted, and audio is
+              decoded in chunks instead of loading the whole movie. Turn on Captioned playback to watch or listen
+              while captions appear as they become ready, and export timed text as TXT, SRT, Markdown or VTT. The free
+              plan includes two file transcriptions a month, one captioned playback run a month, prepared captions for
+              two videos a day, two transcript translations a month and three AI summaries a month shared by Studio
+              and Notes; local history and every export are free. Brevier Pro adds unlimited transcriptions,
+              captioned playback, prepared video captions, transcript translations and AI summaries. Files are
               processed on-device and are never uploaded.
+            </p>
+          </details>
+
+          <details>
+            <summary>What is captioned playback in Studio?</summary>
+            <p>
+              Captioned playback plays a local video or audio file while Studio transcribes it, with captions
+              appearing in 2.5% steps as they become ready. If you play or seek past the captioned part, playback
+              pauses at that point and resumes when the next captions are ready; once the file is finished, the whole
+              recording plays normally. The free plan includes one captioned run a month; Brevier Pro makes captioned
+              playback unlimited. The file must be one Chrome can preview; some containers, such as some MKV or
+              MPEG-TS files, can still be transcribed without captioned playback.
+            </p>
+          </details>
+
+          <details>
+            <summary>Can I read notes on the page while captions run?</summary>
+            <p>
+              Yes. Turn on Save notes, then leave Show notes on page on (it is on by default) to show a read-only
+              notes drawer on the captured tab. It displays final caption lines with subtle elapsed timestamps, follows
+              new lines until you scroll up, includes a text-size menu (Small, Normal, Large, Extra large), keeps its
+              text selectable for copying, and stays above fullscreen video. Closing it leaves a small Notes handle at
+              the right edge. The drawer shows the latest 200 lines; the full note is saved in the Notes page, where
+              it can be renamed, deleted, combined and exported as TXT or Markdown for free. Notes are text only and
+              never leave this browser.
             </p>
           </details>
 
           <details>
             <summary>Which languages are supported?</summary>
             <p>
-              All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine that supports
-              the language you choose. Bilingual captions (original + translation together) are free too.
+              All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine
+              that supports the language you choose. Bilingual captions (original + translation together) are free
+              too. Qwen3-ASR 1.7B is available for live and prepared captions with Brevier Pro, and as a manual choice
+              in Studio.
             </p>
           </details>
 
@@ -646,7 +898,8 @@
             <summary>Does it caption fullscreen video?</summary>
             <p>
               Yes. The caption bar stays above fullscreen players, and it is click-through except for its drag
-              handle, so it never blocks buttons or links.
+              handle, so it never blocks buttons or links. The optional on-page notes drawer also stays visible above
+              fullscreen video.
             </p>
           </details>
 
@@ -673,11 +926,14 @@
             <p>
               Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year,
               with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase
-              priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, prepared captions for two videos a day,
-              two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every
-              export free. Brevier Pro adds unlimited transcriptions, prepared video captions, transcript translations
-              and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions,
-              all 39 languages, bilingual captions and live on-device translation remain free.
+              priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the
+              extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month,
+              one captioned playback run a month, prepared captions for two videos a day, two transcript translations
+              a month and three AI summaries a month shared by Studio and Notes, with local history and every export
+              free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript
+              translations and AI summaries, plus styles, length, focus and formatted HTML reports, and unlocks
+              Qwen3-ASR 1.7B for live and prepared captions. Live captions, all 39 languages, bilingual captions and
+              live on-device translation remain free.
             </p>
           </details>
 
@@ -704,31 +960,35 @@
       <div class="container">
         <div class="footer-grid">
           <div class="footer-brand">
-            <a class="brand" href="index.html">
+            <a class="brand" href="./">
               <img src="assets/icon128.png" alt="" width="28" height="28" />
               Brevier
             </a>
-            <p>Private, on-device live captions and translation for any Chrome tab, plus local file transcription.</p>
+            <p>
+              Private, on-device live captions, translation, notes and captioned playback for Chrome, plus local file
+              transcription.
+            </p>
           </div>
           <nav aria-label="Product links">
-            <h2 class="footer-heading">Product</h2>
+            <p class="footer-heading">Product</p>
             <ul>
-              <li><a href="index.html#features">Features</a></li>
-              <li><a href="index.html#studio">Studio</a></li>
+              <li><a href="#features">Features</a></li>
+              <li><a href="#notes">Notes</a></li>
+              <li><a href="#studio">Studio</a></li>
               <li><a href="studio/">Web Studio</a></li>
-              <li><a href="index.html#engines">Engines</a></li>
-              <li><a href="index.html#pricing">Pricing</a></li>
-              <li><a href="index.html#faq">FAQ</a></li>
+              <li><a href="#engines">Engines</a></li>
+              <li><a href="#pricing">Pricing</a></li>
+              <li><a href="#faq">FAQ</a></li>
             </ul>
           </nav>
           <nav aria-label="Help and legal links">
-            <h2 class="footer-heading">Help &amp; legal</h2>
+            <p class="footer-heading">Help &amp; legal</p>
             <ul>
               <li><a href="support.html">Support</a></li>
               <li><a href="privacy.html">Privacy policy</a></li>
               <li><a href="licenses.html">Model licenses</a></li>
               <li>
-                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener noreferrer">GitHub</a>
               </li>
             </ul>
           </nav>
@@ -739,7 +999,9 @@
             Google.
           </p>
           <p>
-            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener">Report an issue</a>
+            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener noreferrer"
+              >Report an issue</a
+            >
           </p>
         </div>
       </div>

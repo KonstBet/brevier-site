@@ -3,25 +3,93 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Model licenses and notices — Brevier</title>
+    <title>Model licenses &amp; notices — Brevier</title>
     <meta
       name="description"
-      content="Licenses and notices for the on-device models and libraries bundled with Brevier, including Qwen3-ASR, Parakeet, Silero VAD, Nemotron diarization, Hy-MT3, ONNX Runtime and ExtPay."
+      content="Licenses and notices for Brevier's on-device models and libraries, including Qwen3-ASR, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/licenses.html" />
     <meta name="theme-color" content="#0b1220" />
-    <meta name="robots" content="index, follow" />
-    <link rel="icon" href="assets/icon48.png" type="image/png" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="icon" href="assets/icon48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="assets/icon128.png" type="image/png" sizes="128x128" />
     <link rel="apple-touch-icon" href="assets/icon128.png" />
     <link rel="stylesheet" href="styles.css" />
-    <meta property="og:type" content="article" />
+    <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Brevier" />
-    <meta property="og:title" content="Model licenses and notices — Brevier" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content="Model licenses &amp; notices — Brevier" />
     <meta
       property="og:description"
-      content="Licenses and notices for the on-device models and libraries bundled with Brevier."
+      content="Licenses and notices for Brevier's on-device models and libraries, including Qwen3-ASR, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/licenses.html" />
+    <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="800" />
+    <meta property="og:image:alt" content="Brevier's three on-device engine families and 39 supported languages" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Model licenses &amp; notices — Brevier" />
+    <meta
+      name="twitter:description"
+      content="Licenses and notices for Brevier's on-device models and libraries, including Qwen3-ASR, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
+    />
+    <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
+    <meta name="twitter:image:alt" content="Brevier's three on-device engine families and 39 supported languages" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://konstbet.github.io/brevier-site/#organization",
+            "name": "Brevier",
+            "url": "https://konstbet.github.io/brevier-site/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://konstbet.github.io/brevier-site/assets/icon128.png",
+              "width": 128,
+              "height": 128
+            },
+            "sameAs": [
+              "https://github.com/KonstBet/brevier-site",
+              "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+            ]
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://konstbet.github.io/brevier-site/licenses.html#webpage",
+            "url": "https://konstbet.github.io/brevier-site/licenses.html",
+            "name": "Model licenses & notices — Brevier",
+            "description": "Licenses and notices for Brevier's on-device models and libraries, including Qwen3-ASR, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3.",
+            "isPartOf": {
+              "@type": "WebSite",
+              "@id": "https://konstbet.github.io/brevier-site/#website",
+              "url": "https://konstbet.github.io/brevier-site/",
+              "name": "Brevier"
+            },
+            "about": {
+              "@type": "SoftwareApplication",
+              "@id": "https://konstbet.github.io/brevier-site/#software",
+              "name": "Brevier",
+              "url": "https://konstbet.github.io/brevier-site/"
+            },
+            "inLanguage": "en",
+            "dateModified": "2026-12-22"
+          },
+          {
+            "@type": "BreadcrumbList",
+            "@id": "https://konstbet.github.io/brevier-site/licenses.html#breadcrumb",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "Brevier", "item": "https://konstbet.github.io/brevier-site/" },
+              { "@type": "ListItem", "position": 2, "name": "Model licenses", "item": "https://konstbet.github.io/brevier-site/licenses.html" }
+            ]
+          }
+        ]
+      }
+    </script>
     <script src="site.js" defer></script>
   </head>
   <body>
@@ -29,20 +97,28 @@
 
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="index.html">
+        <a class="brand" href="./">
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-          <a href="index.html#features">Features</a>
-          <a href="index.html#studio">Studio</a>
+          <a href="./#features">Features</a>
+          <a href="./#notes">Notes</a>
+          <a href="./#studio">Studio</a>
           <a href="studio/">Web Studio</a>
-          <a href="index.html#engines">Engines</a>
-          <a href="index.html#pricing">Pricing</a>
-          <a href="index.html#faq">FAQ</a>
+          <a href="./#engines">Engines</a>
+          <a href="./#pricing">Pricing</a>
+          <a href="./#faq">FAQ</a>
           <a href="support.html">Support</a>
         </nav>
-        <a class="btn btn-primary header-cta" href="install-dev.html" data-store-link>Add to Chrome</a>
+        <a
+          class="btn btn-primary header-cta"
+          href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+          target="_blank"
+          rel="noopener noreferrer"
+          data-store-link
+          >Add to Chrome</a
+        >
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
           <span></span><span></span><span></span>
         </button>
@@ -53,6 +129,7 @@
       <div class="container">
         <div class="page-header">
           <h1>Model licenses &amp; notices</h1>
+          <p class="meta-line">Last updated: December 22, 2026</p>
           <p class="section-lead">
             Brevier runs every model on your device. The models and libraries below are the work of their
             respective authors; they are not affiliated with and do not endorse this extension.
@@ -241,29 +318,35 @@
       <div class="container">
         <div class="footer-grid">
           <div class="footer-brand">
-            <a class="brand" href="index.html">
+            <a class="brand" href="./">
               <img src="assets/icon128.png" alt="" width="28" height="28" />
               Brevier
             </a>
-            <p>Private, on-device live captions and translation for any Chrome tab, plus local file transcription.</p>
+            <p>
+              Private, on-device live captions, translation, notes and captioned playback for Chrome, plus local file
+              transcription.
+            </p>
           </div>
           <nav aria-label="Product links">
-            <h2 class="footer-heading">Product</h2>
+            <p class="footer-heading">Product</p>
             <ul>
-              <li><a href="index.html#features">Features</a></li>
-              <li><a href="index.html#engines">Engines</a></li>
-              <li><a href="index.html#pricing">Pricing</a></li>
-              <li><a href="index.html#faq">FAQ</a></li>
+              <li><a href="./#features">Features</a></li>
+              <li><a href="./#notes">Notes</a></li>
+              <li><a href="./#studio">Studio</a></li>
+              <li><a href="studio/">Web Studio</a></li>
+              <li><a href="./#engines">Engines</a></li>
+              <li><a href="./#pricing">Pricing</a></li>
+              <li><a href="./#faq">FAQ</a></li>
             </ul>
           </nav>
           <nav aria-label="Help and legal links">
-            <h2 class="footer-heading">Help &amp; legal</h2>
+            <p class="footer-heading">Help &amp; legal</p>
             <ul>
               <li><a href="support.html">Support</a></li>
               <li><a href="privacy.html">Privacy policy</a></li>
               <li><a href="licenses.html">Model licenses</a></li>
               <li>
-                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener noreferrer">GitHub</a>
               </li>
             </ul>
           </nav>
@@ -274,7 +357,9 @@
             Google.
           </p>
           <p>
-            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener">Report an issue</a>
+            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener noreferrer"
+              >Report an issue</a
+            >
           </p>
         </div>
       </div>

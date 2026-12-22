@@ -199,7 +199,8 @@ const FREE_LIMITS = {
   studioRuns: 2,
   studioTranslations: 2,
   summaries: 3,
-  preparedVideos: 2
+  preparedVideos: 2,
+  studioPlayback: 1
 };
 function localDayKey(date = /* @__PURE__ */ new Date()) {
   const year = date.getFullYear();
@@ -280,6 +281,7 @@ function emptyAccessUsage(now = /* @__PURE__ */ new Date()) {
     studioRuns: 0,
     studioTranslations: 0,
     summaries: 0,
+    studioPlayback: 0,
     preparedVideoKeys: []
   };
 }
@@ -298,6 +300,7 @@ function normalizeAccessUsage(value, now = /* @__PURE__ */ new Date(), limits = 
     studioRuns: sameMonth ? clampCount(raw.studioRuns, limits.studioRuns) : 0,
     studioTranslations: sameMonth ? clampCount(raw.studioTranslations, limits.studioTranslations) : 0,
     summaries: sameMonth ? clampCount(raw.summaries, limits.summaries) : 0,
+    studioPlayback: sameMonth ? clampCount(raw.studioPlayback, limits.studioPlayback) : 0,
     preparedVideoKeys: sameDay && Array.isArray(raw.preparedVideoKeys) ? [
       ...new Set(
         raw.preparedVideoKeys.filter(
@@ -445,6 +448,7 @@ const PRO_INFO_HOST_ID = "brevier-pro-info-host";
 const PRO_INFO_TIP = "What's included in Brevier Pro";
 const PRO_INFO_HEADING = "What's included in Brevier Pro";
 const PRO_INFO_FOOTER = "Everything runs on your device.";
+const PRO_INFO_UPGRADE_LABEL = "Get Brevier Pro";
 const PRO_INFO_ITEMS = [
   {
     title: "Live captions stay free",
@@ -487,7 +491,9 @@ function proInfoItemsHtml() {
   const items = PRO_INFO_ITEMS.map(
     (item) => `<li><strong>${escapeHtml(item.title)}</strong><span>${escapeHtml(item.detail)}</span></li>`
   ).join("");
-  return `<ul class="pro-info-list">${items}</ul><p class="pro-info-foot">${escapeHtml(PRO_INFO_FOOTER)}</p>`;
+  return `<ul class="pro-info-list">${items}</ul><div class="pro-info-bottom"><p class="pro-info-foot">${escapeHtml(PRO_INFO_FOOTER)}</p><button class="pro-info-upgrade" id="proInfoUpgrade" type="button">${escapeHtml(
+    PRO_INFO_UPGRADE_LABEL
+  )}</button></div>`;
 }
 function createOverlayHost(id, options2) {
   document.getElementById(id)?.remove();
@@ -530,6 +536,7 @@ const STYLES$1 = `
     z-index: 2147483647;
     color-scheme: dark;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Local px only: rem would follow the arbitrary host page's root size. */
     font-size: 16px;
     color: #e2e8f0;
   }
@@ -576,7 +583,7 @@ const STYLES$1 = `
     background: #0f172a;
     color: #f1f5f9;
     font: inherit;
-    font-size: 1.4rem;
+    font-size: 22.4px;
     line-height: 1;
     cursor: pointer;
   }
@@ -608,7 +615,7 @@ const STYLES$1 = `
   h2 {
     margin: 2px 52px 18px 0;
     color: #ffffff;
-    font-size: 1.75rem;
+    font-size: 28px;
     font-weight: 700;
     line-height: 1.2;
     letter-spacing: -0.02em;
@@ -632,7 +639,7 @@ const STYLES$1 = `
     padding-left: 19px;
     break-inside: avoid;
     color: #c3cedc;
-    font-size: 1.0625rem;
+    font-size: 17px;
     line-height: 1.5;
   }
 
@@ -659,13 +666,51 @@ const STYLES$1 = `
     color: #c3cedc;
   }
 
-  .pro-info-foot {
-    margin: 4px 0 0;
+  .pro-info-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 4px;
     padding-top: 14px;
     border-top: 1px solid rgba(148, 163, 184, 0.26);
+  }
+
+  .pro-info-foot {
+    margin: 0;
     color: #a9b7c9;
-    font-size: 1rem;
+    font-size: 16px;
     line-height: 1.45;
+  }
+
+  .pro-info-upgrade {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 9px 20px;
+    border: 1px solid #fbbf24;
+    border-radius: 10px;
+    background: #f59e0b;
+    color: #231303;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+
+  .pro-info-upgrade:hover {
+    border-color: #fcd34d;
+    background: #fbbf24;
+  }
+
+  .pro-info-upgrade:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
   }
 
   @media (max-width: 680px) {
@@ -687,7 +732,7 @@ const STYLES$1 = `
     h2 {
       margin-bottom: 14px;
       padding-right: 6px;
-      font-size: 1.5rem;
+      font-size: 24px;
     }
 
     .pro-info-list {
@@ -696,8 +741,23 @@ const STYLES$1 = `
 
     .pro-info-list li {
       margin-bottom: 12px;
-      font-size: 1.0625rem;
+      font-size: 17px;
       line-height: 1.48;
+    }
+
+    .pro-info-bottom {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+    }
+
+    .pro-info-foot {
+      text-align: center;
+    }
+
+    .pro-info-upgrade {
+      width: 100%;
+      min-height: 44px;
     }
   }
 `;
@@ -731,11 +791,19 @@ class ProInfoDialog {
     const dialog = this.q("proInfoDialog");
     this.backdrop = dialog.parentElement;
     this.closeButton = this.q("proInfoClose");
+    this.upgradeButton = this.q("proInfoUpgrade");
+    this.showUpgrade = options2.showUpgrade !== false;
+    if (!this.showUpgrade) this.upgradeButton.remove();
     this.previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.backdrop.addEventListener("click", (event) => {
       if (event.target === this.backdrop) this.close();
     });
     this.closeButton.addEventListener("click", () => this.close());
+    this.upgradeButton.addEventListener("click", () => {
+      const upgrade = this.options.onUpgrade;
+      this.close();
+      upgrade?.();
+    });
     this.root.addEventListener("keydown", (event) => this.handleKeyDown(event));
     this.focus();
   }
@@ -743,6 +811,8 @@ class ProInfoDialog {
   root;
   backdrop;
   closeButton;
+  upgradeButton;
+  showUpgrade;
   previousFocus;
   closed = false;
   focus() {
@@ -771,8 +841,20 @@ class ProInfoDialog {
       return;
     }
     if (event.key !== "Tab") return;
-    event.preventDefault();
-    this.closeButton.focus({ preventScroll: true });
+    const items = this.showUpgrade ? [this.closeButton, this.upgradeButton] : [this.closeButton];
+    const index = items.indexOf(this.root.activeElement);
+    if (index === -1) {
+      event.preventDefault();
+      (event.shiftKey ? items[items.length - 1] : items[0])?.focus({ preventScroll: true });
+      return;
+    }
+    if (event.shiftKey && index === 0) {
+      event.preventDefault();
+      items[items.length - 1]?.focus({ preventScroll: true });
+    } else if (!event.shiftKey && index === items.length - 1) {
+      event.preventDefault();
+      items[0]?.focus({ preventScroll: true });
+    }
   }
 }
 let activeDialog = null;
@@ -1252,6 +1334,10 @@ class ProToast {
     this.syncPaused();
     openProInfoDialog({
       returnFocus: this.infoButton,
+      onUpgrade: () => {
+        this.hide();
+        this.onUpgrade();
+      },
       onClose: () => {
         this.infoOpen = false;
         this.syncPaused();
@@ -1408,6 +1494,8 @@ const DEFAULT_SETTINGS = {
   speakerDisplay: "names",
   // Notes are opt-in too; nothing is stored until the viewer asks for it.
   notesEnabled: false,
+  notesPanel: false,
+  notesPanelFontSize: 15,
   // Follow the browser's time zone and region until the user swaps it.
   pricingCurrency: "auto"
 };
@@ -3233,6 +3321,7 @@ class BatchTranscriber {
           if (processed < sent - tolerance) {
             throw new Error("The engine did not process all audio in this chunk.");
           }
+          callbacks.onSynced?.(processed, engine.pendingSpeechStart ?? null);
           const fraction = source.totalSamples !== null && source.totalSamples > 0 ? Math.min(1, sent / source.totalSamples) : null;
           callbacks.onChunk?.(fraction);
           callbacks.onStatus(
@@ -3462,6 +3551,12 @@ function isStudioFile(file) {
   const lower = file.name.toLowerCase();
   return file.type.startsWith("audio/") || STUDIO_VIDEO_MIME_TYPES.has(file.type) || STUDIO_FILE_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`)) || STUDIO_VIDEO_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`));
 }
+function isVideoFile(file) {
+  if (file.type.startsWith("audio/")) return false;
+  if (file.type.startsWith("video/")) return true;
+  const lower = file.name.toLowerCase();
+  return STUDIO_VIDEO_EXTENSIONS.some((extension) => lower.endsWith(`.${extension}`));
+}
 function probeDurationWithAudioElement(file, signal) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file);
@@ -3663,7 +3758,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Cdo8atD5.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-t2YYh9pr.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -3996,6 +4091,656 @@ function runBatchFile(file, settings2, language, options2) {
       void transcriber2.cancel();
     }
   };
+}
+const CAPTION_PROGRESS_STEPS = 40;
+const STUDIO_MAX_FEED_SAMPLES = 30 * TRANSCRIPT_SAMPLE_RATE;
+function formatCaptionPercent(percent) {
+  const rounded = Math.round(percent * 10) / 10;
+  return `${Number.isInteger(rounded) ? rounded.toFixed(0) : rounded.toFixed(1)}%`;
+}
+class PercentMilestones {
+  steps;
+  totalSamples;
+  boundaries;
+  constructor(totalSamples, steps = CAPTION_PROGRESS_STEPS) {
+    this.steps = Math.max(1, Math.round(steps));
+    const total = typeof totalSamples === "number" && Number.isFinite(totalSamples) && totalSamples > 0 ? Math.round(totalSamples) : null;
+    this.totalSamples = total;
+    if (total === null) {
+      this.boundaries = [];
+      return;
+    }
+    const boundaries = [];
+    let previous = 0;
+    for (let step = 1; step <= this.steps; step += 1) {
+      if (step === this.steps) {
+        boundaries.push(total);
+        continue;
+      }
+      const ideal = Math.round(total * step / this.steps);
+      const boundary = Math.min(total, Math.max(previous + 1, ideal));
+      boundaries.push(boundary);
+      previous = boundary;
+    }
+    this.boundaries = boundaries;
+  }
+  /** Largest audio position with no unresolved speech crossing it. */
+  safeSamples(processedSamples, pendingSpeechStart) {
+    const processed = Number.isFinite(processedSamples) && processedSamples > 0 ? Math.round(processedSamples) : 0;
+    if (pendingSpeechStart === null || !Number.isFinite(pendingSpeechStart)) {
+      return processed;
+    }
+    return Math.max(0, Math.min(processed, Math.round(pendingSpeechStart)));
+  }
+  /** Captions ready at this point, quantized down to a 2.5% boundary. */
+  readiness(processedSamples, pendingSpeechStart) {
+    const safe = this.safeSamples(processedSamples, pendingSpeechStart);
+    if (this.totalSamples === null) {
+      return {
+        completed: 0,
+        percent: null,
+        readySamples: safe,
+        readySeconds: safe / TRANSCRIPT_SAMPLE_RATE
+      };
+    }
+    let completed = 0;
+    for (const boundary of this.boundaries) {
+      if (boundary <= safe) completed += 1;
+      else break;
+    }
+    const readySamples = completed === 0 ? 0 : this.boundaries[completed - 1];
+    return {
+      completed,
+      percent: completed * 100 / this.steps,
+      readySamples,
+      readySeconds: readySamples / TRANSCRIPT_SAMPLE_RATE
+    };
+  }
+  /**
+   * Absolute sample position where the next feed block must end: either the
+   * next 2.5% boundary or the normal 30-second chunk cap, whichever comes first.
+   * Once the file end is reached, extra metadata-mismatch samples use the cap.
+   */
+  cutAfter(sentSamples, maxSamples = STUDIO_MAX_FEED_SAMPLES) {
+    const sent = Math.max(0, Math.round(sentSamples));
+    const cap = sent + Math.max(1, Math.round(maxSamples));
+    if (this.totalSamples === null || sent >= this.totalSamples) return cap;
+    for (const boundary of this.boundaries) {
+      if (boundary > sent) return Math.min(boundary, cap);
+    }
+    return cap;
+  }
+}
+class MilestoneAudioSource {
+  constructor(inner, milestones) {
+    this.inner = inner;
+    this.milestones = milestones;
+  }
+  get totalSamples() {
+    return this.milestones.totalSamples ?? this.inner.totalSamples;
+  }
+  async *open(signal) {
+    let sent = 0;
+    for await (const chunk of this.inner.open(signal)) {
+      if (chunk.length === 0) continue;
+      let offset = 0;
+      while (offset < chunk.length) {
+        const target = this.milestones.cutAfter(sent, STUDIO_MAX_FEED_SAMPLES);
+        const take = Math.max(1, Math.min(chunk.length - offset, target - sent));
+        if (offset === 0 && take === chunk.length) {
+          yield chunk;
+        } else {
+          yield chunk.slice(offset, offset + take);
+        }
+        offset += take;
+        sent += take;
+      }
+    }
+  }
+}
+const FRONTIER_EPSILON = 0.02;
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+class StudioPlayer {
+  video;
+  shell;
+  banner;
+  bannerText;
+  backButton;
+  audioStage;
+  audioCaption;
+  track;
+  phaseValue = "preview";
+  readySecondsValue = 0;
+  percentValue = 0;
+  waiting = null;
+  wantPlayAfterSeek = false;
+  ignoredPauses = 0;
+  frontierTimer = null;
+  captionFrame = null;
+  captionLoopActive = false;
+  audioMode = false;
+  cues = [];
+  hasSourceValue = false;
+  constructor(elements) {
+    this.video = elements.video;
+    this.shell = elements.shell;
+    this.banner = elements.banner;
+    this.bannerText = elements.bannerText;
+    this.backButton = elements.backButton;
+    this.audioStage = elements.audioStage;
+    this.audioCaption = elements.audioCaption;
+    this.track = this.video.addTextTrack("captions", "Captions");
+    this.track.mode = "showing";
+    this.hideBanner();
+    this.wireEvents();
+  }
+  get phase() {
+    return this.phaseValue;
+  }
+  get readySeconds() {
+    return this.readySecondsValue;
+  }
+  get percent() {
+    return this.percentValue;
+  }
+  get hasSource() {
+    return this.hasSourceValue;
+  }
+  get isWaiting() {
+    return this.waiting !== null;
+  }
+  /** Loads a preview. Captions stay off until transcription starts. */
+  load(url, options2) {
+    this.resetPlayback();
+    this.audioMode = options2.audio;
+    this.hasSourceValue = true;
+    this.shell.classList.toggle("is-audio", options2.audio);
+    this.audioStage.classList.toggle("hidden", !options2.audio);
+    this.track.mode = options2.audio ? "disabled" : "showing";
+    this.shell.classList.remove("hidden");
+    this.video.src = url;
+    this.video.load();
+  }
+  /** Stops playback and removes the source; the caller revokes the object URL. */
+  unload() {
+    this.resetPlayback();
+    this.hasSourceValue = false;
+    this.video.removeAttribute("src");
+    this.video.load();
+    this.shell.classList.add("hidden");
+    this.shell.classList.remove("is-audio");
+  }
+  /** Stops and hides caption gating without discarding the loaded source. */
+  clearSession() {
+    this.resetPlayback();
+  }
+  /**
+   * Returns a loaded file to plain preview/no-gating mode, keeping the audio
+   * stage or video surface. Used when a run is transcribed without captioned
+   * playback after an earlier captioned run on the same file.
+   */
+  disableCaptions() {
+    this.cancelTimer();
+    this.clearWait();
+    this.wantPlayAfterSeek = false;
+    this.phaseValue = "preview";
+    this.readySecondsValue = 0;
+    this.percentValue = 0;
+    this.clearCues();
+    this.stopAudioCaptionLoop();
+    this.audioStage.classList.remove("is-captions");
+    this.track.mode = this.audioMode ? "disabled" : "showing";
+  }
+  /** Hides the player surface, e.g. when Chrome cannot preview the container. */
+  conceal() {
+    this.resetPlayback();
+    this.shell.classList.add("hidden");
+  }
+  /** Begins a transcription run at 0% ready. */
+  startCaptions() {
+    this.readySecondsValue = 0;
+    this.percentValue = 0;
+    this.phaseValue = "active";
+    this.cancelTimer();
+    this.clearWait();
+    this.wantPlayAfterSeek = false;
+    this.clearCues();
+    this.audioStage.classList.add("is-captions");
+    this.track.mode = this.audioMode ? "disabled" : "showing";
+    if (!this.video.paused) {
+      const target = this.video.currentTime;
+      this.gatedPause();
+      this.waiting = { target, autoResume: true, blocked: false };
+      this.renderBanner();
+    }
+  }
+  /**
+   * Reports the current ready prefix. percent is null only when the file's
+   * duration could not be determined (the bar is then indeterminate).
+   */
+  setReady(readySeconds, percent) {
+    if (this.phaseValue !== "active") return;
+    this.readySecondsValue = Math.max(0, readySeconds);
+    this.percentValue = percent;
+    if (this.waiting) {
+      if (this.waiting.blocked) {
+        this.renderBanner();
+        return;
+      }
+      if (this.allowedAt(this.waiting.target)) {
+        const resume = this.waiting.autoResume;
+        this.clearWait();
+        if (resume) this.tryPlay(true);
+        return;
+      }
+      this.renderBanner();
+      return;
+    }
+    if (!this.video.paused && !this.video.seeking) {
+      if (this.video.currentTime >= this.readySecondsValue - FRONTIER_EPSILON) {
+        this.reachFrontier();
+      } else {
+        this.scheduleFrontierCheck();
+      }
+    }
+  }
+  /** Successful end of transcription unlocks the whole media duration. */
+  completeCaptions() {
+    const pending = this.waiting;
+    this.phaseValue = "complete";
+    this.readySecondsValue = Number.POSITIVE_INFINITY;
+    this.percentValue = 100;
+    this.waiting = null;
+    this.wantPlayAfterSeek = false;
+    this.cancelTimer();
+    this.hideBanner();
+    if (pending && pending.autoResume && !pending.blocked) this.tryPlay(true);
+  }
+  /** Cancelled or failed runs keep only the already-captioned prefix. */
+  stopCaptions(readySeconds, percent) {
+    this.phaseValue = "stopped";
+    this.readySecondsValue = Math.max(0, readySeconds);
+    this.percentValue = percent;
+    this.cancelTimer();
+    this.wantPlayAfterSeek = false;
+    if (this.waiting) {
+      if (this.allowedAt(this.waiting.target)) {
+        this.clearWait();
+      } else {
+        this.waiting = { target: this.waiting.target, autoResume: false, blocked: true };
+        this.renderBanner();
+      }
+    }
+    if (!this.video.paused && !this.allowedAt(this.video.currentTime)) {
+      const target = this.video.currentTime;
+      this.gatedPause();
+      this.waiting = { target, autoResume: false, blocked: true };
+      this.renderBanner();
+    } else if (!this.video.paused) {
+      this.scheduleFrontierCheck();
+    }
+  }
+  /** Replaces the cue list on the player's WebVTT track (or audio stage). */
+  setCues(cues) {
+    this.clearCues();
+    const next = [];
+    for (const cue of cues) {
+      if (!Number.isFinite(cue.start) || !Number.isFinite(cue.end)) continue;
+      const start = Math.max(0, cue.start);
+      const end = Math.max(start + 0.05, cue.end);
+      const text = cue.text.trim();
+      if (text === "") continue;
+      next.push({ start, end, text });
+      if (this.audioMode) continue;
+      try {
+        this.track.addCue(new VTTCue(start, end, text));
+      } catch {
+      }
+    }
+    this.cues = next;
+    this.updateAudioCaption();
+  }
+  /** Seeks and starts playback, honoring the same gate as the native controls. */
+  playFrom(seconds) {
+    if (!this.hasSourceValue) return;
+    const duration = this.video.duration;
+    const upper = Number.isFinite(duration) && duration > 0 ? duration : Number.POSITIVE_INFINITY;
+    const target = clamp(Number.isFinite(seconds) ? seconds : 0, 0, upper);
+    this.wantPlayAfterSeek = true;
+    if (Math.abs(this.video.currentTime - target) < 1e-3 && !this.video.seeking) {
+      this.handleSeeking();
+      this.wantPlayAfterSeek = false;
+      if (!this.waiting) this.tryPlay(true);
+      return;
+    }
+    this.video.currentTime = target;
+  }
+  // --- internals ---------------------------------------------------------
+  wireEvents() {
+    const video = this.video;
+    video.addEventListener("play", () => this.handlePlay());
+    video.addEventListener("playing", () => {
+      this.scheduleFrontierCheck();
+      this.startAudioCaptionLoop();
+    });
+    video.addEventListener("pause", () => this.handlePause());
+    video.addEventListener("seeking", () => this.handleSeeking());
+    video.addEventListener("seeked", () => {
+      this.updateAudioCaption();
+      this.handleSeeked();
+    });
+    video.addEventListener("timeupdate", () => {
+      this.updateAudioCaption();
+      this.handleTimeUpdate();
+    });
+    video.addEventListener("ratechange", () => this.scheduleFrontierCheck());
+    video.addEventListener("ended", () => {
+      this.cancelTimer();
+      this.stopAudioCaptionLoop();
+    });
+    video.addEventListener("loadedmetadata", () => this.updateAudioCaption());
+    this.backButton.addEventListener("click", () => this.backToCaptioned());
+  }
+  resetPlayback() {
+    this.stopAudioCaptionLoop();
+    this.cancelTimer();
+    this.clearWait();
+    this.wantPlayAfterSeek = false;
+    this.ignoredPauses = 0;
+    this.phaseValue = "preview";
+    this.readySecondsValue = 0;
+    this.percentValue = 0;
+    this.audioMode = false;
+    this.audioStage.classList.add("hidden");
+    this.audioStage.classList.remove("is-captions");
+    this.shell.classList.remove("is-audio");
+    if (!this.video.paused) this.gatedPause();
+    this.clearCues();
+  }
+  clearCues() {
+    this.cues = [];
+    this.audioCaption.textContent = "";
+    const cues = this.track.cues;
+    if (!cues) return;
+    for (const cue of Array.from(cues)) {
+      try {
+        this.track.removeCue(cue);
+      } catch {
+      }
+    }
+  }
+  /** Audio-only captions are drawn in a DOM stage above the native controls. */
+  updateAudioCaption() {
+    if (!this.audioMode) return;
+    const time = this.video.currentTime;
+    let low = 0;
+    let high = this.cues.length - 1;
+    let candidate = -1;
+    while (low <= high) {
+      const middle = low + high >> 1;
+      if (this.cues[middle].start <= time + 0.01) {
+        candidate = middle;
+        low = middle + 1;
+      } else {
+        high = middle - 1;
+      }
+    }
+    const cue = candidate >= 0 && time < this.cues[candidate].end ? this.cues[candidate] : null;
+    const text = cue?.text ?? "";
+    if (this.audioCaption.textContent !== text) this.audioCaption.textContent = text;
+  }
+  startAudioCaptionLoop() {
+    if (!this.audioMode || this.phaseValue === "preview") return;
+    this.updateAudioCaption();
+    if (this.captionLoopActive) return;
+    if (typeof window.requestAnimationFrame !== "function") return;
+    this.captionLoopActive = true;
+    const step = () => {
+      this.captionFrame = null;
+      if (!this.captionLoopActive) return;
+      if (!this.audioMode || this.video.paused) {
+        this.captionLoopActive = false;
+        this.updateAudioCaption();
+        return;
+      }
+      this.updateAudioCaption();
+      this.captionFrame = window.requestAnimationFrame(step);
+    };
+    this.captionFrame = window.requestAnimationFrame(step);
+  }
+  stopAudioCaptionLoop() {
+    this.captionLoopActive = false;
+    if (this.captionFrame !== null) {
+      if (typeof window.cancelAnimationFrame === "function") {
+        window.cancelAnimationFrame(this.captionFrame);
+      }
+      this.captionFrame = null;
+    }
+    this.updateAudioCaption();
+  }
+  allowedAt(seconds) {
+    if (this.phaseValue === "preview" || this.phaseValue === "complete") return true;
+    if (!Number.isFinite(seconds)) return false;
+    return seconds < this.readySecondsValue - FRONTIER_EPSILON;
+  }
+  gatedPause() {
+    if (this.video.paused) return;
+    this.ignoredPauses += 1;
+    this.video.pause();
+  }
+  clearWait() {
+    this.waiting = null;
+    this.hideBanner();
+  }
+  handlePlay() {
+    if (this.phaseValue === "active") {
+      const time = this.video.currentTime;
+      if (!this.allowedAt(time)) {
+        this.gatedPause();
+        this.waiting = { target: time, autoResume: true, blocked: false };
+        this.wantPlayAfterSeek = false;
+        this.renderBanner();
+        return;
+      }
+      if (this.waiting) this.clearWait();
+      this.scheduleFrontierCheck();
+      return;
+    }
+    if (this.phaseValue === "stopped") {
+      const time = this.video.currentTime;
+      if (!this.allowedAt(time)) {
+        this.gatedPause();
+        this.waiting = { target: time, autoResume: false, blocked: true };
+        this.wantPlayAfterSeek = false;
+        this.renderBanner();
+        return;
+      }
+      if (this.waiting) this.clearWait();
+      this.scheduleFrontierCheck();
+      return;
+    }
+    if (this.waiting) this.clearWait();
+  }
+  handlePause() {
+    this.cancelTimer();
+    this.stopAudioCaptionLoop();
+    if (this.ignoredPauses > 0) {
+      this.ignoredPauses -= 1;
+      return;
+    }
+    if (this.waiting) {
+      this.waiting.autoResume = false;
+      this.renderBanner();
+    }
+  }
+  handleSeeking() {
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped") return;
+    const time = this.video.currentTime;
+    const intent = this.wantPlayAfterSeek || !this.video.paused || this.waiting?.autoResume === true;
+    this.cancelTimer();
+    if (this.phaseValue === "active") {
+      if (!this.allowedAt(time)) {
+        if (!this.video.paused) this.gatedPause();
+        this.waiting = { target: time, autoResume: intent, blocked: false };
+        this.wantPlayAfterSeek = false;
+        this.renderBanner();
+        return;
+      }
+      const resume = this.waiting?.autoResume === true && this.waiting.blocked === false;
+      this.clearWait();
+      if (resume) this.wantPlayAfterSeek = true;
+      return;
+    }
+    if (!this.allowedAt(time)) {
+      if (!this.video.paused) this.gatedPause();
+      this.waiting = { target: time, autoResume: false, blocked: true };
+      this.wantPlayAfterSeek = false;
+      this.renderBanner();
+      return;
+    }
+    this.clearWait();
+  }
+  handleSeeked() {
+    if (!this.wantPlayAfterSeek) {
+      if ((this.phaseValue === "active" || this.phaseValue === "stopped") && !this.video.paused) {
+        this.scheduleFrontierCheck();
+      }
+      return;
+    }
+    this.wantPlayAfterSeek = false;
+    const time = this.video.currentTime;
+    if (this.phaseValue === "active" && !this.allowedAt(time)) {
+      this.waiting = { target: time, autoResume: true, blocked: false };
+      this.renderBanner();
+      return;
+    }
+    if (this.phaseValue === "stopped" && !this.allowedAt(time)) {
+      this.waiting = { target: time, autoResume: false, blocked: true };
+      this.renderBanner();
+      return;
+    }
+    this.clearWait();
+    this.tryPlay(true);
+  }
+  handleTimeUpdate() {
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped" || this.video.paused || this.video.seeking || this.waiting) {
+      return;
+    }
+    if (this.video.currentTime >= this.readySecondsValue - FRONTIER_EPSILON) {
+      this.reachFrontier();
+    }
+  }
+  cancelTimer() {
+    if (this.frontierTimer !== null) {
+      window.clearTimeout(this.frontierTimer);
+      this.frontierTimer = null;
+    }
+  }
+  scheduleFrontierCheck() {
+    this.cancelTimer();
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped" || this.video.paused || this.video.seeking || this.waiting !== null) {
+      return;
+    }
+    const rate = this.video.playbackRate > 0 ? this.video.playbackRate : 1;
+    const remaining = this.readySecondsValue - FRONTIER_EPSILON - this.video.currentTime;
+    if (remaining <= 1e-3) {
+      this.frontierTimer = window.setTimeout(() => this.reachFrontier(), 0);
+      return;
+    }
+    const delay = Math.max(8, Math.ceil(remaining / rate * 1e3));
+    this.frontierTimer = window.setTimeout(() => this.checkFrontier(), delay);
+  }
+  checkFrontier() {
+    this.frontierTimer = null;
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped" || this.video.paused || this.video.seeking || this.waiting) {
+      return;
+    }
+    if (this.video.currentTime >= this.readySecondsValue - FRONTIER_EPSILON) {
+      this.reachFrontier();
+    } else {
+      this.scheduleFrontierCheck();
+    }
+  }
+  reachFrontier() {
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped" || this.waiting) return;
+    const duration = this.video.duration;
+    const target = Math.max(
+      0,
+      Math.min(
+        this.readySecondsValue,
+        Number.isFinite(duration) && duration > 0 ? duration : this.readySecondsValue
+      )
+    );
+    this.gatedPause();
+    const blocked = this.phaseValue === "stopped";
+    this.waiting = { target, autoResume: !blocked, blocked };
+    this.cancelTimer();
+    if (Math.abs(this.video.currentTime - target) > 5e-3) {
+      this.video.currentTime = target;
+    }
+    this.renderBanner();
+  }
+  tryPlay(autoResume) {
+    let result;
+    try {
+      result = this.video.play();
+    } catch {
+      result = void 0;
+    }
+    if (!result) return;
+    void result.catch(() => {
+      if (!autoResume) return;
+      if (this.phaseValue !== "active" && this.phaseValue !== "complete") return;
+      if (!this.allowedAt(this.video.currentTime)) return;
+      this.waiting = {
+        target: this.video.currentTime,
+        autoResume: false,
+        blocked: false
+      };
+      this.renderBanner();
+    });
+  }
+  backToCaptioned() {
+    if (this.phaseValue !== "active" && this.phaseValue !== "stopped") return;
+    if (!(this.readySecondsValue > 0.1) || !Number.isFinite(this.readySecondsValue)) return;
+    const duration = this.video.duration;
+    const total = Number.isFinite(duration) && duration > 0 ? duration : this.readySecondsValue;
+    const back = Math.min(this.readySecondsValue, Math.max(total / 40, 3));
+    this.playFrom(this.readySecondsValue - back);
+  }
+  renderBanner() {
+    const wait = this.waiting;
+    if (!wait) {
+      this.hideBanner();
+      return;
+    }
+    this.banner.classList.remove("hidden");
+    this.backButton.classList.toggle(
+      "hidden",
+      !(this.readySecondsValue > 0.1 && Number.isFinite(this.readySecondsValue))
+    );
+    if (wait.blocked) {
+      const readyTime = this.formatTime(this.readySecondsValue);
+      this.bannerText.textContent = this.readySecondsValue > 0.1 ? `Transcription stopped · captions are available up to ${readyTime}.` : "Transcription stopped before any captions were ready.";
+      return;
+    }
+    if (this.allowedAt(wait.target)) {
+      const targetTime = this.formatTime(wait.target);
+      this.bannerText.textContent = `Captions are ready — press Play to continue from ${targetTime}.`;
+      return;
+    }
+    const progress = this.percentValue === null ? "still transcribing" : `${formatCaptionPercent(this.percentValue)} transcribed`;
+    this.bannerText.textContent = wait.autoResume ? `Waiting for captions to reach ${this.formatTime(wait.target)} · ${progress}` : `Captions aren't ready at ${this.formatTime(wait.target)} yet · ${progress}. Press Play to wait.`;
+  }
+  hideBanner() {
+    this.banner.classList.add("hidden");
+    this.backButton.classList.add("hidden");
+  }
+  formatTime(seconds) {
+    return formatClock(Math.max(0, Math.round(seconds * 16e3)));
+  }
 }
 const DEFAULT_DELAY_MS = 600;
 class HistorySaveQueue {
@@ -5459,9 +6204,17 @@ const ui = {
   fileName: element("fileName"),
   fileDetails: element("fileDetails"),
   replaceFile: element("replaceFile"),
+  playerShell: element("playerShell"),
   player: element("player"),
+  audioStage: element("audioStage"),
+  audioCaption: element("audioCaption"),
+  waitBanner: element("waitBanner"),
+  waitText: element("waitText"),
+  waitBack: element("waitBack"),
   language: element("language"),
   studioModel: element("studioModel"),
+  studioPlayback: element("studioPlayback"),
+  playbackHint: element("playbackHint"),
   studioSpeakers: element("studioSpeakers"),
   deviceHint: element("deviceHint"),
   limitNote: element("limitNote"),
@@ -5471,6 +6224,7 @@ const ui = {
   progressBox: element("progressBox"),
   progressLabel: element("progressLabel"),
   progressPercent: element("progressPercent"),
+  progressTrack: element("progressTrack"),
   progressBar: element("progressBar"),
   statusText: element("statusText"),
   errorBox: element("errorBox"),
@@ -5537,6 +6291,19 @@ const ui = {
 const speakerStyleInputs = Array.from(
   document.querySelectorAll('input[name="speakerStyle"]')
 );
+const player = new StudioPlayer({
+  shell: ui.playerShell,
+  video: ui.player,
+  banner: ui.waitBanner,
+  bannerText: ui.waitText,
+  backButton: ui.waitBack,
+  audioStage: ui.audioStage,
+  audioCaption: ui.audioCaption
+});
+let captionReadySamples = 0;
+let captionRunLanguage = "en";
+let captionTotalSamples = null;
+let cueRefreshTimer = null;
 const summaryCardUi = {
   hint: ui.summaryHint,
   status: ui.summaryStatus,
@@ -5581,6 +6348,8 @@ let previewUnavailable = false;
 let usage = emptyAccessUsage();
 let freeRunCounted = false;
 let freeRunWrite = null;
+let freePlaybackCounted = false;
+let freePlaybackWrite = null;
 let freeTranslationCounted = false;
 let freeTranslationWrite = null;
 let studioModelChoice = null;
@@ -5608,12 +6377,15 @@ let batchModelChoice = null;
 const batchRows = /* @__PURE__ */ new Map();
 class FreeRunsExhaustedError extends Error {
 }
+class PlaybackProRequiredError extends Error {
+}
 const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
   canSeek: () => canSeek,
   onSeek: (samples) => seekTo(samples),
   onEdit: () => {
     scheduleHistorySave();
     updateTranscriptHeading();
+    scheduleCueRefresh();
   },
   onCommit: () => void flushScheduledSave(),
   onSelectionChange: () => paintTranslationControls(),
@@ -5694,6 +6466,44 @@ function formatBytes(bytes) {
 }
 function formatDuration(seconds) {
   return formatClock(seconds * TRANSCRIPT_SAMPLE_RATE);
+}
+function clearPlayerCaptionState() {
+  if (cueRefreshTimer !== null) {
+    window.clearTimeout(cueRefreshTimer);
+    cueRefreshTimer = null;
+  }
+  captionReadySamples = 0;
+  captionRunLanguage = "en";
+  captionTotalSamples = null;
+}
+function buildPlayerCues(eligible) {
+  if (eligible.length === 0) return [];
+  const ordered = eligible.slice().sort((a, b) => a.startSample - b.startSample);
+  return buildSubtitleCues(
+    ordered,
+    captionRunLanguage,
+    captionTotalSamples ?? void 0
+  ).map((cue) => ({
+    start: cue.startSample / TRANSCRIPT_SAMPLE_RATE,
+    end: cue.endSample / TRANSCRIPT_SAMPLE_RATE,
+    text: cue.lines.join("\n")
+  }));
+}
+function refreshPlayerCues() {
+  if (selectedFile === null || player.phase === "preview") {
+    player.setCues([]);
+    return;
+  }
+  const eligible = player.phase === "complete" ? segments : segments.filter((segment2) => segment2.startSample < captionReadySamples);
+  player.setCues(buildPlayerCues(eligible));
+}
+function scheduleCueRefresh() {
+  if (player.phase === "preview") return;
+  if (cueRefreshTimer !== null) window.clearTimeout(cueRefreshTimer);
+  cueRefreshTimer = window.setTimeout(() => {
+    cueRefreshTimer = null;
+    refreshPlayerCues();
+  }, 160);
 }
 function lineCount(count) {
   return `${count} ${count === 1 ? "line" : "lines"}`;
@@ -6029,22 +6839,55 @@ function setStatus(message) {
 }
 function setProgress(fraction, label) {
   setHidden(ui.progressBox, false);
+  ui.progressTrack.classList.remove("is-milestones");
   ui.progressBox.classList.toggle("indeterminate", fraction === null);
   ui.progressLabel.textContent = label;
   if (fraction === null) {
+    ui.progressTrack.removeAttribute("aria-valuenow");
     ui.progressBar.style.width = "";
     ui.progressPercent.textContent = "";
     return;
   }
   const clamped2 = Math.max(0, Math.min(1, fraction));
-  ui.progressBar.style.width = `${Math.round(clamped2 * 100)}%`;
-  ui.progressPercent.textContent = `${Math.round(clamped2 * 100)}%`;
+  const percent = Math.round(clamped2 * 100);
+  ui.progressTrack.setAttribute("aria-valuenow", String(percent));
+  ui.progressBar.style.width = `${percent}%`;
+  ui.progressPercent.textContent = `${percent}%`;
 }
 function hideProgress() {
   setHidden(ui.progressBox, true);
+  ui.progressTrack.classList.remove("is-milestones");
+  ui.progressTrack.removeAttribute("aria-valuenow");
   ui.progressBox.classList.remove("indeterminate");
   ui.progressBar.style.width = "";
   ui.progressPercent.textContent = "";
+}
+function paintMilestoneProgress(mode, percent, readySamples, totalSamples) {
+  setHidden(ui.progressBox, false);
+  ui.progressTrack.classList.add("is-milestones");
+  ui.progressBox.classList.remove("indeterminate");
+  const readyLabel = readySamples > 0 ? formatClock(
+    totalSamples !== null ? Math.min(readySamples, totalSamples) : readySamples
+  ) : "";
+  if (mode === "complete") {
+    ui.progressTrack.setAttribute("aria-valuenow", "100");
+    ui.progressBar.style.width = "100%";
+    ui.progressPercent.textContent = "100%";
+    ui.progressLabel.textContent = "Captions ready for the whole file";
+    return;
+  }
+  ui.progressLabel.textContent = mode === "stopped" ? readyLabel ? `Stopped · captions up to ${readyLabel}` : "Stopped before any captions were ready" : readyLabel ? `Captions ready up to ${readyLabel}` : "Transcribing captions…";
+  if (percent === null) {
+    ui.progressTrack.removeAttribute("aria-valuenow");
+    ui.progressPercent.textContent = "";
+    ui.progressBar.style.width = "";
+    ui.progressBox.classList.toggle("indeterminate", mode === "running");
+    return;
+  }
+  const clamped2 = Math.max(0, Math.min(100, percent));
+  ui.progressTrack.setAttribute("aria-valuenow", String(Math.round(clamped2 * 10) / 10));
+  ui.progressBar.style.width = `${clamped2}%`;
+  ui.progressPercent.textContent = formatCaptionPercent(clamped2);
 }
 function setBarProgress(box, bar, percent, fraction) {
   setHidden(box, false);
@@ -6179,8 +7022,14 @@ function paintQuota() {
   const runsLeft = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
   ui.accessBadge.textContent = pro ? "Brevier Pro" : `Free · ${runsLeft} ${runsLeft === 1 ? "transcription" : "transcriptions"} this month`;
   ui.accessBadge.classList.toggle("is-pro", pro);
+  updatePlaybackOption();
   updateLimitNote();
   updateBatchState();
+}
+function updatePlaybackOption() {
+  const left = pro ? 1 : meterLeft(usage, host.access.limits, "studioPlayback") ?? 0;
+  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · captioned playback needs a playable file." : pro ? "Brevier Pro · unlimited captioned playback." : left > 0 ? "Free plan: 1 captioned run a month · Brevier Pro makes it unlimited." : "This month's free captioned run is used · Brevier Pro makes it unlimited.";
+  if (previewUnavailable || !pro && left <= 0 && !busy) ui.studioPlayback.checked = false;
 }
 function paintAccess() {
   setHidden(ui.upgradeButton, pro);
@@ -6240,6 +7089,7 @@ function updateStartState() {
   ui.startButton.disabled = locked || selectedFile === null || noFreeRuns;
   ui.language.disabled = locked;
   ui.studioModel.disabled = locked;
+  ui.studioPlayback.disabled = locked || previewUnavailable;
   ui.studioSpeakers.disabled = locked;
   ui.replaceFile.disabled = locked;
   ui.pasteTextButton.disabled = locked;
@@ -6248,6 +7098,7 @@ function updateStartState() {
   ui.cancelButton.disabled = false;
   setHidden(ui.upgradeInline, pro || busy || !noFreeRuns);
   ui.upgradeInline.textContent = "Get Brevier Pro";
+  updatePlaybackOption();
   if (!busy) {
     ui.startButton.textContent = noFreeRuns && selectedFile !== null ? "No free transcriptions left this month" : currentDocument ? "Transcribe again" : "Transcribe file";
   }
@@ -6345,10 +7196,8 @@ function setDefaultTranslationProvider() {
   ui.textProvider.value = provider;
 }
 function releaseObjectUrl() {
-  ui.player.pause();
-  ui.player.removeAttribute("src");
-  ui.player.load();
-  setHidden(ui.player, true);
+  clearPlayerCaptionState();
+  player.unload();
   if (selectedObjectUrl !== null) {
     URL.revokeObjectURL(selectedObjectUrl);
     selectedObjectUrl = null;
@@ -6470,6 +7319,7 @@ async function resetForNewFile() {
   selectedFile = null;
   selectedDuration = null;
   durationProbeDone = false;
+  previewUnavailable = false;
   clearTranscriptView();
   batchItems = [];
   batchRows.clear();
@@ -6517,8 +7367,7 @@ async function acceptFile(file) {
   durationProbeDone = false;
   previewUnavailable = false;
   selectedObjectUrl = URL.createObjectURL(file);
-  ui.player.src = selectedObjectUrl;
-  setHidden(ui.player, false);
+  player.load(selectedObjectUrl, { audio: !isVideoFile(file) });
   canSeek = true;
   refreshTranscriptTarget();
   ui.fileName.textContent = file.name;
@@ -6967,10 +7816,8 @@ function closeBatchPanel() {
   updateStartState();
 }
 function seekTo(samples) {
-  if (!canSeek || !ui.player.src) return;
-  ui.player.currentTime = samplesToSeconds(samples);
-  void ui.player.play().catch(() => {
-  });
+  if (!canSeek || !player.hasSource) return;
+  player.playFrom(samplesToSeconds(samples));
 }
 function renderSegments() {
   refreshSpeakerLabels();
@@ -7014,6 +7861,18 @@ function addCaption(event) {
   transcriptView.upsert(appended.segment);
   if (appended.segment.speaker !== void 0) refreshSpeakerUI(false);
   updateTranscriptHeading();
+}
+function countFreePlayback() {
+  if (pro || freePlaybackCounted) return;
+  freePlaybackCounted = true;
+  freePlaybackWrite = host.access.consume("studioPlayback").then((next) => {
+    usage = next;
+    paintAccess();
+    return next;
+  }).catch((error) => {
+    console.warn("[brevier studio] could not record the monthly free captioned-playback use", error);
+    return usage;
+  });
 }
 function syncSpeakerNamesToDocument(document2) {
   const cleaned = cleanSpeakerNames(speakerNames);
@@ -7242,7 +8101,8 @@ function showTranscriptDocument(transcript, status) {
   currentSpeakerLabels = /* @__PURE__ */ new Map();
   speakerRenameSignature = "";
   canSeek = false;
-  ui.player.pause();
+  clearPlayerCaptionState();
+  player.clearSession();
   setHidden(ui.fileCard, true);
   setHidden(ui.dropZone, true);
   setHidden(ui.transcriptSection, false);
@@ -7280,6 +8140,7 @@ async function startTranscription() {
   if (busy || translationBusy || summaryRunning || combineMode !== "off" || selectedFile === null) {
     return;
   }
+  const playbackWanted = ui.studioPlayback.checked && !previewUnavailable;
   busy = true;
   cancelRequested = false;
   historyOpenRequest += 1;
@@ -7290,6 +8151,10 @@ async function startTranscription() {
   setStatus("Preparing Studio…");
   const file = selectedFile;
   let audioSource = null;
+  let runMilestones = null;
+  let captionsStarted = false;
+  let completedRun = false;
+  let cueReadySamples = -1;
   try {
     if (!await flushScheduledSave()) {
       throw new Error("Could not save the open transcript. Use Retry save before starting.");
@@ -7301,6 +8166,9 @@ async function startTranscription() {
     if (cancelRequested) throw new TranscriptionCancelledError();
     if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
       throw new FreeRunsExhaustedError();
+    }
+    if (playbackWanted && !canUseMeter(usage, host.access.limits, "studioPlayback", pro)) {
+      throw new PlaybackProRequiredError();
     }
     setProgress(null, "Preparing audio…");
     setStatus("Reading only the audio track on this device…");
@@ -7319,6 +8187,8 @@ async function startTranscription() {
     lastCaptionEnd = 0;
     freeRunCounted = false;
     freeRunWrite = null;
+    freePlaybackCounted = false;
+    freePlaybackWrite = null;
     refreshSpeakerUI(true);
     transcriptView.clear();
     currentDocument = null;
@@ -7334,38 +8204,92 @@ async function startTranscription() {
     setHidden(ui.transcriptSection, false);
     updateTranscriptHeading();
     const runLanguage = selectedLanguage();
+    if (playbackWanted) {
+      clearPlayerCaptionState();
+      const durationHint = selectedDuration ?? (Number.isFinite(ui.player.duration) && ui.player.duration > 0 ? ui.player.duration : null);
+      const totalSamples = source.totalSamples ?? (durationHint !== null ? Math.round(durationHint * TRANSCRIPT_SAMPLE_RATE) : null);
+      const milestones = new PercentMilestones(totalSamples);
+      runMilestones = milestones;
+      captionRunLanguage = runLanguage;
+      captionTotalSamples = milestones.totalSamples;
+      captionReadySamples = 0;
+      captionsStarted = true;
+      player.startCaptions();
+      player.setReady(0, milestones.totalSamples === null ? null : 0);
+    } else {
+      clearPlayerCaptionState();
+      player.disableCaptions();
+    }
     setProgress(0, "Loading the speech model…");
     setStatus("Loading the best on-device model. First use downloads it once.");
     if (cancelRequested) throw new TranscriptionCancelledError();
     const active = new BatchTranscriber();
     transcriber = active;
-    const result = await active.transcribe(source, settings, runLanguage, {
+    const engineOptions = {
+      preferSmallModel: !gpu,
+      preferredEngine: studioModelChoice ?? void 0
+    };
+    const reportDownload = (progress) => {
+      if (progress === null) return;
+      const fraction = progress.total !== null && progress.total > 0 ? progress.loaded / progress.total : null;
+      setProgress(
+        fraction,
+        progress.total === null ? `Loading ${progress.model ?? "model"}…` : `Loading ${progress.model ?? "model"} ${Math.round(
+          progress.loaded / progress.total * 100
+        )}%`
+      );
+    };
+    const captioned = runMilestones;
+    const callbacks = {
       onStatus: (detail) => {
+        if (captioned && detail.startsWith("Transcribing…")) return;
         setStatus(detail);
         if (detail.startsWith("Loading")) setProgress(null, detail);
       },
-      onProgress: (progress) => {
-        if (progress === null) return;
-        const fraction = progress.total !== null && progress.total > 0 ? progress.loaded / progress.total : null;
-        setProgress(
-          fraction,
-          progress.total === null ? `Loading ${progress.model ?? "model"}…` : `Loading ${progress.model ?? "model"} ${Math.round(
-            progress.loaded / progress.total * 100
-          )}%`
-        );
-      },
+      onProgress: reportDownload,
       onEngine: (label) => {
         ui.deviceHint.textContent = `Using ${label} · ${gpu ? "WebGPU" : "CPU"}`;
-      },
-      onChunk: (fraction) => {
-        setProgress(fraction, "Transcribing audio…");
+        if (!captioned) return;
+        captionReadySamples = 0;
+        cueReadySamples = -1;
+        const percent = captioned.totalSamples === null ? null : 0;
+        paintMilestoneProgress("running", percent, 0, captioned.totalSamples);
+        player.setReady(0, percent);
+        refreshPlayerCues();
+        setStatus("Transcribing captions… Playback works as captions become ready.");
       },
       onCaption: addCaption,
       onLog: (message) => console.info("[brevier studio]", message)
-    }, {
-      preferSmallModel: !gpu,
-      preferredEngine: studioModelChoice ?? void 0
-    });
+    };
+    if (captioned) {
+      callbacks.onSynced = (processedSamples, pendingSpeechStart) => {
+        const readiness = captioned.readiness(processedSamples, pendingSpeechStart);
+        captionReadySamples = readiness.readySamples;
+        paintMilestoneProgress(
+          "running",
+          readiness.percent,
+          readiness.readySamples,
+          captioned.totalSamples
+        );
+        player.setReady(readiness.readySeconds, readiness.percent);
+        if (readiness.readySamples !== cueReadySamples) {
+          cueReadySamples = readiness.readySamples;
+          refreshPlayerCues();
+        }
+        if (readiness.readySamples > 0 && !previewUnavailable) countFreePlayback();
+      };
+    } else {
+      callbacks.onChunk = (fraction) => {
+        setProgress(fraction, "Transcribing audio…");
+      };
+    }
+    const result = await active.transcribe(
+      captioned ? new MilestoneAudioSource(source, captioned) : source,
+      settings,
+      runLanguage,
+      callbacks,
+      engineOptions
+    );
     if (cancelRequested) throw new TranscriptionCancelledError();
     segments.sort((a, b) => a.startSample - b.startSample);
     currentDocument = {
@@ -7385,13 +8309,27 @@ async function startTranscription() {
     renderSummary();
     refreshTranscriptTarget(defaultTranslationTarget(runLanguage));
     paintTranslationControls();
+    if (playbackWanted && runMilestones) {
+      completedRun = true;
+      captionReadySamples = runMilestones.totalSamples ?? result.processedSamples;
+      cueReadySamples = captionReadySamples;
+      player.completeCaptions();
+      refreshPlayerCues();
+      paintMilestoneProgress(
+        "complete",
+        100,
+        captionReadySamples,
+        runMilestones.totalSamples
+      );
+    } else {
+      setProgress(1, "Complete");
+    }
     const saved = await historyQueue.saveNow(currentDocument);
     if (saved) {
       historyBacked = true;
       updateTranscriptHeading();
       await refreshHistory();
     }
-    setProgress(1, "Complete");
     if (segments.length > 0) {
       noteReviewSuccess();
     }
@@ -7399,8 +8337,23 @@ async function startTranscription() {
       segments.length > 0 ? `Done · ${lineCount(segments.length)} · ${result.engine}` : `No speech found · ${result.engine}`
     );
   } catch (error) {
+    const captionsStopped = playbackWanted && captionsStarted && !completedRun;
+    const readySamples = captionReadySamples;
+    const percent = player.percent;
+    if (captionsStopped) {
+      player.stopCaptions(readySamples / TRANSCRIPT_SAMPLE_RATE, percent);
+      refreshPlayerCues();
+    }
     if (segments.length > 0) promotePartialTranscript(file);
-    if (error instanceof FreeRunsExhaustedError) {
+    if (error instanceof PlaybackProRequiredError) {
+      ui.studioPlayback.checked = false;
+      paintAccess();
+      hideProgress();
+      setStatus(
+        "You've used this month's free captioned-playback run. Brevier Pro makes captioned playback unlimited."
+      );
+      void openUpgrade();
+    } else if (error instanceof FreeRunsExhaustedError) {
       paintAccess();
       hideProgress();
       void openUpgrade();
@@ -7411,18 +8364,37 @@ async function startTranscription() {
       setStatus(
         segments.length > 0 ? `Transcription cancelled · ${lineCount(segments.length)} kept.` : "Transcription cancelled."
       );
-      setProgress(0, "Cancelled");
+      if (captionsStopped && runMilestones) {
+        paintMilestoneProgress(
+          "stopped",
+          percent,
+          readySamples,
+          runMilestones.totalSamples
+        );
+      } else {
+        setProgress(0, "Cancelled");
+      }
     } else {
       showError(errorMessage(error));
       setStatus(
         segments.length > 0 ? `Transcription stopped · ${lineCount(segments.length)} kept.` : "Transcription stopped."
       );
-      hideProgress();
+      if (captionsStopped && runMilestones) {
+        paintMilestoneProgress(
+          "stopped",
+          percent,
+          readySamples,
+          runMilestones.totalSamples
+        );
+      } else {
+        hideProgress();
+      }
     }
     if (segments.length === 0) setHidden(ui.transcriptSection, true);
   } finally {
     audioSource?.dispose();
     if (freeRunWrite) await freeRunWrite;
+    if (freePlaybackWrite) await freePlaybackWrite;
     transcriber = null;
     decodeController = null;
     busy = false;
@@ -7763,11 +8735,14 @@ function wireEvents() {
     updateBatchDeviceHint();
   });
   ui.player.addEventListener("error", () => {
-    if (selectedFile === null) return;
+    if (selectedFile === null || !player.hasSource || !ui.player.getAttribute("src")) {
+      return;
+    }
     previewUnavailable = true;
     canSeek = false;
-    setHidden(ui.player, true);
+    player.conceal();
     paintFileDetails(selectedDuration);
+    updateStartState();
   });
   wireDropTarget(ui.dropZone);
   wireDropTarget(ui.batchPanel);
@@ -7784,6 +8759,13 @@ function wireEvents() {
     )?.candidate ?? null;
     updateEngineHint();
     void host.writeStudioModel(ui.studioModel.value);
+  });
+  ui.studioPlayback.addEventListener("change", () => {
+    if (!ui.studioPlayback.checked || pro) return;
+    if (canUseMeter(usage, host.access.limits, "studioPlayback", pro)) return;
+    ui.studioPlayback.checked = false;
+    setStatus("You've used this month's free captioned-playback run. Brevier Pro makes it unlimited.");
+    void openUpgrade();
   });
   ui.studioSpeakers.addEventListener("change", () => {
     settings = { ...settings, detectSpeakers: ui.studioSpeakers.checked };
@@ -7825,7 +8807,10 @@ function wireEvents() {
     button.addEventListener("click", () => void openUpgrade());
   }
   ui.proInfoToggle.addEventListener("click", () => {
-    openProInfoDialog({ returnFocus: ui.proInfoToggle });
+    openProInfoDialog({
+      returnFocus: ui.proInfoToggle,
+      onUpgrade: () => void openUpgrade()
+    });
   });
   ui.summaryUpgrade.addEventListener("click", () => void openUpgrade());
   ui.summaryAction.addEventListener("click", () => void generateSummary());

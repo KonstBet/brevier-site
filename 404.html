@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Page not found — Brevier</title>
-    <meta name="robots" content="noindex" />
+    <meta name="robots" content="noindex, follow" />
     <style>
       body {
         margin: 0;
@@ -29,23 +29,44 @@
         color: #94a3b8;
         line-height: 1.65;
       }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
+      }
       a {
         display: inline-block;
-        margin-top: 12px;
-        padding: 11px 20px;
+        padding: 11px 18px;
         border-radius: 10px;
+        background: #1e293b;
+        color: #cbd5e1;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:first-child {
         background: #0ea5e9;
         color: #04121f;
-        font-weight: 650;
-        text-decoration: none;
+      }
+      a:hover {
+        background: #334155;
+        color: #f8fafc;
+      }
+      a:first-child:hover {
+        background: #38bdf8;
       }
     </style>
   </head>
   <body>
     <main>
       <h1>Page not found</h1>
-      <p>That page does not exist. Head back to the home page to learn about Brevier.</p>
-      <a href="/brevier-site/">Back to the home page</a>
+      <p>That page does not exist. Head back to the home page to learn about Brevier, or jump straight to the free Web Studio.</p>
+      <nav aria-label="Helpful links">
+        <a href="/brevier-site/">Brevier home</a>
+        <a href="/brevier-site/studio/">Web Studio</a>
+        <a href="/brevier-site/support.html">Support</a>
+      </nav>
     </main>
   </body>
 </html>

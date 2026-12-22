@@ -9,8 +9,10 @@
       content="Install the Brevier developer preview for testing. For everyday use, install the Chrome Web Store build: it updates automatically and supports Brevier Pro checkout."
     />
     <meta name="theme-color" content="#0b1220" />
+    <meta name="color-scheme" content="dark" />
     <meta name="robots" content="noindex, follow" />
-    <link rel="icon" href="assets/icon48.png" type="image/png" />
+    <link rel="icon" href="assets/icon48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="assets/icon128.png" type="image/png" sizes="128x128" />
     <link rel="apple-touch-icon" href="assets/icon128.png" />
     <link rel="stylesheet" href="styles.css" />
     <script src="site.js" defer></script>
@@ -20,20 +22,21 @@
 
     <header class="site-header">
       <div class="container header-inner">
-        <a class="brand" href="index.html">
+        <a class="brand" href="./">
           <img src="assets/icon128.png" alt="" width="30" height="30" />
           Brevier
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-          <a href="index.html#features">Features</a>
-          <a href="index.html#studio">Studio</a>
+          <a href="./#features">Features</a>
+          <a href="./#notes">Notes</a>
+          <a href="./#studio">Studio</a>
           <a href="studio/">Web Studio</a>
-          <a href="index.html#engines">Engines</a>
-          <a href="index.html#pricing">Pricing</a>
-          <a href="index.html#faq">FAQ</a>
+          <a href="./#engines">Engines</a>
+          <a href="./#pricing">Pricing</a>
+          <a href="./#faq">FAQ</a>
           <a href="support.html">Support</a>
         </nav>
-        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=1.1.1" download>Download preview</a>
+        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=1.2.0" download>Download preview</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
           <span></span><span></span><span></span>
         </button>
@@ -63,12 +66,12 @@
 
           <h2>Download</h2>
           <p class="download-meta">
-            Version <span data-preview="version">1.1.1</span> · <span data-preview="size">16.8 MB</span> · updated
-            <span data-preview="date">2026-12-21</span><br />
-            SHA-256: <code data-preview="sha">c02d484e79f1dea9a48de24319085259c67570bfd11d8103ccb40b1edf5c02f8</code>
+            Version <span data-preview="version">1.2.0</span> · <span data-preview="size">16.8 MB</span> · updated
+            <span data-preview="date">2026-12-22</span><br />
+            SHA-256: <code data-preview="sha">8b6ffafccd5fece420cb0adb8313255796c4f3a6aee10e5c7a6f1da97c6ea0cc</code>
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=1.1.1" download>Download for Chrome</a>
+            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=1.2.0" download>Download for Chrome</a>
           </div>
 
           <h2>Install in Developer mode</h2>
@@ -101,18 +104,19 @@
           <h2 id="pro">Brevier Pro</h2>
           <p>
             Live captions are free. Brevier Pro is €4.99/month or €44.99/year, with local pricing in USD, GBP,
-            CAD, AUD, CNY, JPY, INR, KRW and BRL, and adds unlimited Studio transcriptions, unlimited prepared
-            video captions, unlimited transcript translations, unlimited AI summaries for Studio and Notes with
-            styles, length, focus and formatted HTML reports. Existing yearly Patrons keep Brevier Pro access at
-            their current price.
+            CAD, AUD, CNY, JPY, INR, KRW and BRL, and adds unlimited Studio transcriptions, unlimited captioned
+            playback, unlimited prepared video captions, unlimited transcript translations, unlimited AI summaries
+            for Studio and Notes with styles, length, focus and formatted HTML reports, and Qwen3-ASR 1.7B for live
+            and prepared captions. Existing yearly Patrons keep Brevier Pro access at their current price.
             ExtensionPay only completes purchases for the published store build, so checkout is not available in
             the preview.
           </p>
           <p>
             The free plan includes all 39 transcription languages, bilingual captions, live translation with
             Chrome's built-in translator and Hy-MT3, every caption appearance setting, two file transcriptions a
-            month, prepared captions for two videos a day, two transcript translations a month and three AI
-            summaries a month shared by Studio and Notes. Notes are unlimited, and Studio history and every export are free.
+            month, one captioned playback run a month, prepared captions for two videos a day, two transcript
+            translations a month and three AI summaries a month shared by Studio and Notes. Notes are unlimited,
+            with an optional read-only on-page notes drawer; Studio history and every export are free.
           </p>
           <p>
             Not ready to pay? Reporting bugs and sharing Brevier with someone who needs captions helps just as
@@ -125,7 +129,12 @@
             checkout. If you already bought Brevier Pro, sign in from the popup with the email used at checkout.
           </p>
           <p data-store-only hidden>
-            <a class="btn btn-primary" href="https://github.com/KonstBet/brevier-site" data-store-link
+            <a
+              class="btn btn-primary"
+              href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-store-link
               >Open Chrome Web Store</a
             >
           </p>
@@ -137,29 +146,35 @@
       <div class="container">
         <div class="footer-grid">
           <div class="footer-brand">
-            <a class="brand" href="index.html">
+            <a class="brand" href="./">
               <img src="assets/icon128.png" alt="" width="28" height="28" />
               Brevier
             </a>
-            <p>Private, on-device live captions and translation for any Chrome tab, plus local file transcription.</p>
+            <p>
+              Private, on-device live captions, translation, notes and captioned playback for Chrome, plus local file
+              transcription.
+            </p>
           </div>
           <nav aria-label="Product links">
-            <h2 class="footer-heading">Product</h2>
+            <p class="footer-heading">Product</p>
             <ul>
-              <li><a href="index.html#features">Features</a></li>
-              <li><a href="index.html#engines">Engines</a></li>
-              <li><a href="index.html#pricing">Pricing</a></li>
-              <li><a href="index.html#faq">FAQ</a></li>
+              <li><a href="./#features">Features</a></li>
+              <li><a href="./#notes">Notes</a></li>
+              <li><a href="./#studio">Studio</a></li>
+              <li><a href="studio/">Web Studio</a></li>
+              <li><a href="./#engines">Engines</a></li>
+              <li><a href="./#pricing">Pricing</a></li>
+              <li><a href="./#faq">FAQ</a></li>
             </ul>
           </nav>
           <nav aria-label="Help and legal links">
-            <h2 class="footer-heading">Help &amp; legal</h2>
+            <p class="footer-heading">Help &amp; legal</p>
             <ul>
               <li><a href="support.html">Support</a></li>
               <li><a href="privacy.html">Privacy policy</a></li>
               <li><a href="licenses.html">Model licenses</a></li>
               <li>
-                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener">GitHub</a>
+                <a href="https://github.com/KonstBet/brevier-site" target="_blank" rel="noopener noreferrer">GitHub</a>
               </li>
             </ul>
           </nav>
@@ -170,7 +185,7 @@
             Google.
           </p>
           <p>
-            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener"
+            <a href="https://github.com/KonstBet/brevier-site/issues" target="_blank" rel="noopener noreferrer"
               >Report an issue</a
             >
           </p>

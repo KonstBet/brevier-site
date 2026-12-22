@@ -1,0 +1,48 @@
+# Brevier
+
+> Brevier is a private, on-device Chrome extension for live captions, on-device translation, prepared video captions, saved notes, captioned playback and local audio/video transcription. Speech recognition, speaker detection, translation and AI summaries run locally in Chrome; audio and files are never uploaded, and free features need no account. A companion Web Studio runs the free transcription plan in a normal Chrome tab without installing the extension.
+
+Canonical home: https://konstbet.github.io/brevier-site/
+Chrome Web Store: https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa
+
+## Key pages
+
+- [Home — features, pricing and FAQ](https://konstbet.github.io/brevier-site/): overview of live captions, translation, speaker detection, prepared video captions, notes, Studio captioned playback, engines and Brevier Pro.
+- [Brevier Studio (Web Studio)](https://konstbet.github.io/brevier-site/studio/): free in-browser transcription of local audio and video files, with captioned playback, editing, translation, summaries and TXT/SRT/Markdown/VTT export.
+- [Support](https://konstbet.github.io/brevier-site/support.html): installation, troubleshooting, formats, limits, requirements and bug reporting.
+- [Privacy policy](https://konstbet.github.io/brevier-site/privacy.html): what runs on-device, what is stored locally, ExtensionPay checkout and permissions.
+- [Model licenses](https://konstbet.github.io/brevier-site/licenses.html): licenses and notices for Qwen3-ASR, Parakeet TDT, Haas JA, Silero VAD, Nemotron diarization, Hy-MT3, ONNX Runtime and other libraries.
+
+## Features
+
+- Live captions for any Chrome tab: all 39 languages free, no account, no daily limits, bilingual original + translation captions, adjustable font size, line count, background opacity and interim text. The caption bar is draggable, click-through except for its grip, and stays above fullscreen video.
+- Prepared video captions for recorded direct video files, HLS VOD (including AES-128) and unencrypted DASH VOD, generated about 50 seconds ahead of playback and shown in Brevier's bar or the video's own caption track. DRM players and live streams use live captions instead.
+- On-device translation with Chrome's built-in translator (Chrome 138+) or Hy-MT3 (WebGPU, Apache-2.0).
+- Optional on-device speaker detection (Nemotron 3 Diarization, off by default): turn dashes in live and prepared captions; renameable speaker names in Studio and Notes; included in exports and summaries.
+- Notes: unlimited text-only local notes from live captions, with an optional read-only on-page notes drawer (Show notes on page, on by default with Save notes) that shows the latest 200 final lines with elapsed timestamps, a text-size menu and selectable text. Notes can be renamed, deleted, combined and exported as TXT or Markdown for free.
+- On-device AI summaries with Chrome's built-in Prompt API (Chrome 138+; Chrome 148+ on the Web Studio). Three free per month shared by Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries.
+- Brevier Studio: transcribes local MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (audio track only). Files of any size are decoded in chunks and never uploaded. Edit timed lines, click timestamps to seek, queue several files, combine split transcripts, label speakers, translate whole files, selected lines or pasted text, export TXT, SRT, Markdown or VTT, and keep up to 50 recent transcripts in local history.
+- Studio captioned playback: watch or listen to a local file while it transcribes, with captions appearing in 2.5% ready steps. Playing or seeking past the captioned part pauses playback until captions catch up; once finished, the whole file plays normally. Some containers Chrome cannot preview can still be transcribed without captioned playback.
+- Optional opt-in in-page quick panel with controls for live captions, prepared video captions, engine, language, Qwen size, translation and display.
+
+## Engines
+
+- Haas JA: Japanese, about 1.0 GB first download.
+- Parakeet TDT: 25 European languages, about 442 MB first download.
+- Qwen3-ASR: 30 languages; 0.6B (about 0.9–1.3 GB) is always used by Auto; 1.7B (about 2.0–2.7 GB) is available for live and prepared captions with Brevier Pro and as a manual choice in Studio.
+- Auto picks the best engine per language and falls back if needed. All engines prefer WebGPU and fall back to CPU.
+
+## Free plan and Brevier Pro
+
+- Free: live captions, all 39 languages, bilingual captions, both translators, every appearance setting, 2 prepared videos a day, 2 Studio file transcriptions a month, 1 Studio captioned playback run a month, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes, unlimited notes, local history and every export.
+- Brevier Pro: unlimited Studio transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports, and Qwen3-ASR 1.7B for live and prepared captions.
+- Pricing: €4.99/month or €44.99/year with local pricing in EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL; one-time lifetime plan (€99.99 EUR; local pricing, USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). Checkout uses ExtensionPay and Stripe; Brevier is sold by its developer, not Google.
+- Brevier Pro is purchased and activated in the Chrome extension. The Web Studio at /studio/ runs the free plan only and can hand off to the installed extension.
+
+## Requirements
+
+- Desktop Chrome 116 or newer; Chrome 138 or newer for Chrome's built-in translator and AI summaries; Chrome 148 or newer for built-in AI summaries in the Web Studio.
+- WebGPU recommended for live speed and Hy-MT3 translation; CPU fallback works.
+- Models download once from Hugging Face and are cached locally; after that, features work offline (the website itself needs a connection the first time it loads).
+- Chrome extensions cannot capture chrome:// pages, the Chrome Web Store or other extension pages. DRM video players and live streams use live captions instead of prepared captions.
+- Only one speech engine runs at a time; stop live captions before using Studio. The extension lease and the web app's Web Locks cannot coordinate across each other.
