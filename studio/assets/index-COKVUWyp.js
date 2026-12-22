@@ -43,7 +43,7 @@ const LANGUAGE_NAMES = {
 function options(codes) {
   return codes.map((code) => ({ code, name: LANGUAGE_NAMES[code] })).sort((a, b) => a.name.localeCompare(b.name));
 }
-const QWEN_LANGUAGE_CODES = [
+const RUMBLE_LANGUAGE_CODES = [
   "ar",
   "cs",
   "da",
@@ -75,7 +75,7 @@ const QWEN_LANGUAGE_CODES = [
   "yue",
   "zh"
 ];
-options(QWEN_LANGUAGE_CODES);
+options(RUMBLE_LANGUAGE_CODES);
 const PARAKEET_TDT_LANGUAGE_CODES = [
   "bg",
   "hr",
@@ -107,14 +107,14 @@ options(PARAKEET_TDT_LANGUAGE_CODES);
 const HAAS_LANGUAGE = "ja";
 options([HAAS_LANGUAGE]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
-  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
+  /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
 );
 const SUPPORTED_LANGUAGES = options(SUPPORTED_LANGUAGE_CODES);
-const QWEN_SET = new Set(QWEN_LANGUAGE_CODES);
+const RUMBLE_SET = new Set(RUMBLE_LANGUAGE_CODES);
 const TDT_SET = new Set(PARAKEET_TDT_LANGUAGE_CODES);
 new Set(SUPPORTED_LANGUAGE_CODES);
-function supportsQwenLanguage(code) {
-  return QWEN_SET.has(code);
+function supportsRumbleLanguage(code) {
+  return RUMBLE_SET.has(code);
 }
 function supportsParakeetTdtLanguage(code) {
   return TDT_SET.has(code);
@@ -122,30 +122,12 @@ function supportsParakeetTdtLanguage(code) {
 function supportsHaasLanguage(code) {
   return code === HAAS_LANGUAGE;
 }
-const DEFAULT_QWEN_MODEL = "0.6b";
-const QWEN_MODELS = {
-  "0.6b": {
-    size: "0.6b",
-    label: "0.6B",
-    id: "jiangzhuo9357/Qwen3-ASR-0.6B-ONNX",
-    sizeMB: 880,
-    cpuSizeMB: 1290
-  },
-  "1.7b": {
-    size: "1.7b",
-    label: "1.7B",
-    id: "jiangzhuo9357/Qwen3-ASR-1.7B-ONNX",
-    sizeMB: 1950,
-    cpuSizeMB: 2690
-  }
+const RUMBLE_MODEL = {
+  label: "Rumble-2-Flash",
+  id: "konstbet/Rumble-2-Flash-ONNX",
+  sizeMB: 556,
+  cpuSizeMB: 588
 };
-const QWEN_MODEL = QWEN_MODELS[DEFAULT_QWEN_MODEL];
-function isQwenModelSize(value) {
-  return value === "0.6b" || value === "1.7b";
-}
-function qwenModelFor(size) {
-  return isQwenModelSize(size) ? QWEN_MODELS[size] : QWEN_MODEL;
-}
 const PARAKEET_TDT_MODEL = {
   id: "konstbet/transcribepsy2-0.6b-onnx",
   sizeMB: 442,
@@ -156,19 +138,17 @@ const HAAS_JA_MODEL = {
   sizeMB: 962,
   cpuSizeMB: 607
 };
-function engineConfig(id, settings2, options2 = {}) {
+function engineConfig(id, settings2) {
   switch (id) {
-    case "qwen": {
-      const model = qwenModelFor(options2.qwenModel ?? settings2.qwenModel);
+    case "rumble":
       return {
-        label: `Qwen3-ASR ${model.label}`,
-        model: model.id,
-        family: "qwen",
+        label: RUMBLE_MODEL.label,
+        model: RUMBLE_MODEL.id,
+        family: "rumble",
         language: settings2.language,
-        sizeMB: model.sizeMB,
-        cpuSizeMB: model.cpuSizeMB
+        sizeMB: RUMBLE_MODEL.sizeMB,
+        cpuSizeMB: RUMBLE_MODEL.cpuSizeMB
       };
-    }
     case "parakeet-tdt":
       return {
         label: "Parakeet TDT",
@@ -383,7 +363,11 @@ function normalizeAvailability(value) {
 async function checkSummaryAi() {
   const api = languageModelApi();
   if (!api) {
-    return { state: "unavailable", reason: "Chrome built-in AI is not available." };
+    return {
+      state: "unavailable",
+      reason: "Chrome built-in AI is not available.",
+      unsupported: true
+    };
   }
   try {
     return normalizeAvailability(await api.availability());
@@ -477,10 +461,6 @@ const PRO_INFO_ITEMS = [
   {
     title: "Unlimited AI summaries",
     detail: "For Studio and Notes, with styles, length, focus and formatted HTML reports. 3 free a month shared by both."
-  },
-  {
-    title: "Best-accuracy speech model",
-    detail: "Qwen3-ASR 1.7B for live and prepared captions."
   }
 ];
 const PRO_INFO_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="5.05" r="0.95" fill="currentColor"/></svg>';
@@ -1458,6 +1438,9 @@ const TRANSLATION_LANGUAGES = [
   { code: "gl", name: "Galician" },
   { code: "eu", name: "Basque" }
 ];
+function otherTranslationLanguage(code) {
+  return TRANSLATION_LANGUAGES.find((language) => language.code !== code)?.code ?? null;
+}
 function getTranslationLanguage(code) {
   return TRANSLATION_LANGUAGES.find((language) => language.code === code);
 }
@@ -1469,7 +1452,6 @@ const DEFAULT_SETTINGS = {
   version: SETTINGS_VERSION,
   engine: "auto",
   language: DEFAULT_LANGUAGE,
-  qwenModel: DEFAULT_QWEN_MODEL,
   translation: {
     enabled: false,
     provider: "chrome",
@@ -1524,10 +1506,10 @@ const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
   return {
     code: language.code,
     name: language.name,
-    engine: "qwen",
-    model: QWEN_MODEL.id,
-    sizeMB: QWEN_MODEL.sizeMB,
-    evidence: "catalog"
+    engine: "rumble",
+    model: RUMBLE_MODEL.id,
+    sizeMB: RUMBLE_MODEL.sizeMB,
+    evidence: "measured"
   };
 });
 function bestModelFor(code) {
@@ -1535,33 +1517,21 @@ function bestModelFor(code) {
 }
 function autoEngineOrder(language) {
   const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "qwen", "parakeet-tdt", "haas"] : ["qwen", "parakeet-tdt", "haas"];
+  const candidates = primary ? [primary, "rumble", "parakeet-tdt", "haas"] : ["rumble", "parakeet-tdt", "haas"];
   const order = [];
   for (const id of candidates) {
     if (order.includes(id)) continue;
-    if (id === "qwen" && !supportsQwenLanguage(language)) continue;
+    if (id === "rumble" && !supportsRumbleLanguage(language)) continue;
     if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
     if (id === "haas" && !supportsHaasLanguage(language)) continue;
     order.push(id);
   }
   return order;
 }
-const STUDIO_QWEN_MODEL = "1.7b";
-function studioEngineOrder(language, preferSmall = false, preferred) {
-  const order = autoEngineOrder(language).map(
-    (id) => id === "qwen" ? { id, qwenModel: DEFAULT_QWEN_MODEL } : { id }
-  );
-  if (!preferSmall && supportsQwenLanguage(language)) {
-    const index2 = order.findIndex((candidate) => candidate.id === "qwen");
-    if (index2 < 0) order.push({ id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
-    else if (order[index2].qwenModel !== STUDIO_QWEN_MODEL) {
-      order.splice(index2 + 1, 0, { id: "qwen", qwenModel: STUDIO_QWEN_MODEL });
-    }
-  }
+function studioEngineOrder(language, preferred) {
+  const order = autoEngineOrder(language).map((id) => ({ id }));
   if (!preferred) return order;
-  const index = order.findIndex(
-    (candidate) => candidate.id === preferred.id && (candidate.id !== "qwen" || candidate.qwenModel === preferred.qwenModel)
-  );
+  const index = order.findIndex((candidate) => candidate.id === preferred.id);
   if (index <= 0) return order;
   return [order[index], ...order.slice(0, index), ...order.slice(index + 1)];
 }
@@ -2107,6 +2077,7 @@ function describeSummaryCard(input) {
   const aiState = ai?.state ?? null;
   const available = aiState === "available";
   const unavailable = aiState === "unavailable";
+  const unsupported = ai?.state === "unavailable" && ai.unsupported === true;
   const downloading = aiState === "downloading";
   const downloadable = aiState === "downloadable";
   const busy2 = input.blocked;
@@ -2120,7 +2091,7 @@ function describeSummaryCard(input) {
   else if (failed) hint = "Failed";
   else if (saved) hint = "Saved";
   else if (!input.aiChecked) hint = "";
-  else if (unavailable) hint = "Setup needed";
+  else if (unavailable) hint = unsupported ? "Chrome only" : "Setup needed";
   else if (downloading) hint = "Installing…";
   else if (!allowed) hint = "Limit reached";
   else if (downloadable) hint = "Install model";
@@ -2133,8 +2104,13 @@ function describeSummaryCard(input) {
   } else if (!input.aiChecked) {
     status = "Checking Chrome's built-in AI…";
   } else if (unavailable) {
-    status = "Summary needs Chrome's built-in AI model. Install it to use summaries.";
-    detail = "Chrome 138+ and a supported device are required. See How to install the summary model below.";
+    if (unsupported) {
+      status = "AI summaries need Chrome 138+ (148+ in the Web Studio).";
+      detail = "This browser doesn't provide Chrome's built-in AI model. No separate summary model is downloaded.";
+    } else {
+      status = "Summary needs Chrome's built-in AI model. Install it to use summaries.";
+      detail = "Chrome 138+ and a supported device are required. See How to install the summary model below.";
+    }
   } else if (downloading) {
     status = "Installing the summary model…";
     detail = "Chrome is downloading it once.";
@@ -2172,7 +2148,7 @@ function describeSummaryCard(input) {
     actionDisabled: busy2 || !input.aiChecked || !allowed || unavailable || downloading,
     showOptions: optionsUsable && true,
     optionsDisabled: busy2 || !optionsUsable,
-    showHelp: unavailable,
+    showHelp: unavailable && !unsupported,
     showCancel: running,
     showUpgrade,
     upgradeLabel: "Get Brevier Pro"
@@ -2604,6 +2580,7 @@ async function webGpuSupportsF16() {
 }
 const TRANSLATE_TIMEOUT_MS$1 = 2e4;
 const INIT_TIMEOUT_MS = 5 * 6e4;
+const PROBE_TIMEOUT_MS = 3e3;
 function withTimeout(promise, ms, message) {
   let timer = null;
   const timeout = new Promise((_resolve, reject) => {
@@ -2622,7 +2599,11 @@ async function probeChromeTranslation(sourceLanguage, targetLanguage) {
   if (!api) return "unsupported";
   if (sourceLanguage === targetLanguage) return "unavailable";
   try {
-    const availability = await api.availability({ sourceLanguage, targetLanguage });
+    const availability = await withTimeout(
+      api.availability({ sourceLanguage, targetLanguage }),
+      PROBE_TIMEOUT_MS,
+      "Translation availability probe timed out."
+    );
     if (availability === "available" || availability === "downloadable" || availability === "downloading") {
       return availability;
     }
@@ -2766,6 +2747,13 @@ class ChromeTranslationProvider {
     if (translator2) destroyTranslator(translator2);
   }
 }
+async function preferredTranslationProvider(requested, choice) {
+  if (!choice.gpu) return requested;
+  const target = choice.sourceLanguage === choice.targetLanguage ? otherTranslationLanguage(choice.sourceLanguage) ?? choice.targetLanguage : choice.targetLanguage;
+  const availability = await probeChromeTranslation(choice.sourceLanguage, target);
+  if (availability === "unsupported" || availability === "unavailable") return "hymt3";
+  return "chrome";
+}
 const STOP_TIMEOUT_MS = 3e4;
 const INIT_STALL_MS$1 = 12e4;
 const BATCH_FLUSH_TIMEOUT_MS = 10 * 6e4;
@@ -2820,7 +2808,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-BYXCsNSL.js", import.meta.url).href,
+      "" + new URL("worker-CukKfdZ7.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -3237,11 +3225,7 @@ class TranscriptionCancelledError extends Error {
   }
 }
 function createStudioEngine(candidate, settings2, language) {
-  const config = engineConfig(
-    candidate.id,
-    { ...settings2, language },
-    { qwenModel: candidate.qwenModel }
-  );
+  const config = engineConfig(candidate.id, { ...settings2, language });
   return {
     engine: new GpuAsrEngine(candidate.id, () => config),
     label: config.label
@@ -3258,11 +3242,7 @@ class BatchTranscriber {
     if (this.cancelled) throw new TranscriptionCancelledError();
     const abortController = new AbortController();
     this.abortController = abortController;
-    const order = studioEngineOrder(
-      language,
-      options2.preferSmallModel,
-      options2.preferredEngine
-    );
+    const order = studioEngineOrder(language, options2.preferredEngine);
     if (order.length === 0) {
       throw new Error(`No on-device engine supports ${language}.`);
     }
@@ -3277,11 +3257,7 @@ class BatchTranscriber {
       let engineError = null;
       try {
         await engine.initializeBatch({
-          settings: {
-            ...settings2,
-            language,
-            ...candidate.qwenModel ? { qwenModel: candidate.qwenModel } : {}
-          },
+          settings: { ...settings2, language },
           events: {
             onStatus: (status, detail) => {
               if (status === "loading") callbacks.onStatus(detail ?? `Preparing ${label}…`);
@@ -3758,7 +3734,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-t2YYh9pr.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-yzWJQYpl.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -3792,10 +3768,10 @@ function codecLabel(codec) {
 }
 function unsupportedCodecMessage(codec) {
   const label = codec ? `${codecLabel(codec)} audio` : "This audio track";
-  return `${label} isn't supported by Chrome's on-device decoder. Convert the audio track to AAC, AC-3 or MP3 and try again.`;
+  return `${label} isn't supported by the browser's on-device decoder. Convert the audio track to AAC, AC-3 or MP3 and try again.`;
 }
 function noDecoderMessage() {
-  return "This browser doesn't support on-device audio decoding. Try current desktop Chrome.";
+  return "This browser doesn't support on-device audio decoding. Try a current desktop browser such as Chrome, Edge or Firefox.";
 }
 class MediabunnyAudioSource {
   constructor(file, formats, totalSamples) {
@@ -4062,7 +4038,6 @@ function runBatchFile(file, settings2, language, options2) {
           ...options2.onLog ? { onLog: options2.onLog } : {}
         },
         {
-          ...options2.preferSmallModel !== void 0 ? { preferSmallModel: options2.preferSmallModel } : {},
           ...options2.preferredEngine ? { preferredEngine: options2.preferredEngine } : {}
         }
       );
@@ -6824,7 +6799,10 @@ function selectedProvider(select) {
   return gpu && select.value === "hymt3" ? "hymt3" : "chrome";
 }
 function providerHint(provider) {
-  return provider === "hymt3" ? "Hy-MT3 · nearby lines are used as context · first use downloads about 1.1 GB." : "Chrome's built-in translator · one line at a time · first use may download a language pack.";
+  if (provider === "hymt3") {
+    return "Hy-MT3 · nearby lines are used as context · first use downloads about 1.1 GB.";
+  }
+  return chromeTranslatorApi() === null ? "Built-in translator isn't available in this browser; Hy-MT3 needs WebGPU." : "Chrome's built-in translator · one line at a time · first use may download a language pack.";
 }
 function showError(message) {
   ui.errorText.textContent = message;
@@ -7111,7 +7089,7 @@ function formatDownload(sizeMB) {
 }
 function modelChoiceValue(candidate) {
   if (candidate === null) return "auto";
-  return candidate.id === "qwen" ? `qwen:${candidate.qwenModel}` : candidate.id;
+  return candidate.id;
 }
 function studioModelOptions(language) {
   const options2 = [
@@ -7121,12 +7099,8 @@ function studioModelOptions(language) {
       candidate: null
     }
   ];
-  for (const candidate of studioEngineOrder(language, !gpu)) {
-    const config = engineConfig(
-      candidate.id,
-      { ...settings, language },
-      { qwenModel: candidate.qwenModel }
-    );
+  for (const candidate of studioEngineOrder(language)) {
+    const config = engineConfig(candidate.id, { ...settings, language });
     options2.push({
       value: modelChoiceValue(candidate),
       label: config.label,
@@ -7154,18 +7128,14 @@ function populateStudioModelSelect(preferredValue) {
 }
 function updateEngineHint() {
   const language = selectedLanguage();
-  const candidate = studioModelChoice ?? studioEngineOrder(language, !gpu)[0];
+  const candidate = studioModelChoice ?? studioEngineOrder(language)[0];
   if (!candidate) {
     ui.deviceHint.textContent = "No compatible engine. Choose another spoken language.";
     ui.deviceHint.classList.add("warn");
     return;
   }
-  const config = engineConfig(
-    candidate.id,
-    { ...settings, language },
-    { qwenModel: candidate.qwenModel }
-  );
-  const sizeMB = gpu && (config.family !== "qwen" || gpuF16) ? config.sizeMB : config.cpuSizeMB ?? config.sizeMB;
+  const config = engineConfig(candidate.id, { ...settings, language });
+  const sizeMB = gpu && (config.family !== "rumble" || gpuF16) ? config.sizeMB : config.cpuSizeMB ?? config.sizeMB;
   const download = formatDownload(sizeMB);
   const source = studioModelChoice === null ? `Auto uses ${config.label} · ` : "";
   ui.deviceHint.classList.toggle("warn", !gpu);
@@ -7191,9 +7161,28 @@ function populateTranslationOptions() {
   refreshTranscriptTarget();
 }
 function setDefaultTranslationProvider() {
-  const provider = gpu ? "hymt3" : "chrome";
-  ui.translateProvider.value = provider;
-  ui.textProvider.value = provider;
+  ui.translateProvider.value = "chrome";
+  ui.textProvider.value = "chrome";
+}
+async function applyDefaultTranslationProvider() {
+  if (!gpu) return;
+  const transcriptSource = currentDocument?.language ?? selectedLanguage();
+  const textSource = ui.textSource.value || selectedLanguage();
+  const [transcriptProvider, textProvider] = await Promise.all([
+    preferredTranslationProvider("chrome", {
+      gpu,
+      sourceLanguage: transcriptSource,
+      targetLanguage: ui.translateTarget.value || defaultTranslationTarget(transcriptSource)
+    }),
+    preferredTranslationProvider("chrome", {
+      gpu,
+      sourceLanguage: textSource,
+      targetLanguage: ui.textTarget.value || defaultTranslationTarget(textSource)
+    })
+  ]);
+  if (ui.translateProvider.value === "chrome") ui.translateProvider.value = transcriptProvider;
+  if (ui.textProvider.value === "chrome") ui.textProvider.value = textProvider;
+  paintTranslationControls();
 }
 function releaseObjectUrl() {
   clearPlayerCaptionState();
@@ -7672,7 +7661,6 @@ async function startBatch() {
         { ...settings, language },
         language,
         {
-          preferSmallModel: !gpu,
           ...model ? { preferredEngine: model } : {},
           ...host.ac3WorkerUrl ? { ac3WorkerUrl: host.ac3WorkerUrl } : {},
           onStatus: (detail) => {
@@ -8226,7 +8214,6 @@ async function startTranscription() {
     const active = new BatchTranscriber();
     transcriber = active;
     const engineOptions = {
-      preferSmallModel: !gpu,
       preferredEngine: studioModelChoice ?? void 0
     };
     const reportDownload = (progress) => {
@@ -8910,9 +8897,9 @@ async function init() {
   void refreshHistory();
   gpu = await hasWebGpu();
   gpuF16 = gpu && await webGpuSupportsF16();
-  setDefaultTranslationProvider();
   populateStudioModelSelect(storedModel ?? void 0);
   populateBatchModelSelect();
+  void applyDefaultTranslationProvider();
   paintTranslationControls();
   updateBatchState();
   await refreshEntitlement();

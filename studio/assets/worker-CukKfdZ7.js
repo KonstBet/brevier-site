@@ -33190,7 +33190,7 @@ const LANGUAGE_NAMES = {
 function options(codes) {
   return codes.map((code) => ({ code, name: LANGUAGE_NAMES[code] })).sort((a, b) => a.name.localeCompare(b.name));
 }
-const QWEN_LANGUAGE_CODES = [
+const RUMBLE_LANGUAGE_CODES = [
   "ar",
   "cs",
   "da",
@@ -33222,7 +33222,7 @@ const QWEN_LANGUAGE_CODES = [
   "yue",
   "zh"
 ];
-options(QWEN_LANGUAGE_CODES);
+options(RUMBLE_LANGUAGE_CODES);
 const PARAKEET_TDT_LANGUAGE_CODES = [
   "bg",
   "hr",
@@ -33254,30 +33254,15 @@ options(PARAKEET_TDT_LANGUAGE_CODES);
 const HAAS_LANGUAGE = "ja";
 options([HAAS_LANGUAGE]);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
-  /* @__PURE__ */ new Set([...QWEN_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
+  /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
 );
 options(SUPPORTED_LANGUAGE_CODES);
-new Set(QWEN_LANGUAGE_CODES);
+new Set(RUMBLE_LANGUAGE_CODES);
 new Set(PARAKEET_TDT_LANGUAGE_CODES);
 new Set(SUPPORTED_LANGUAGE_CODES);
-const DEFAULT_QWEN_MODEL = "0.6b";
-const QWEN_MODELS = {
-  "0.6b": {
-    size: "0.6b",
-    label: "0.6B",
-    id: "jiangzhuo9357/Qwen3-ASR-0.6B-ONNX",
-    sizeMB: 880,
-    cpuSizeMB: 1290
-  },
-  "1.7b": {
-    size: "1.7b",
-    label: "1.7B",
-    id: "jiangzhuo9357/Qwen3-ASR-1.7B-ONNX",
-    sizeMB: 1950,
-    cpuSizeMB: 2690
-  }
+const RUMBLE_MODEL = {
+  id: "konstbet/Rumble-2-Flash-ONNX"
 };
-const QWEN_MODEL = QWEN_MODELS[DEFAULT_QWEN_MODEL];
 const PARAKEET_TDT_MODEL = {
   id: "konstbet/transcribepsy2-0.6b-onnx",
   encoder: "w4a8/encoder-model.w4a8.onnx",
@@ -34386,46 +34371,46 @@ async function loadHaasRuntime(options2) {
   }
   return { transcribe };
 }
-const QWEN_CACHE = "qwen-asr-v1";
-const QWEN_ASR_TEXT_ID = 151704;
-const QWEN_LANGUAGE_PROMPT_IDS = {
-  ar: [11528, 34117, 151704],
-  cs: [11528, 33150, 151704],
-  da: [11528, 43680, 151704],
-  de: [11528, 5938, 151704],
-  el: [11528, 17860, 151704],
-  en: [11528, 6364, 151704],
-  es: [11528, 15154, 151704],
-  fa: [11528, 49861, 151704],
-  fi: [11528, 57853, 151704],
-  fil: [11528, 62417, 151704],
-  fr: [11528, 8585, 151704],
-  hi: [11528, 43980, 151704],
-  hu: [11528, 56769, 151704],
-  id: [11528, 58829, 151704],
-  it: [11528, 14811, 151704],
-  ja: [11528, 10769, 151704],
-  ko: [11528, 16134, 151704],
-  mk: [11528, 56452, 75491, 151704],
-  ms: [11528, 79140, 151704],
-  nl: [11528, 23234, 151704],
-  pl: [11528, 31984, 151704],
-  pt: [11528, 42188, 151704],
-  ro: [11528, 73597, 151704],
-  ru: [11528, 8522, 151704],
-  sv: [11528, 30109, 151704],
-  th: [11528, 26392, 151704],
-  tr: [11528, 23734, 151704],
-  vi: [11528, 48477, 151704],
-  yue: [11528, 72366, 2367, 151704],
-  zh: [11528, 8453, 151704]
+const RUMBLE_CACHE = "rumble-asr-v1";
+const RUMBLE_ASR_TEXT_ID = 99623;
+const RUMBLE_LANGUAGE_PROMPT_IDS = {
+  ar: [10087, 27215, 99623],
+  cs: [10087, 26517, 99623],
+  da: [10087, 33915, 99623],
+  de: [10087, 5313, 99623],
+  el: [10087, 15110, 99623],
+  en: [10087, 5688, 99623],
+  es: [10087, 12997, 99623],
+  fa: [10087, 38192, 99623],
+  fi: [10087, 43511, 99623],
+  fil: [10087, 46545, 99623],
+  fr: [10087, 7615, 99623],
+  hi: [10087, 34139, 99623],
+  hu: [10087, 42780, 99623],
+  id: [10087, 44146, 99623],
+  it: [10087, 12733, 99623],
+  ja: [10087, 9462, 99623],
+  ko: [10087, 13756, 99623],
+  mk: [10087, 42561, 55019, 99623],
+  ms: [10087, 57348, 99623],
+  nl: [10087, 19219, 99623],
+  pl: [10087, 25682, 99623],
+  pt: [10087, 32895, 99623],
+  ro: [10087, 53781, 99623],
+  ru: [10087, 7558, 99623],
+  sv: [10087, 24307, 99623],
+  th: [10087, 21559, 99623],
+  tr: [10087, 19587, 99623],
+  vi: [10087, 37258, 99623],
+  yue: [10087, 53002, 2153, 99623],
+  zh: [10087, 7497, 99623]
 };
-function resolveQwenLanguagePrefix(language2, configured, asrTextId) {
+function resolveRumbleLanguagePrefix(language2, configured, asrTextId) {
   if (!language2) return void 0;
   const fromConfig = configured[language2];
   if (fromConfig && fromConfig.length > 0) return fromConfig;
-  if (asrTextId !== QWEN_ASR_TEXT_ID) return void 0;
-  return QWEN_LANGUAGE_PROMPT_IDS[language2];
+  if (asrTextId !== RUMBLE_ASR_TEXT_ID) return void 0;
+  return RUMBLE_LANGUAGE_PROMPT_IDS[language2];
 }
 const N_FFT$1 = 400;
 const HOP = 160;
@@ -34452,13 +34437,13 @@ function dftTables() {
 function logMel(audio, filters) {
   const nMels = filters.n_mels;
   if (!Number.isInteger(nMels) || nMels <= 0) {
-    throw new Error("Qwen3-ASR mel filters have an invalid n_mels.");
+    throw new Error("Rumble-2-Flash mel filters have an invalid n_mels.");
   }
   const fb = new Float32Array(nMels * N_FREQS);
   for (let m = 0; m < nMels; m++) {
     const row = filters.data[m];
     if (!row || row.length < N_FREQS) {
-      throw new Error("Qwen3-ASR mel filters are incomplete.");
+      throw new Error("Rumble-2-Flash mel filters are incomplete.");
     }
     for (let k = 0; k < N_FREQS; k++) fb[m * N_FREQS + k] = row[k];
   }
@@ -34533,7 +34518,7 @@ function bytesToUnicode() {
 function createTokenizer(raw) {
   const json = raw ?? {};
   const vocab = json.model?.vocab;
-  if (!vocab) throw new Error("Qwen3-ASR tokenizer.json has no vocabulary.");
+  if (!vocab) throw new Error("Rumble-2-Flash tokenizer.json has no vocabulary.");
   const idToToken = [];
   for (const [token, id] of Object.entries(vocab)) {
     if (!Number.isInteger(id) || id < 0) continue;
@@ -34582,12 +34567,20 @@ function createTokenizer(raw) {
     }
   };
 }
-const DEFAULT_MAX_TOKENS = 256;
-const CACHE_NAME = QWEN_CACHE;
-const REPETITION_PENALTY = 1.12;
+const DEFAULT_MAX_TOKENS = 512;
+const PROMPT_CONTROL_IDS = {
+  digits: 99624,
+  nodigits: 99625,
+  filler: 99626,
+  nofiller: 99627,
+  verbatim: 99628,
+  noverbatim: 99629
+};
+const CACHE_NAME = RUMBLE_CACHE;
+const REPETITION_PENALTY = 1.05;
 const REPETITION_WINDOW = 24;
-const TOKENS_PER_SECOND = 8;
-const MIN_TOKEN_ALLOWANCE = 24;
+const TOKENS_PER_SECOND = 16;
+const MIN_TOKEN_ALLOWANCE = 48;
 const MIN_TOKEN_LIMIT = 32;
 const Float16 = globalThis.Float16Array;
 function f32ToF16(source) {
@@ -34627,7 +34620,7 @@ function f16ToF32(source) {
   }
   return out;
 }
-async function fetchJson(url, cache2) {
+async function fetchJson(url, cache2, rawSize) {
   const cached = await cache2?.match(url);
   if (cached) {
     try {
@@ -34635,37 +34628,44 @@ async function fetchJson(url, cache2) {
     } catch {
     }
   }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not download ${url.split("/").pop()} (${response.status}).`);
+  const file = url.split("/").pop() ?? url;
+  let text = null;
+  if (rawSize) {
+    try {
+      const compressed = await fetch(`${url}.zst`);
+      if (compressed.ok) {
+        console.info("[rumble] compressed model", file);
+        text = await zstdResponse(compressed, rawSize, file).text();
+      } else {
+        console.info("[rumble] compressed model missing, using raw", file);
+      }
+    } catch (error) {
+      console.warn("[rumble] compressed model failed, using raw", file, error);
+    }
   }
-  const text = await response.text();
+  if (text === null) {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Could not download ${file} (${response.status}).`);
+    }
+    text = await response.text();
+  }
   const json = JSON.parse(text);
   if (cache2) {
     await cache2.put(url, new Response(text, { headers: { "content-type": "application/json" } })).catch((error) => {
-      console.warn("[qwen] cache write failed", url, error);
+      console.warn("[rumble] cache write failed", url, error);
     });
   }
   return json;
 }
-async function fetchBuffer(url, file, onProgress, cache2) {
-  const cached = await cache2?.match(url);
-  if (cached) {
-    const buffer2 = await cached.arrayBuffer();
-    onProgress?.({ file, loaded: buffer2.byteLength, total: buffer2.byteLength });
-    return buffer2;
-  }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Could not download ${file} (${response.status}).`);
-  }
+async function readBuffer(response, url, file, onProgress, cache2) {
   const total = Number(response.headers.get("content-length")) || 0;
   if (!response.body) {
     const buffer2 = await response.arrayBuffer();
     onProgress?.({ file, loaded: buffer2.byteLength, total: buffer2.byteLength });
     if (cache2) {
       await cache2.put(url, new Response(buffer2)).catch((error) => {
-        console.warn("[qwen] cache write failed", file, error);
+        console.warn("[rumble] cache write failed", file, error);
       });
     }
     return buffer2;
@@ -34700,10 +34700,41 @@ async function fetchBuffer(url, file, onProgress, cache2) {
   }
   if (cache2) {
     await cache2.put(url, new Response(buffer)).catch((error) => {
-      console.warn("[qwen] cache write failed", file, error);
+      console.warn("[rumble] cache write failed", file, error);
     });
   }
   return buffer;
+}
+async function fetchBuffer(url, file, onProgress, cache2, rawSize) {
+  const cached = await cache2?.match(url);
+  if (cached) {
+    const buffer = await cached.arrayBuffer();
+    onProgress?.({ file, loaded: buffer.byteLength, total: buffer.byteLength });
+    return buffer;
+  }
+  if (rawSize) {
+    try {
+      const compressed = await fetch(`${url}.zst`);
+      if (compressed.ok) {
+        console.info("[rumble] compressed model", file);
+        return await readBuffer(
+          zstdResponse(compressed, rawSize, file),
+          url,
+          file,
+          onProgress,
+          cache2
+        );
+      }
+      console.info("[rumble] compressed model missing, using raw", file);
+    } catch (error) {
+      console.warn("[rumble] compressed model failed, using raw", file, error);
+    }
+  }
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Could not download ${file} (${response.status}).`);
+  }
+  return readBuffer(response, url, file, onProgress, cache2);
 }
 function tensorType(session2, name) {
   const index = session2.inputNames.indexOf(name);
@@ -34728,6 +34759,21 @@ function argmax(values, offset, length) {
   }
   return best;
 }
+function applyPromptOptions(prefixIds, options2) {
+  const ids = [...prefixIds];
+  if (!options2) return ids;
+  const replacePair = (on2, off, enabled) => {
+    if (enabled === void 0) return;
+    const chosen = enabled ? on2 : off;
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] === on2 || ids[i] === off) ids[i] = chosen;
+    }
+  };
+  replacePair(PROMPT_CONTROL_IDS.digits, PROMPT_CONTROL_IDS.nodigits, options2.digits);
+  replacePair(PROMPT_CONTROL_IDS.filler, PROMPT_CONTROL_IDS.nofiller, options2.filler);
+  replacePair(PROMPT_CONTROL_IDS.verbatim, PROMPT_CONTROL_IDS.noverbatim, options2.verbatim);
+  return ids;
+}
 function penalizeRepeats(logits, offset, vocab, generated, penalty, window2) {
   if (penalty === 1) return;
   const seen = /* @__PURE__ */ new Set();
@@ -34740,7 +34786,7 @@ function penalizeRepeats(logits, offset, vocab, generated, penalty, window2) {
     logits[offset + id] = value > 0 ? value / penalty : value * penalty;
   }
 }
-class QwenRuntime {
+class RumbleRuntime {
   constructor(encoder, decoderInit, decoderStep, prompt, languagePrefixes, tokenizer, filters, embedding, hidden, maxNewTokens) {
     this.encoder = encoder;
     this.decoderInit = decoderInit;
@@ -34763,37 +34809,40 @@ class QwenRuntime {
       K.webgpu.powerPreference = "high-performance";
     }
     const cache2 = await caches.open(CACHE_NAME).catch((error) => {
-      console.warn("[qwen] cache unavailable", error);
+      console.warn("[rumble] cache unavailable", error);
       return null;
     });
     const base = options2.baseUrl;
-    const [promptRaw, filtersRaw, tokenizerRaw] = await Promise.all([
-      fetchJson(`${base}prompt_config.json`, cache2),
-      fetchJson(`${base}mel_filters.json`, cache2),
-      fetchJson(`${base}tokenizer.json`, cache2)
-    ]);
+    const promptRaw = await fetchJson(`${base}prompt_config.json`, cache2);
     const prompt = promptRaw;
     if (!prompt.prompt || !prompt.embedding || !prompt.variants) {
-      throw new Error("Qwen3-ASR prompt_config.json is incomplete.");
+      throw new Error("Rumble-2-Flash prompt_config.json is incomplete.");
     }
+    const fileSizes = prompt.file_sizes ?? {};
+    const [filtersRaw, tokenizerRaw] = await Promise.all([
+      fetchJson(`${base}mel_filters.json`, cache2, fileSizes["mel_filters.json"]),
+      fetchJson(`${base}tokenizer.json`, cache2, fileSizes["tokenizer.json"])
+    ]);
     const f16 = device === "webgpu" && (options2.f16 ?? await webGpuSupportsF16());
     const variantKey = f16 ? options2.variant ?? "q4f16" : "q4";
     const variant = prompt.variants[variantKey];
     if (!variant) {
-      throw new Error(`Qwen3-ASR has no ${variantKey} variant.`);
+      throw new Error(`Rumble-2-Flash has no ${variantKey} variant.`);
     }
     const filters = filtersRaw;
     const embeddingBuffer = await fetchBuffer(
       `${base}${prompt.embedding.file}`,
       prompt.embedding.file,
       options2.onProgress,
-      cache2
+      cache2,
+      fileSizes[prompt.embedding.file]
     );
     const scalesBuffer = prompt.embedding.scales_file ? await fetchBuffer(
       `${base}${prompt.embedding.scales_file}`,
       prompt.embedding.scales_file,
       options2.onProgress,
-      cache2
+      cache2,
+      fileSizes[prompt.embedding.scales_file]
     ) : null;
     const [vocab, hidden] = prompt.embedding.shape;
     const embedding = {
@@ -34811,7 +34860,8 @@ class QwenRuntime {
       `${base}${variant.encoder}`,
       variant.encoder,
       options2.onProgress,
-      cache2
+      cache2,
+      fileSizes[variant.encoder]
     );
     let encoder = null;
     let decoderInit = null;
@@ -34822,7 +34872,8 @@ class QwenRuntime {
         `${base}${variant.weights}`,
         variant.weights,
         options2.onProgress,
-        cache2
+        cache2,
+        fileSizes[variant.weights]
       );
       const externalData = [
         { path: variant.weights, data: new Uint8Array(weightsBuffer) }
@@ -34843,7 +34894,8 @@ class QwenRuntime {
             `${base}${variant.decoder_init}`,
             variant.decoder_init,
             options2.onProgress,
-            cache2
+            cache2,
+            fileSizes[variant.decoder_init]
           )
         ),
         decoderOptions
@@ -34854,7 +34906,8 @@ class QwenRuntime {
             `${base}${variant.decoder_step}`,
             variant.decoder_step,
             options2.onProgress,
-            cache2
+            cache2,
+            fileSizes[variant.decoder_step]
           )
         ),
         decoderOptions
@@ -34875,7 +34928,7 @@ class QwenRuntime {
         );
       }
     }
-    return new QwenRuntime(
+    return new RumbleRuntime(
       encoder,
       decoderInit,
       decoderStep,
@@ -34889,9 +34942,22 @@ class QwenRuntime {
     );
   }
   async transcribe(audio, language2, options2 = {}) {
+    return (await this.transcribeDetailed(audio, language2, options2)).text;
+  }
+  async transcribeDetailed(audio, language2, options2 = {}) {
+    const started = performance.now();
     const generation = options2.generation ?? {};
     const mel = logMel(audio, this.filters);
-    if (mel.frames === 0) return "";
+    if (mel.frames === 0) {
+      return {
+        text: "",
+        tokens: 0,
+        hitEos: false,
+        hitLimit: false,
+        tokenLimit: 0,
+        totalMs: performance.now() - started
+      };
+    }
     const audioSeconds = audio.length / 16e3;
     const tokensPerSecond = generation.tokensPerSecond ?? TOKENS_PER_SECOND;
     const allowance = generation.minTokenAllowance ?? MIN_TOKEN_ALLOWANCE;
@@ -34904,11 +34970,11 @@ class QwenRuntime {
     const audioFeatures = await this.encode(mel.data, mel.nMels, mel.frames);
     const nAudio = audioFeatures.dims[1];
     const features = asFloat32(audioFeatures);
-    const ids = [...this.prompt.prefix_ids];
+    const ids = applyPromptOptions(this.prompt.prefix_ids, options2.prompt);
     const audioStart = ids.length;
     for (let i = 0; i < nAudio; i++) ids.push(this.prompt.audio_pad_id);
     ids.push(...this.prompt.suffix_ids);
-    const forced = generation.forceLanguage === false ? void 0 : resolveQwenLanguagePrefix(
+    const forced = generation.forceLanguage === false ? void 0 : resolveRumbleLanguagePrefix(
       language2,
       this.languagePrefixes,
       this.prompt.asr_text_id
@@ -34940,7 +35006,7 @@ class QwenRuntime {
     const initKeys = initOutput.present_keys;
     const initValues = initOutput.present_values;
     if (!initKeys || !initValues) {
-      throw new Error("Qwen3-ASR returned no decoder cache.");
+      throw new Error("Rumble-2-Flash returned no decoder cache.");
     }
     let presentKeys = initKeys;
     let presentValues = initValues;
@@ -34972,7 +35038,7 @@ class QwenRuntime {
         const nextKeys = stepOutput.present_keys;
         const nextValues = stepOutput.present_values;
         if (!nextKeys || !nextValues) {
-          throw new Error("Qwen3-ASR returned no decoder cache.");
+          throw new Error("Rumble-2-Flash returned no decoder cache.");
         }
         presentKeys.dispose?.();
         presentValues.dispose?.();
@@ -34995,8 +35061,17 @@ class QwenRuntime {
         previousLogits.dispose?.();
         position += 1;
       }
+      const last = generated[generated.length - 1];
+      const hitEos = eos.has(last);
       const cut = generated.indexOf(this.prompt.asr_text_id);
-      return this.tokenizer.decode(cut >= 0 ? generated.slice(cut + 1) : generated).trim();
+      return {
+        text: this.tokenizer.decode(cut >= 0 ? generated.slice(cut + 1) : generated).trim(),
+        tokens: generated.length,
+        hitEos,
+        hitLimit: !hitEos && generated.length >= tokenLimit,
+        tokenLimit,
+        totalMs: performance.now() - started
+      };
     } finally {
       logitsTensor?.dispose?.();
       presentKeys.dispose?.();
@@ -37510,7 +37585,7 @@ class StatefulStreamingTranscriber {
   }
 }
 const STUDIO_GPU_SECONDS = {
-  qwen: 20,
+  rumble: 20,
   "parakeet-tdt": 60,
   haas: 60
 };
@@ -38145,7 +38220,7 @@ const VAD_MODEL_ID = "silero-vad";
 const ENERGY_SPEECH_RMS = 5e-3;
 const MIN_MEAN_PROBABILITY = 0.05;
 const INTERIM_DEFAULTS = {
-  qwen: { first: 2, step: 2.5 },
+  rumble: { first: 2, step: 2.5 },
   "parakeet-tdt": { first: 0.8, step: 1.2 },
   haas: { first: 0.8, step: 1.2 }
 };
@@ -38166,18 +38241,18 @@ class EngineStallError extends Error {
     this.name = "EngineStallError";
   }
 }
-let qwen = null;
+let rumble = null;
 let tdt = null;
 let haas = null;
 let language;
-let family = "qwen";
-let label = "Qwen3-ASR";
+let family = "rumble";
+let label = "Rumble-2-Flash";
 let ortWasmBaseUrl = "";
-let modelId = QWEN_MODEL.id;
+let modelId = RUMBLE_MODEL.id;
 let sizeMB;
 let cpuSizeMB;
 let forceCpu = false;
-let qwenVariant;
+let rumbleVariant;
 let batchMode = false;
 let decodeTimeoutMs = DECODE_TIMEOUT_MS;
 let gpuActive = false;
@@ -38673,7 +38748,7 @@ function chooseBackend(gpu, f16) {
   decodeTimeoutMs = gpu ? DECODE_TIMEOUT_MS : CPU_DECODE_TIMEOUT_MS;
   if (batchMode) decodeTimeoutMs = Math.max(decodeTimeoutMs, BATCH_DECODE_TIMEOUT_MS);
   progressModel = gpu ? label : `${label} (CPU)`;
-  const gpuSize = family !== "qwen" || f16;
+  const gpuSize = family !== "rumble" || f16;
   progressSizeMB = gpu && gpuSize ? sizeMB : cpuSizeMB ?? sizeMB;
 }
 function reportDownload(progress) {
@@ -38728,16 +38803,16 @@ async function getHaasFile(path, rawSize) {
 async function loadTranscriber(gpu) {
   const cpuThreads = ortThreadCount();
   gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
-  const qwenF16 = family === "qwen" && gpu ? await webGpuSupportsF16() : false;
-  chooseBackend(gpu, qwenF16);
-  if (family === "qwen") {
-    if (qwen) return;
-    qwen = await QwenRuntime.load({
+  const rumbleF16 = family === "rumble" && gpu ? await webGpuSupportsF16() : false;
+  chooseBackend(gpu, rumbleF16);
+  if (family === "rumble") {
+    if (rumble) return;
+    rumble = await RumbleRuntime.load({
       baseUrl: `https://huggingface.co/${modelId}/resolve/main/`,
       wasmPaths: ortWasmBaseUrl,
       device: gpu ? "webgpu" : "wasm",
-      variant: qwenVariant,
-      f16: qwenF16,
+      variant: rumbleVariant,
+      f16: rumbleF16,
       onProgress: reportDownload
     });
     return;
@@ -38813,7 +38888,7 @@ async function loadTranscriber(gpu) {
   }
 }
 function engineReady() {
-  if (family === "qwen") return qwen !== null;
+  if (family === "rumble") return rumble !== null;
   if (family === "parakeet-tdt") return tdt !== null;
   if (family === "haas") return haas !== null;
   return false;
@@ -38827,9 +38902,9 @@ function applyTdtOverrides() {
 }
 async function transcribeAudio(audio) {
   const normalized = normalizeUtterance(audio, overrides.normalize);
-  if (family === "qwen") {
-    if (!qwen) return "";
-    return qwen.transcribe(normalized, language, { generation: overrides.qwen });
+  if (family === "rumble") {
+    if (!rumble) return "";
+    return rumble.transcribe(normalized, language, { generation: overrides.rumble });
   }
   if (family === "parakeet-tdt") {
     if (!tdt) return "";
@@ -39135,11 +39210,11 @@ async function handle(request) {
       batchMode = request.mode === "batch";
       initSegmentation = request.segmentation;
       initMinMeanProbability = request.minMeanProbability;
-      family = request.family ?? "qwen";
-      label = request.label ?? "Qwen3-ASR";
+      family = request.family ?? "rumble";
+      label = request.label ?? "Rumble-2-Flash";
       ortWasmBaseUrl = request.ortWasmBaseUrl;
       if (request.model) modelId = request.model;
-      if (request.qwenVariant) qwenVariant = request.qwenVariant;
+      if (request.rumbleVariant) rumbleVariant = request.rumbleVariant;
       if (request.sizeMB) sizeMB = request.sizeMB;
       if (request.cpuSizeMB) cpuSizeMB = request.cpuSizeMB;
       forceCpu = request.forceCpu === true;
@@ -39163,7 +39238,7 @@ async function handle(request) {
         }
         vadClient?.dispose();
         vadClient = null;
-        if (family === "qwen") {
+        if (family === "rumble") {
           vadClient = await VadClient.create(ortWasmBaseUrl, VAD_TIMEOUT_MS);
         } else {
           await getVad();

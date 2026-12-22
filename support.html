@@ -159,7 +159,7 @@
           </p>
           <ul>
             <li>Your Chrome version (open <code>chrome://version</code>).</li>
-            <li>The selected engine (Auto, Haas JA, Parakeet TDT, or Qwen3-ASR) and language.</li>
+            <li>The selected engine (Auto, Haas JA, Parakeet TDT, or Rumble-2-Flash) and language.</li>
             <li>The site you were captioning, if the problem is specific to one.</li>
             <li>What you expected to happen and what actually happened.</li>
           </ul>
@@ -182,7 +182,7 @@
             </li>
             <li>
               <strong>Give the first run a moment.</strong> The first time you use an engine, Brevier downloads the
-              model (roughly 442 MB to 2.7 GB). Watch the progress in the popup and keep the network connected until
+              model (roughly 442–588 MB). Watch the progress in the popup and keep the network connected until
               it finishes.
             </li>
             <li>
@@ -243,7 +243,7 @@
               in this site's browser storage; install the extension for Brevier Pro. It cannot detect a running
               live-caption session, so stop captions before using it.
             </li>
-            <li>Studio's Auto picks the same per-language engine as live captions, or you can pick another speech model, including Qwen3-ASR 1.7B. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
+            <li>Studio's Auto picks the same per-language engine as live captions, or you can pick another speech model, including Rumble-2-Flash. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
             <li>If live captions are running, stop them before starting Studio. Only one speech engine can run at a time.</li>
             <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
             <li>Studio keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list, and finished transcripts can be combined in the order you choose.</li>
@@ -251,17 +251,21 @@
 
           <h2>Translation isn't working</h2>
           <ul>
-            <li>Chrome's built-in translator needs desktop Chrome 138 or newer.</li>
-            <li>Chrome may need to download a small language pack for the language pair on first use.</li>
             <li>
-              Hy-MT3 translation uses WebGPU. Without it, Brevier switches to Chrome's built-in translator
-              automatically.
+              Chrome's built-in translator needs desktop Chrome 138 or newer (recent Edge and Vivaldi
+              builds provide it too; Brave, Opera and Firefox do not).
+            </li>
+            <li>Chrome or the browser may need to download a small language pack for the language pair on first use.</li>
+            <li>
+              Hy-MT3 translation uses WebGPU. When the built-in translator isn't available and WebGPU is
+              active, Brevier selects Hy-MT3 automatically; without WebGPU it switches from Hy-MT3 to the
+              built-in translator.
             </li>
           </ul>
 
           <h2>Brevier Pro</h2>
           <ul>
-            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or a one-time lifetime purchase (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea), with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited captioned playback, unlimited prepared video captions, unlimited transcript translations, unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports, and Qwen3-ASR 1.7B for live and prepared captions.</li>
+            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or a one-time lifetime purchase (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea), with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited captioned playback, unlimited prepared video captions, unlimited transcript translations, unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
             <li>A 7-day free trial is available in the extension: no card required, confirmed by email. Once the trial has started, it cannot be started again on the same account.</li>
             <li>Existing yearly Patrons keep Brevier Pro access at their current price.</li>
             <li>
@@ -284,8 +288,13 @@
 
           <h2>Requirements recap</h2>
           <ul>
-            <li>Desktop Chrome 116 or newer (Chrome 138+ for Chrome's built-in translator and on-device AI summaries; the Web Studio needs Chrome 148+ for built-in AI summaries).</li>
-            <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto always uses Qwen3-ASR 0.6B; Qwen3-ASR 1.7B is available for live and prepared captions with Brevier Pro and as a manual choice in Studio.</li>
+            <li>
+              Desktop Chrome 131 or newer (Chrome 138+ for Chrome's built-in translator and on-device AI
+              summaries; the Web Studio needs Chrome 148+ for built-in AI summaries). The extension also
+              runs in current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi, and
+              Web Studio file transcription also works in current Firefox.
+            </li>
+            <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto picks the best engine for each language; all 39 languages are free on every plan.</li>
             <li>One model download per engine; afterwards, captions work offline.</li>
           </ul>
 

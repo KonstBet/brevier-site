@@ -92,8 +92,8 @@
             "applicationCategory": "BrowserApplication",
             "applicationSubCategory": "On-device live captions, translation and file transcription",
             "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-            "browserRequirements": "Desktop Chrome 116 or newer; Chrome 138 or newer for Chrome's built-in translator and AI summaries; Web Studio needs Chrome 148 or newer for built-in AI summaries.",
-            "softwareVersion": "1.2.0",
+            "browserRequirements": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work); Chrome 138 or newer for Chrome's built-in translator and AI summaries; Web Studio needs Chrome 148 or newer for built-in AI summaries and also transcribes files in current Firefox.",
+            "softwareVersion": "1.2.1",
             "isAccessibleForFree": true,
             "inLanguage": "en",
             "license": "https://konstbet.github.io/brevier-site/licenses.html",
@@ -109,7 +109,7 @@
             ],
             "featureList": [
               "On-device live captions for any Chrome tab, with all 39 languages free",
-              "Three on-device engines: Haas JA, Parakeet TDT and Qwen3-ASR",
+              "Three on-device engines: Haas JA, Parakeet TDT and Rumble-2-Flash",
               "Bilingual original + translation captions, free",
               "On-device caption translation with Chrome's built-in translator or Hy-MT3",
               "Prepared video captions for direct files, HLS VOD (including AES-128) and unencrypted DASH VOD, about 50 seconds ahead",
@@ -119,7 +119,7 @@
               "Studio file transcription for audio and video of any size, with TXT, SRT, Markdown and VTT export",
               "Studio captioned playback with captions appearing in 2.5% steps as they become ready (one free run a month; unlimited with Brevier Pro)",
               "Optional on-device AI summaries: three free a month shared by Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries",
-              "Free plan: two Studio file transcriptions a month, one captioned playback run a month, two transcript translations a month, prepared captions for two videos a day, three AI summaries a month shared by Studio and Notes, unlimited notes, local Studio history and every export. Brevier Pro adds unlimited Studio transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports, and Qwen3-ASR 1.7B for live and prepared captions"
+              "Free plan: two Studio file transcriptions a month, one captioned playback run a month, two transcript translations a month, prepared captions for two videos a day, three AI summaries a month shared by Studio and Notes, unlimited notes, local Studio history and every export. Brevier Pro adds unlimited Studio transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports"
             ],
             "offers": [
               { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
@@ -149,7 +149,7 @@
                 "name": "What do I need to run Brevier?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer. Hy-MT3 translation runs on WebGPU, with Chrome's built-in translator as the fallback. Speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
+                  "text": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work). Chrome's built-in translator and AI summaries need Chrome 138 or newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer, and file transcription also works in current Firefox. Hy-MT3 translation runs on WebGPU and is selected automatically when the built-in translator isn't available; without WebGPU, Chrome's built-in translator is used. Speech engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
                 }
               },
               {
@@ -173,7 +173,7 @@
                 "name": "Does Brevier work offline?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
+                  "text": "After the first model download, yes. Models are cached locally and reused — roughly 442–588 MB depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
                 }
               },
               {
@@ -205,7 +205,7 @@
                 "name": "Which languages are supported?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine that supports the language you choose. Bilingual captions (original + translation together) are free too. Qwen3-ASR 1.7B is available for live and prepared captions with Brevier Pro, and as a manual choice in Studio."
+                  "text": "All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine that supports the language you choose. Bilingual captions (original + translation together) are free too."
                 }
               },
               {
@@ -237,7 +237,7 @@
                 "name": "What is Brevier Pro?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, one captioned playback run a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports, and unlocks Qwen3-ASR 1.7B for live and prepared captions. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+                  "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, one captioned playback run a month, prepared captions for two videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
                 }
               },
               {
@@ -335,7 +335,7 @@
               >
               <a class="btn btn-secondary btn-lg" href="studio/">Try Web Studio free</a>
             </div>
-            <p class="cta-note">Live captions and caption translation free · Brevier Pro optional · Desktop Chrome 116+</p>
+            <p class="cta-note">Live captions and caption translation free · Brevier Pro optional · Desktop Chrome 131+ · Edge, Brave, Opera, Vivaldi · Firefox Web Studio</p>
             <ul class="check-list">
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
@@ -344,7 +344,7 @@
               <li>2 free Studio files a month, 1 captioned playback run a month, prepared captions for 2 videos a day, 2 transcript translations a month and 3 AI summaries a month shared by Studio and Notes</li>
               <li>Studio history and TXT, SRT, Markdown or VTT export free</li>
               <li>Optional on-device AI summaries, three free per month shared by Studio and Notes</li>
-              <li>Brevier Pro: unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and HTML reports, and Qwen3-ASR 1.7B for live and prepared captions</li>
+              <li>Brevier Pro: unlimited transcriptions, captioned playback, prepared video captions, transcript translations and AI summaries, plus summary styles, length, focus and HTML reports</li>
               <li>No uploads; local processing on every feature</li>
             </ul>
           </div>
@@ -416,7 +416,7 @@
             <article class="card">
               <h3>Three on-device engines</h3>
               <p>
-                Haas JA, Parakeet TDT, and Qwen3-ASR all run inside Chrome with WebAssembly and WebGPU. Auto
+                Haas JA, Parakeet TDT, and Rumble-2-Flash all run inside Chrome with WebAssembly and WebGPU. Auto
                 picks the best engine for the language and switches if one cannot load.
               </p>
             </article>
@@ -435,7 +435,7 @@
               <p>
                 Including fullscreen video players. The overlay is click-through except for its grip, so buttons and
                 links stay usable. Turn on the optional in-page quick panel to start, prepare or stop captions and
-                change engine, language, Qwen size, translation and appearance without opening the popup.
+                change engine, language, translation and appearance without opening the popup.
               </p>
             </article>
             <article class="card">
@@ -473,7 +473,7 @@
             <article class="card">
               <h3>Works offline</h3>
               <p>
-                Models download once (roughly 442 MB to 2.7 GB, plus about 121–398 MB if you turn on speaker
+                Models download once (roughly 442–588 MB, plus about 121–398 MB if you turn on speaker
                 detection) and are cached for offline use. After that, captions need no network at all.
               </p>
             </article>
@@ -524,9 +524,9 @@
               together as bilingual captions.
             </p>
             <ul class="check-list">
-              <li>Free with Chrome's built-in translator (Chrome 138+)</li>
-              <li>Instant, CPU-only, and works on slower machines</li>
-              <li>Hy-MT3, a higher-quality on-device translator for WebGPU machines (Apache-2.0)</li>
+              <li>Free with Chrome's built-in translator (Chrome 138+) or Hy-MT3 on WebGPU</li>
+              <li>Built-in translator is instant, CPU-only, and works on slower machines</li>
+              <li>Hy-MT3, a higher-quality on-device translator for WebGPU machines (Apache-2.0), selected automatically when the built-in translator isn't available</li>
             </ul>
           </div>
         </div>
@@ -613,7 +613,7 @@
               Drop in a lecture, interview, voice memo, podcast or screen recording — any size, including MP4, MKV
               and MPEG-TS video — then edit lines, replay a timestamp, and export the result. Studio uses the same
               per-language Auto engine as live captions, falls back to another on-device engine when needed, and lets
-              you choose a specific speech model, including Qwen3-ASR 1.7B for quality. Turn on Captioned playback to
+              you choose a specific speech model, including Rumble-2-Flash. Turn on Captioned playback to
               watch or listen while captions appear as they become ready; if you jump ahead, playback waits until
               they catch up. You can then translate the whole file, selected lines or pasted text on-device with
               Hy-MT3 or Chrome's translator, and export translated subtitles.
@@ -643,10 +643,10 @@
           <h2>Three on-device engines. 39 languages.</h2>
           <p class="section-lead">
             Auto routes each language to the best measured engine — Haas JA for Japanese, Parakeet TDT for its
-            25 European languages and Qwen3-ASR for the other 13 — and falls back automatically if one cannot load.
+            25 European languages and Rumble-2-Flash for the other 13 — and falls back automatically if one cannot load.
             Everything runs inside Chrome: models are downloaded once and cached for offline use. All three
             engines use WebGPU when available and fall back to CPU transcription; WebGPU is recommended for live
-            speed. Auto always uses Qwen3-ASR 0.6B.
+            speed.
           </p>
           <div class="engine-grid">
             <article class="card engine">
@@ -680,12 +680,11 @@
             </article>
             <article class="card engine">
               <span class="chip solid">30 languages</span>
-              <h3>Qwen3-ASR</h3>
+              <h3>Rumble-2-Flash</h3>
               <p>
-                Two model sizes for Chinese, Korean, Arabic, Hindi, Turkish, and more — including the languages
-                Haas JA and Parakeet TDT do not cover. 0.6B (about 0.9–1.3 GB) is faster and is what Auto uses;
-                1.7B (about 2.0–2.7 GB) is more accurate. Brevier Pro unlocks 1.7B for live and prepared captions,
-                and Studio offers it as a manual choice.
+                One fast model for Chinese, Korean, Arabic, Hindi, Turkish, and more &mdash; including the languages
+                Haas JA and Parakeet TDT do not cover. About 556 MB on WebGPU (588 MB on CPU), with live text
+                typically a couple of seconds after speech starts.
               </p>
               <div class="chip-row">
                 <span class="chip">Chinese</span>
@@ -751,7 +750,6 @@
                 <li>Unlimited prepared video captions</li>
                 <li>Unlimited transcript translations (Hy-MT3 or Chrome's built-in translator)</li>
                 <li>Unlimited AI summaries for Studio and Notes, with styles, length, focus and formatted HTML reports</li>
-                <li>Qwen3-ASR 1.7B for live and prepared captions</li>
               </ul>
               <a
                 class="btn btn-secondary"
@@ -799,10 +797,12 @@
           <details>
             <summary>What do I need to run Brevier?</summary>
             <p>
-              Desktop Chrome 116 or newer. Chrome's built-in translator and AI summaries need Chrome 138 or newer;
-              in the Web Studio, built-in AI summaries need Chrome 148 or newer. Hy-MT3 translation runs on WebGPU,
-              with Chrome's built-in translator as the fallback. Speech engines also prefer WebGPU and fall back to
-              CPU. WebGPU is recommended for live speed.
+              Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge,
+              Brave, Opera and Vivaldi also work). Chrome's built-in translator and AI summaries need Chrome 138 or
+              newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer, and file transcription also
+              works in current Firefox. Hy-MT3 translation runs on WebGPU and is selected automatically when the
+              built-in translator isn't available; without WebGPU, Chrome's built-in translator is used. Speech
+              engines also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed.
             </p>
           </details>
 
@@ -837,7 +837,7 @@
           <details>
             <summary>Does Brevier work offline?</summary>
             <p>
-              After the first model download, yes. Models are cached locally and reused — roughly 442 MB to 2.7 GB
+              After the first model download, yes. Models are cached locally and reused — roughly 442–588 MB
               depending on the engine and model, plus about 121–398 MB if you turn on speaker detection. The Web
               Studio caches its models the same way; the page itself still needs a connection the first time it
               loads.
@@ -889,8 +889,7 @@
             <p>
               All 39 languages are free, with no account and no daily limits on live captions. Auto picks an engine
               that supports the language you choose. Bilingual captions (original + translation together) are free
-              too. Qwen3-ASR 1.7B is available for live and prepared captions with Brevier Pro, and as a manual choice
-              in Studio.
+              too.
             </p>
           </details>
 
@@ -931,8 +930,8 @@
               one captioned playback run a month, prepared captions for two videos a day, two transcript translations
               a month and three AI summaries a month shared by Studio and Notes, with local history and every export
               free. Brevier Pro adds unlimited transcriptions, captioned playback, prepared video captions, transcript
-              translations and AI summaries, plus styles, length, focus and formatted HTML reports, and unlocks
-              Qwen3-ASR 1.7B for live and prepared captions. Live captions, all 39 languages, bilingual captions and
+              translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions,
+              all 39 languages, bilingual captions and
               live on-device translation remain free.
             </p>
           </details>
