@@ -6,7 +6,7 @@
     <title>Support &amp; troubleshooting — Brevier live captions &amp; Studio</title>
     <meta
       name="description"
-      content="Fix Brevier live captions, prepared video captions, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
+      content="Fix Brevier live captions, video captions for recorded videos, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/support.html" />
     <meta name="theme-color" content="#0b1220" />
@@ -22,22 +22,22 @@
     <meta property="og:title" content="Support &amp; troubleshooting — Brevier live captions &amp; Studio" />
     <meta
       property="og:description"
-      content="Fix Brevier live captions, prepared video captions, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
+      content="Fix Brevier live captions, video captions for recorded videos, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/support.html" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/02-popup-controls.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="800" />
-    <meta property="og:image:alt" content="The Brevier popup with controls for engine, spoken language, translation, and caption appearance" />
+    <meta property="og:image:alt" content="The Brevier popup with controls for speech model, spoken language, translation, and caption appearance" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Support &amp; troubleshooting — Brevier live captions &amp; Studio" />
     <meta
       name="twitter:description"
-      content="Fix Brevier live captions, prepared video captions, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
+      content="Fix Brevier live captions, video captions for recorded videos, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/02-popup-controls.png" />
-    <meta name="twitter:image:alt" content="The Brevier popup with controls for engine, spoken language, translation, and caption appearance" />
+    <meta name="twitter:image:alt" content="The Brevier popup with controls for speech model, spoken language, translation, and caption appearance" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -63,7 +63,7 @@
             "@id": "https://konstbet.github.io/brevier-site/support.html#webpage",
             "url": "https://konstbet.github.io/brevier-site/support.html",
             "name": "Support & troubleshooting — Brevier live captions & Studio",
-            "description": "Fix Brevier live captions, prepared video captions, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting.",
+            "description": "Fix Brevier live captions, video captions for recorded videos, Studio transcription and Brevier Pro issues. Requirements, supported formats, limits and bug reporting.",
             "isPartOf": {
               "@type": "WebSite",
               "@id": "https://konstbet.github.io/brevier-site/#website",
@@ -106,7 +106,7 @@
           <a href="./#notes">Notes</a>
           <a href="./#studio">Studio</a>
           <a href="studio/">Web Studio</a>
-          <a href="./#engines">Engines</a>
+          <a href="./#engines">Speech models</a>
           <a href="./#pricing">Pricing</a>
           <a href="./#faq">FAQ</a>
           <a href="support.html">Support</a>
@@ -132,7 +132,7 @@
           <p class="meta-line">Last updated: December 22, 2026</p>
           <p class="section-lead">
             Something not working, or a question the <a href="./#faq">FAQ</a> did not answer? Here is how to get help
-            fast for live captions, prepared videos, Studio, captioned playback, notes and Brevier Pro.
+            fast for live captions, recorded videos, Studio, playback while transcribing, notes and Brevier Pro.
           </p>
         </div>
 
@@ -159,7 +159,7 @@
           </p>
           <ul>
             <li>Your Chrome version (open <code>chrome://version</code>).</li>
-            <li>The selected engine (Auto, Haas JA, Parakeet TDT, or Rumble-2-Flash) and language.</li>
+            <li>The selected speech model (Auto, Haas JA, Parakeet TDT, or Rumble-2-Flash) and language.</li>
             <li>The site you were captioning, if the problem is specific to one.</li>
             <li>What you expected to happen and what actually happened.</li>
           </ul>
@@ -181,13 +181,11 @@
               that is playing audio.
             </li>
             <li>
-              <strong>Give the first run a moment.</strong> The first time you use an engine, Brevier downloads the
-              model (roughly 442–588 MB). Watch the progress in the popup and keep the network connected until
+              <strong>Give the first run a moment.</strong> The first time you use a speech model, Brevier downloads it (roughly 442–588 MB). Watch the progress in the popup and keep the network connected until
               it finishes.
             </li>
             <li>
-              <strong>Try Auto or another engine.</strong> In the popup, set Engine to Auto, or pick a different
-              engine. Auto falls back automatically if one cannot load, for example when WebGPU is unavailable.
+              <strong>Try Auto or another speech model.</strong> In the popup, set Speech model to Auto, or pick a different speech model. Auto falls back automatically if one cannot load, for example when WebGPU is unavailable.
             </li>
             <li>
               <strong>Reload the tab and start again.</strong> Stop captions, reload the page, and press Start.
@@ -201,28 +199,28 @@
           <h2>Speaker detection</h2>
           <ul>
             <li>Speaker detection is opt-in. Turn on <strong>Detect speakers</strong> in the popup or Studio; the first run downloads a separate on-device model (about 121 MB on CPU or 398 MB on WebGPU) and caches it for offline use.</li>
-            <li>Live and prepared captions mark each change of speaker with a turn dash. Studio and Notes show speaker names that you can rename before exporting; captions always use dashes so they stay compact and portable.</li>
-            <li>Detected speakers are anonymous session-local labels, not voice recognition. A new session, seek, gap or engine restart can start a fresh set of speaker labels.</li>
+            <li>Live and video captions mark each change of speaker with a turn dash. Studio and Notes show speaker names that you can rename before exporting; captions always use dashes so they stay compact and portable.</li>
+            <li>Detected speakers are anonymous session-local labels, not voice recognition. A new session, seek, gap or speech model restart can start a fresh set of speaker labels.</li>
             <li>If the model cannot load, Brevier keeps captioning and transcribing without speaker labels instead of blocking the session.</li>
           </ul>
 
-          <h2>Prepared video captions</h2>
+          <h2>Video captions for recorded videos</h2>
           <ul>
-            <li>This works on recorded videos with a direct, non-DRM file, an HLS VOD stream (including AES-128) or an unencrypted DASH VOD stream (many embedded players expose one). Choose the video in the popup, then press Prepare captions. If the video is served from another site, Chrome asks for access to that video server; the grant is per site and can be revoked later. If the player is streamed and the popup asks you to play it first, play for a second and press Rescan. Open the popup again to remove the captions or start live captions instead.</li>
-            <li>Prepared captions can appear in the Brevier caption bar or in the video's own caption track; choose one under <strong>Show captions in</strong>. When <strong>Translate captions</strong> is on, the prepared window is translated on-device too.</li>
+            <li>This works on recorded videos with a direct, non-DRM file, an HLS VOD stream (including AES-128) or an unencrypted DASH VOD stream (many embedded players expose one). Choose the video in the popup, then press Prepare captions. If the video is served from another site, Chrome asks for access to that video server; the grant is per site and can be revoked later. If the player is streamed and the popup asks you to play it first, play for a second and press Find videos again. Open the popup again to stop the captions or start live captions instead.</li>
+            <li>Video captions can appear in the Brevier caption bar or in the video's own caption track; choose one under <strong>Show captions in</strong>. When <strong>Translate captions</strong> is on, they are translated on-device too.</li>
             <li>Brevier reads only the video's audio, about 50 seconds ahead of the playhead. The movie itself is never downloaded or stored.</li>
             <li>Seeking outside the prepared part pauses briefly while the new position and the next 50 seconds are prepared, then resumes.</li>
             <li>DRM players (Netflix, Disney+, Prime Video), YouTube and live streams cannot be prepared ahead. Live captions still work on those tabs. Multi-period or encrypted DASH streams are also excluded.</li>
             <li>If preparing fails, Brevier shows the reason and leaves the normal live-caption Start button available. If live captions were already running, they are restored automatically.</li>
             <li>The site's existing subtitles are ignored while Brevier captions are on; they are restored when you remove Brevier captions.</li>
             <li>The free plan prepares two distinct videos a day; preparing the same video again that day is free. Brevier Pro removes the limit. The daily count stays in this browser profile, stores a one-way hash of each video URL, and resets at local midnight.</li>
-            <li>The first prepare may download a speech model. Prepared caption text and timing are kept only for this browser session.</li>
+            <li>The first prepare may download a speech model. Video caption text and timing are kept only for this browser session.</li>
           </ul>
 
           <h2 id="notes">Notes and the on-page notes drawer</h2>
           <ul>
-            <li>Turn on <strong>Save notes</strong> in the popup to keep final caption lines from a live session as a text-only note in this browser. Interim lines and audio are never saved. Notes are unlimited on every plan, and TXT and Markdown export are free.</li>
-            <li><strong>Show notes on page</strong> is on by default whenever Save notes is on. While captions run, a read-only drawer at the right edge of the captured tab shows the final lines after they commit to the note, with subtle elapsed timestamps, translations and speaker labels when enabled.</li>
+            <li>Turn on <strong>Save captions to Notes</strong> in the popup to keep final caption lines from a live session as a text-only note in this browser. Unfinished lines and audio are never saved. Notes are unlimited on every plan, and TXT and Markdown export are free.</li>
+            <li><strong>Show notes on page</strong> is on by default whenever Save captions to Notes is on. While captions run, a read-only drawer at the right edge of the captured tab shows the final lines after they commit to the note, with subtle elapsed timestamps, translations and speaker labels when enabled.</li>
             <li>The drawer keeps the latest 200 lines and follows new lines until you scroll up. Use the <strong>Aa</strong> menu to choose Small (13px), Normal (15px), Large (17px) or Extra large (20px). Text is mouse-selectable for copying. Close the drawer to leave a small <strong>Notes</strong> handle at the right edge, or turn off Show notes on page in the popup.</li>
             <li>The drawer and the caption bar stay above fullscreen video. The Notes page keeps the full note: rename it, rename speakers, combine notes, delete them, export TXT or Markdown, and optionally summarize with on-device AI.</li>
             <li>The drawer only appears on the captured top-level tab. Opening other tabs does not add a drawer or read their content. Open the Notes page from the Notes button in the popup; all note data stays in local IndexedDB.</li>
@@ -231,20 +229,20 @@
           <h2>Studio file transcription</h2>
           <ul>
             <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
-            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions, one captioned playback run, two transcript translations a month and three AI summaries a month shared by Studio and Notes; Brevier Pro removes those limits.</li>
-            <li><strong>Captioned playback</strong> lets you watch a video or listen to an audio file while Studio transcribes it. Captions appear in 2.5% ready steps; playback stays inside the captioned part, so playing or seeking ahead pauses at that position and resumes when the next captions are ready. Use <strong>Back to captioned part</strong> if you jumped past it. When the run finishes, the whole file plays normally, and captions remain editable (edits refresh the player captions shortly after).</li>
-            <li>Captioned playback needs a file Chrome can preview. Some containers, such as some MKV or MPEG-TS files, can still be transcribed without captioned playback; the option disables itself and explains that the preview is unavailable. The free captioned run is counted when the first caption step becomes ready; the free plan includes one run a month and Brevier Pro makes it unlimited.</li>
-            <li>The free Studio, captioned playback and note summary counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
+            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions, one run of playback while transcribing, two transcript translations a month and three AI summaries a month shared by Studio and Notes; Brevier Pro removes those limits.</li>
+            <li><strong>Play while transcribing / Captioned playback</strong> lets you watch a video or listen to an audio file while Studio transcribes it. Captions appear in 2.5% ready steps; playback stays inside the transcribed part, so playing or seeking ahead pauses at that position and resumes when the next captions are ready. Use <strong>Back to transcribed part</strong> if you jumped past it. When the run finishes, the whole file plays normally, and captions remain editable (edits refresh the player captions shortly after).</li>
+            <li>Play while transcribing / Captioned playback needs a file Chrome can preview. Some containers, such as some MKV or MPEG-TS files, can still be transcribed without playback while transcribing; the option disables itself and explains that the preview is unavailable. The free run is counted when the first caption step becomes ready; the free plan includes one run a month and Brevier Pro makes it unlimited.</li>
+            <li>The free Studio, playback while transcribing and note summary counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
             <li><strong>On-device summaries need Chrome 138 or newer and its built-in AI model.</strong> Brevier offers <strong>Install summary model</strong> when Chrome can download it. Keep Chrome online while it downloads once; progress is also shown at <code>chrome://on-device-internals</code>. Then reload the page and choose Check again. The Web Studio needs Chrome 148 or newer. Managed devices may block built-in AI by policy.</li>
             <li>
               The <a href="studio/">Web Studio</a> runs the same free plan without installing the extension, including
-              two file transcriptions a month, one captioned playback run a month, two transcript translations a month
+              two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month
               and three AI summaries a month shared by Studio and Notes. It keeps its own free counts and model cache
               in this site's browser storage; install the extension for Brevier Pro. It cannot detect a running
               live-caption session, so stop captions before using it.
             </li>
-            <li>Studio's Auto picks the same per-language engine as live captions, or you can pick another speech model, including Rumble-2-Flash. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
-            <li>If live captions are running, stop them before starting Studio. Only one speech engine can run at a time.</li>
+            <li>Studio's Auto picks the same per-language choice as live captions, or you can pick another speech model, including Rumble-2-Flash. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
+            <li>If live captions are running, stop them before starting Studio. Only one speech model can run at a time.</li>
             <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
             <li>Studio keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list, and finished transcripts can be combined in the order you choose.</li>
           </ul>
@@ -252,7 +250,7 @@
           <h2>Translation isn't working</h2>
           <ul>
             <li>
-              Chrome's built-in translator needs desktop Chrome 138 or newer (recent Edge and Vivaldi
+              Chrome's built-in translator (recommended) needs desktop Chrome 138 or newer (recent Edge and Vivaldi
               builds provide it too; Brave, Opera and Firefox do not).
             </li>
             <li>Chrome or the browser may need to download a small language pack for the language pair on first use.</li>
@@ -265,7 +263,7 @@
 
           <h2>Brevier Pro</h2>
           <ul>
-            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or a one-time lifetime purchase (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea), with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited captioned playback, unlimited prepared video captions, unlimited transcript translations, unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
+            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or a one-time lifetime purchase (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea), with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited playback while transcribing, unlimited video captions for recorded videos, unlimited transcript translations, unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
             <li>A 7-day free trial is available in the extension: no card required, confirmed by email. Once the trial has started, it cannot be started again on the same account.</li>
             <li>Existing yearly Patrons keep Brevier Pro access at their current price.</li>
             <li>
@@ -294,8 +292,8 @@
               runs in current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi, and
               Web Studio file transcription also works in current Firefox.
             </li>
-            <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto picks the best engine for each language; all 39 languages are free on every plan.</li>
-            <li>One model download per engine; afterwards, captions work offline.</li>
+            <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto picks the best speech model for each language; all 39 languages are free on every plan.</li>
+            <li>One model download per speech model; afterwards, captions work offline.</li>
           </ul>
 
           <h2>Model licenses</h2>
@@ -316,7 +314,7 @@
               Brevier
             </a>
             <p>
-              Private, on-device live captions, translation, notes and captioned playback for Chrome, plus local file
+              Private, on-device live captions, translation, notes and playback while transcribing for Chrome, plus local file
               transcription.
             </p>
           </div>
@@ -327,7 +325,7 @@
               <li><a href="./#notes">Notes</a></li>
               <li><a href="./#studio">Studio</a></li>
               <li><a href="studio/">Web Studio</a></li>
-              <li><a href="./#engines">Engines</a></li>
+              <li><a href="./#engines">Speech models</a></li>
               <li><a href="./#pricing">Pricing</a></li>
               <li><a href="./#faq">FAQ</a></li>
             </ul>

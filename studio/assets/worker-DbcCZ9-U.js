@@ -38925,7 +38925,7 @@ async function transcribeWithTimeout(audio) {
   return withTimeout(
     transcribeAudio(audio),
     decodeTimeoutMs,
-    "The speech engine stopped responding. Restarting captions…"
+    "The speech model stopped responding. Restarting captions…"
   );
 }
 async function warmUp() {
@@ -39251,7 +39251,7 @@ async function handle(request) {
           await speakerInit;
           if (speakerInitError) throw speakerInitError;
         }
-        post({ type: "ready", id: request.id });
+        post({ type: "ready", id: request.id, gpuPaced });
       } catch (error) {
         speakerProgressGated = false;
         pendingSpeakerProgress = null;

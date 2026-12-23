@@ -440,15 +440,15 @@ const PRO_INFO_ITEMS = [
   },
   {
     title: "Supports Brevier's development",
-    detail: "Brevier Pro funds ongoing work on the on-device engines."
+    detail: "Brevier Pro funds ongoing work on the on-device speech models."
   },
   {
     title: "A quieter app",
     detail: "No Brevier Pro upgrade buttons or reminder notifications while Pro is active."
   },
   {
-    title: "Unlimited prepared video captions",
-    detail: "2 free videos a day on the free plan."
+    title: "Unlimited video captions for recorded videos",
+    detail: "2 free recorded videos a day on the free plan."
   },
   {
     title: "Unlimited Studio file transcriptions",
@@ -1024,7 +1024,7 @@ function recordSupportActivityInState(state, elapsedMs, now = Date.now(), live =
   if (next === state) return state;
   return withDue(next, now);
 }
-const PRO_PROMPT_BODY = "Unlimited prepared video captions, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Try Pro free for 7 days — no card required.";
+const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Try Pro free for 7 days — no card required.";
 const PRO_REMINDER_COPY = {
   live: PRO_PROMPT_BODY,
   preloaded: PRO_PROMPT_BODY,
@@ -2638,7 +2638,7 @@ async function prepareChromeTranslation(sourceLanguage, targetLanguage, onFracti
 function friendlyError(error) {
   if (error instanceof Error && /user gesture/i.test(error.message)) {
     return new Error(
-      'The translation model needs a one-time download. Open the popup and click "Prepare translation".'
+      'The translation model needs a one-time download. Open the popup and click "Download language pack".'
     );
   }
   return error instanceof Error ? error : new Error(String(error));
@@ -2771,6 +2771,7 @@ class GpuAsrEngine {
   label = "";
   pendingInit = null;
   initTimer = null;
+  gpuPaced = false;
   linePrefix = String(++lineSessionCounter);
   stopWaiters = /* @__PURE__ */ new Map();
   batchWaiters = /* @__PURE__ */ new Map();
@@ -2786,6 +2787,10 @@ class GpuAsrEngine {
   /** Absolute stream sample of speech awaiting a caption, if any. */
   get pendingSpeechStart() {
     return this.pendingBatchSpeechStart;
+  }
+  /** True when the loaded worker runs on a real GPU and should be duty-paced. */
+  get paced() {
+    return this.gpuPaced;
   }
   initialize(context) {
     return this.startWorker(context, false);
@@ -2803,12 +2808,13 @@ class GpuAsrEngine {
     this.disposed = false;
     this.batchMode = batchMode;
     this.pendingBatchSpeechStart = null;
+    this.gpuPaced = false;
     const config = this.resolveConfig(context);
     this.label = config.label;
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-CukKfdZ7.js", import.meta.url).href,
+      "" + new URL("worker-DbcCZ9-U.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2866,7 +2872,7 @@ class GpuAsrEngine {
       this.clearInitTimer();
     }
     if (this.disposed) {
-      throw new Error("The engine stopped before it finished loading.");
+      throw new Error("The speech model stopped before it finished loading.");
     }
     this.ready = true;
   }
@@ -2880,7 +2886,7 @@ class GpuAsrEngine {
   /** Batch-only audio feed; use flushBatch() before the next chunk. */
   pushBatchAudio(samples, sampleRate) {
     if (!this.worker || !this.ready || !this.batchMode) {
-      throw new Error("The file transcription engine is not ready.");
+      throw new Error("The speech model is not ready.");
     }
     this.worker.postMessage({ type: "batch-audio", samples, sampleRate });
   }
@@ -2888,7 +2894,7 @@ class GpuAsrEngine {
   flushBatch() {
     const worker = this.worker;
     if (!worker || !this.ready || !this.batchMode) {
-      return Promise.reject(new Error("The file transcription engine is not ready."));
+      return Promise.reject(new Error("The speech model is not ready."));
     }
     return new Promise((resolve, reject) => {
       const id = this.nextBatchId++;
@@ -2917,7 +2923,7 @@ class GpuAsrEngine {
   flushTail() {
     const worker = this.worker;
     if (!worker || !this.ready || !this.batchMode) {
-      return Promise.reject(new Error("The file transcription engine is not ready."));
+      return Promise.reject(new Error("The speech model is not ready."));
     }
     return new Promise((resolve, reject) => {
       const id = this.nextBatchId++;
@@ -2944,7 +2950,7 @@ class GpuAsrEngine {
    */
   resetBatch() {
     if (!this.worker || !this.ready || !this.batchMode) {
-      return Promise.reject(new Error("The file transcription engine is not ready."));
+      return Promise.reject(new Error("The speech model is not ready."));
     }
     return this.resetState(
       3e4,
@@ -2958,11 +2964,11 @@ class GpuAsrEngine {
    */
   reset() {
     if (!this.worker || !this.ready) {
-      return Promise.reject(new Error("The speech engine is not ready."));
+      return Promise.reject(new Error("The speech model is not ready."));
     }
     return this.resetState(
       this.batchMode ? 3e4 : 3e3,
-      "The speech engine did not reset in time."
+      "The speech model did not reset in time."
     );
   }
   /** Replaces callbacks/settings when a warm engine is reused. */
@@ -2992,7 +2998,7 @@ class GpuAsrEngine {
   resetState(timeoutMs, timeoutMessage) {
     const worker = this.worker;
     if (!worker) {
-      return Promise.reject(new Error("The speech engine is not ready."));
+      return Promise.reject(new Error("The speech model is not ready."));
     }
     return new Promise((resolve, reject) => {
       const id = this.nextResetId++;
@@ -3017,7 +3023,7 @@ class GpuAsrEngine {
   stop() {
     const worker = this.worker;
     if (!worker || !this.ready) {
-      return this.batchMode ? Promise.reject(new Error("The file transcription engine is not ready.")) : Promise.resolve();
+      return this.batchMode ? Promise.reject(new Error("The speech model is not ready.")) : Promise.resolve();
     }
     const batch = this.batchMode;
     return new Promise((resolve, reject) => {
@@ -3049,7 +3055,7 @@ class GpuAsrEngine {
     this.clearInitTimer();
     const pending = this.pendingInit;
     this.pendingInit = null;
-    pending?.reject(new Error("The engine stopped before it finished loading."));
+    pending?.reject(new Error("The speech model stopped before it finished loading."));
     this.rejectBatchWaiters(new Error("File transcription was cancelled."));
     this.rejectResetWaiters(new Error("Video caption preparation was cancelled."));
     this.settleSpeakerReleaseWaiters();
@@ -3059,6 +3065,7 @@ class GpuAsrEngine {
     const worker = this.worker;
     this.worker = null;
     this.ready = false;
+    this.gpuPaced = false;
     try {
       worker?.terminate();
     } catch {
@@ -3110,6 +3117,7 @@ class GpuAsrEngine {
     switch (message.type) {
       case "ready":
         this.clearInitTimer();
+        this.gpuPaced = message.gpuPaced === true;
         this.context?.events.onStatus("ready", `${this.label} ready`);
         this.context?.events.onProgress(null);
         this.pendingInit?.resolve();
@@ -3244,7 +3252,7 @@ class BatchTranscriber {
     this.abortController = abortController;
     const order = studioEngineOrder(language, options2.preferredEngine);
     if (order.length === 0) {
-      throw new Error(`No on-device engine supports ${language}.`);
+      throw new Error(`No on-device speech model supports ${language}.`);
     }
     let lastError = null;
     for (const [index, candidate] of order.entries()) {
@@ -3295,7 +3303,7 @@ class BatchTranscriber {
           if (engineError !== null) throw engineError;
           const tolerance = 4096;
           if (processed < sent - tolerance) {
-            throw new Error("The engine did not process all audio in this chunk.");
+            throw new Error("The speech model did not process all audio in this chunk.");
           }
           callbacks.onSynced?.(processed, engine.pendingSpeechStart ?? null);
           const fraction = source.totalSamples !== null && source.totalSamples > 0 ? Math.min(1, sent / source.totalSamples) : null;
@@ -3319,7 +3327,7 @@ class BatchTranscriber {
         }
         lastError = failure;
         callbacks.onLog?.(
-          `${label} could not finish (${errorMessage(failure)}).${index === order.length - 1 || producedOutput ? "" : " Trying the next engine…"}`
+          `${label} could not finish (${errorMessage(failure)}).${index === order.length - 1 || producedOutput ? "" : " Trying the next speech model…"}`
         );
         if (producedOutput) throw failure;
       } finally {
@@ -3328,7 +3336,7 @@ class BatchTranscriber {
       }
     }
     throw new Error(
-      `No file transcription engine could process this file.${lastError ? ` ${errorMessage(lastError)}` : ""}`
+      `No speech model could transcribe this file.${lastError ? ` ${errorMessage(lastError)}` : ""}`
     );
   }
   async cancel() {
@@ -3734,7 +3742,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-yzWJQYpl.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Dpdjw-W1.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -6802,7 +6810,7 @@ function providerHint(provider) {
   if (provider === "hymt3") {
     return "Hy-MT3 · nearby lines are used as context · first use downloads about 1.1 GB.";
   }
-  return chromeTranslatorApi() === null ? "Built-in translator isn't available in this browser; Hy-MT3 needs WebGPU." : "Chrome's built-in translator · one line at a time · first use may download a language pack.";
+  return chromeTranslatorApi() === null ? "Built-in translator isn't available in this browser; Hy-MT3 needs WebGPU." : "Recommended: Chrome's built-in translator · one line at a time · first use may download a language pack.";
 }
 function showError(message) {
   ui.errorText.textContent = message;
@@ -7006,7 +7014,7 @@ function paintQuota() {
 }
 function updatePlaybackOption() {
   const left = pro ? 1 : meterLeft(usage, host.access.limits, "studioPlayback") ?? 0;
-  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · captioned playback needs a playable file." : pro ? "Brevier Pro · unlimited captioned playback." : left > 0 ? "Free plan: 1 captioned run a month · Brevier Pro makes it unlimited." : "This month's free captioned run is used · Brevier Pro makes it unlimited.";
+  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · playback while transcribing needs a playable file." : pro ? "Brevier Pro · unlimited playback while transcribing." : left > 0 ? "Free plan: 1 run a month · Brevier Pro makes it unlimited." : "This month's free run is used · Brevier Pro makes it unlimited.";
   if (previewUnavailable || !pro && left <= 0 && !busy) ui.studioPlayback.checked = false;
 }
 function paintAccess() {
@@ -7130,7 +7138,7 @@ function updateEngineHint() {
   const language = selectedLanguage();
   const candidate = studioModelChoice ?? studioEngineOrder(language)[0];
   if (!candidate) {
-    ui.deviceHint.textContent = "No compatible engine. Choose another spoken language.";
+    ui.deviceHint.textContent = "No compatible speech model. Choose another spoken language.";
     ui.deviceHint.classList.add("warn");
     return;
   }
@@ -7858,7 +7866,7 @@ function countFreePlayback() {
     paintAccess();
     return next;
   }).catch((error) => {
-    console.warn("[brevier studio] could not record the monthly free captioned-playback use", error);
+    console.warn("[brevier studio] could not record the monthly free playback-while-transcribing use", error);
     return usage;
   });
 }
@@ -8337,7 +8345,7 @@ async function startTranscription() {
       paintAccess();
       hideProgress();
       setStatus(
-        "You've used this month's free captioned-playback run. Brevier Pro makes captioned playback unlimited."
+        "You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited."
       );
       void openUpgrade();
     } else if (error instanceof FreeRunsExhaustedError) {
@@ -8751,7 +8759,7 @@ function wireEvents() {
     if (!ui.studioPlayback.checked || pro) return;
     if (canUseMeter(usage, host.access.limits, "studioPlayback", pro)) return;
     ui.studioPlayback.checked = false;
-    setStatus("You've used this month's free captioned-playback run. Brevier Pro makes it unlimited.");
+    setStatus("You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited.");
     void openUpgrade();
   });
   ui.studioSpeakers.addEventListener("change", () => {

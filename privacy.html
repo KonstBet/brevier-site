@@ -29,7 +29,7 @@
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="800" />
-    <meta property="og:image:alt" content="Brevier privacy diagram showing tab audio processed by an on-device engine with no servers" />
+    <meta property="og:image:alt" content="Brevier privacy diagram showing tab audio processed by an on-device speech model with no servers" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Privacy policy — Brevier on-device captions &amp; Studio" />
     <meta
@@ -37,7 +37,7 @@
       content="How Brevier handles your data: audio, files, notes and translations stay on your device. No uploads, no analytics, no tracking; free features need no account."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/01-live-captions-any-tab.png" />
-    <meta name="twitter:image:alt" content="Brevier privacy diagram showing tab audio processed by an on-device engine with no servers" />
+    <meta name="twitter:image:alt" content="Brevier privacy diagram showing tab audio processed by an on-device speech model with no servers" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -106,7 +106,7 @@
           <a href="./#notes">Notes</a>
           <a href="./#studio">Studio</a>
           <a href="studio/">Web Studio</a>
-          <a href="./#engines">Engines</a>
+          <a href="./#engines">Speech models</a>
           <a href="./#pricing">Pricing</a>
           <a href="./#faq">FAQ</a>
           <a href="support.html">Support</a>
@@ -151,8 +151,7 @@
           <ul>
             <li>
               <strong>Tab audio.</strong> When you press Start, the extension captures the audio of the selected
-              tab only, and only while captions are running. Audio is held in memory, processed by the on-device
-              speech engine, and discarded. It is never recorded to disk and never transmitted.
+              tab only, and only while captions are running. Audio is held in memory, processed by the on-device speech model, and discarded. It is never recorded to disk and never transmitted.
             </li>
             <li>
               <strong>Captions and translations.</strong> Recognized text and any translation are produced on your
@@ -168,11 +167,11 @@
             </li>
             <li>
               <strong>Files in Studio.</strong> A file is read only after you choose it in Brevier Studio. Its
-              audio track is decoded in memory, transcribed by the on-device speech engine, and then released.
+              audio track is decoded in memory, transcribed by the on-device speech model, and then released.
               The original file is never copied into extension storage or transmitted.
             </li>
             <li>
-              <strong>Prepared video captions.</strong> If you choose a recorded video in the popup, Brevier
+              <strong>Video captions for recorded videos.</strong> If you choose a recorded video in the popup, Brevier
               reads only the audio byte ranges or stream segments needed for the next 50 seconds from the
               video's own address and decodes them in memory. If the video server is on another origin,
               Chrome asks for access to that server when you press Prepare; the grant is per site and can be
@@ -182,11 +181,11 @@
               does not have to transcribe the same part again.
             </li>
             <li>
-              <strong>Saved notes and AI summaries.</strong> If you turn on Save notes, final caption text, any
+              <strong>Saved notes and AI summaries.</strong> If you turn on Save captions to Notes, final caption text, any
               on-device translation and any speaker labels are written to a local notes database as text. Audio is
-              never recorded for notes. With Show notes on page on (the default when Save notes is on), the
+              never recorded for notes. With Show notes on page on (the default when Save captions to Notes is on), the
               captured tab shows a read-only drawer of final lines already committed to that local note — up to the
-              latest 200 lines, with no interim text. The drawer adds no network requests and no new stored data.
+              latest 200 lines, with no unfinished text. The drawer adds no network requests and no new stored data.
               When you ask for a summary, the note text is passed only to Chrome's built-in on-device language model;
               it is not sent to a server. Chrome may download that model once, and the summary stays in the note
               until you delete it.
@@ -203,11 +202,11 @@
             so the extension works the way you configured it:
           </p>
           <ul>
-            <li>Your settings: engine, language, translation options, caption appearance, speaker detection and label display options, Save notes and Show notes on page, notes drawer text size, and Studio speech-model choice.</li>
+            <li>Your settings: speech model, language, translation options, caption appearance, speaker detection and label display options, Save captions to Notes and Show notes on page, notes drawer text size, and Studio speech-model choice.</li>
             <li>The caption bar position.</li>
             <li>Your Brevier Pro status, if you bought it.</li>
-            <li>The number of free Studio transcriptions, captioned playback runs and transcript translations used this month.</li>
-            <li>The number of free videos with prepared captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
+            <li>The number of free Studio transcriptions, playback-while-transcribing runs and transcript translations used this month.</li>
+            <li>The number of free videos with video captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
             <li>The number of free AI summaries used this month, shared by Studio and Notes.</li>
             <li>
               Saved notes: caption text, translations, speaker labels and any names you assign, and any summary
@@ -223,7 +222,7 @@
               built-in on-device language model, never to a server.
             </li>
             <li>
-              Prepared video caption text and timestamps, in session storage only. This is cleared when the
+              Video caption text and timestamps for recorded videos, in session storage only. This is cleared when the
               browser session ends and never includes the video or its audio.
             </li>
           </ul>
@@ -260,11 +259,11 @@
           <ul>
             <li>
               <strong><code>tabCapture</code></strong> — captures the audio of the tab you start captions on, so
-              the on-device speech engine has something to transcribe.
+              the on-device speech model has something to transcribe.
             </li>
             <li>
               <strong><code>offscreen</code></strong> — Chrome's background service workers cannot hold audio or
-              run the speech engines; an offscreen document does that work locally.
+              run the speech models; an offscreen document does that work locally.
             </li>
             <li>
               <strong><code>storage</code></strong> — saves your settings and license state on your device.
@@ -326,7 +325,7 @@
               Brevier
             </a>
             <p>
-              Private, on-device live captions, translation, notes and captioned playback for Chrome, plus local file
+              Private, on-device live captions, translation, notes and playback while transcribing for Chrome, plus local file
               transcription.
             </p>
           </div>
@@ -337,7 +336,7 @@
               <li><a href="./#notes">Notes</a></li>
               <li><a href="./#studio">Studio</a></li>
               <li><a href="studio/">Web Studio</a></li>
-              <li><a href="./#engines">Engines</a></li>
+              <li><a href="./#engines">Speech models</a></li>
               <li><a href="./#pricing">Pricing</a></li>
               <li><a href="./#faq">FAQ</a></li>
             </ul>
