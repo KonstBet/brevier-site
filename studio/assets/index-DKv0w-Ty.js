@@ -2814,7 +2814,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-DbcCZ9-U.js", import.meta.url).href,
+      "" + new URL("worker-CobSxK8x.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -3742,7 +3742,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Dpdjw-W1.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D43BVRYl.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -5514,7 +5514,7 @@ class LocalLlmTranslationProvider {
     const contextPrompt = this.model.buildContextPrompt?.(context.targetLanguage) ?? "";
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("translation-worker-BihY3pxO.js", import.meta.url).href,
+      "" + new URL("translation-worker-DmIy3l0a.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"

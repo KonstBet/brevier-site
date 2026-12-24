@@ -32696,7 +32696,7 @@ class SpeakerWorkerClient {
   static create(ortWasmBaseUrl2, hooks) {
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-C79ZjKUh.js", import.meta.url).href,
+      "" + new URL("worker-DTDRtVWb.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
     const client = new SpeakerWorkerClient(worker, hooks);
@@ -33314,6 +33314,258 @@ function ortThreadCount(environment = ortThreadEnvironment()) {
   const cores = environment.hardwareConcurrency;
   if (typeof cores !== "number" || !Number.isFinite(cores) || cores <= 0) return 1;
   return Math.max(1, Math.min(MAX_ORT_WASM_THREADS, Math.ceil(cores / 2)));
+}
+const DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024;
+const DEFAULT_CONCURRENCY = 4;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 400;
+function noop() {
+}
+function delay(ms2, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms2);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+function headersWithRange(init, range2) {
+  const headers = new Headers(init?.headers);
+  if (range2) headers.set("Range", range2);
+  else headers.delete("Range");
+  return headers;
+}
+function parseContentRange(value) {
+  if (!value) return null;
+  const match = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(value.trim());
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const total = Number(match[3]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total) || end < start || total <= end) {
+    return null;
+  }
+  return { start, end, total };
+}
+function isRetryableStatus(status) {
+  return status === 408 || status === 429 || status >= 500 && status <= 599;
+}
+function normalizedResponse(body, source, total) {
+  const headers = new Headers(source);
+  headers.delete("content-range");
+  headers.set("content-length", String(total));
+  return new Response(body, { status: 200, statusText: "OK", headers });
+}
+async function readExact(response, length) {
+  if (!response.body) {
+    const bytes2 = new Uint8Array(await response.arrayBuffer());
+    if (bytes2.byteLength !== length) {
+      throw new Error(`Expected ${length} bytes, got ${bytes2.byteLength}.`);
+    }
+    return bytes2;
+  }
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  try {
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      if (offset + value.byteLength > length) {
+        throw new Error(`Range response returned more than ${length} bytes.`);
+      }
+      bytes.set(value, offset);
+      offset += value.byteLength;
+    }
+  } catch (error) {
+    await reader.cancel(error).catch(noop);
+    throw error;
+  }
+  if (offset !== length) {
+    throw new Error(`Expected ${length} bytes, got ${offset}.`);
+  }
+  return bytes;
+}
+async function fetchParallel(url, init, options2) {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const callerHeaders = new Headers(init?.headers);
+  if (method !== "GET" || init?.body != null || callerHeaders.has("range")) {
+    return fetch(url, init);
+  }
+  const chunkSize = Math.max(1, Math.floor(options2?.chunkSize ?? DEFAULT_CHUNK_SIZE));
+  const concurrency = Math.max(1, Math.floor(options2?.concurrency ?? DEFAULT_CONCURRENCY));
+  const stop2 = new AbortController();
+  const signal = init?.signal ? AbortSignal.any([init.signal, stop2.signal]) : stop2.signal;
+  const requestInit = (range2) => ({
+    ...init,
+    headers: headersWithRange(init, range2),
+    signal
+  });
+  let first = null;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, requestInit(`bytes=0-${chunkSize - 1}`));
+      if (!isRetryableStatus(response.status) || attempt >= MAX_ATTEMPTS - 1) {
+        first = response;
+        break;
+      }
+      await response.body?.cancel().catch(noop);
+    } catch (error) {
+      if (signal.aborted || attempt >= MAX_ATTEMPTS - 1) throw error;
+    }
+    await delay(RETRY_DELAY_MS * (attempt + 1), signal);
+  }
+  if (first.status !== 206) {
+    if (first.status === 416) {
+      await first.body?.cancel().catch(noop);
+      return fetch(url, requestInit(null));
+    }
+    return first;
+  }
+  const contentRange = parseContentRange(first.headers.get("content-range"));
+  if (!contentRange || contentRange.start !== 0) {
+    await first.body?.cancel().catch(noop);
+    return fetch(url, requestInit(null));
+  }
+  const total = contentRange.total;
+  if (contentRange.end + 1 >= total) {
+    return normalizedResponse(first.body, first.headers, total);
+  }
+  const firstResponse = first;
+  const ranges = [{ start: 0, end: contentRange.end }];
+  for (let start = contentRange.end + 1; start < total; start += chunkSize) {
+    ranges.push({ start, end: Math.min(total, start + chunkSize) - 1 });
+  }
+  async function loadPart(index) {
+    const range2 = ranges[index];
+    const length = range2.end - range2.start + 1;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        let response;
+        if (index === 0 && attempt === 0) {
+          response = firstResponse;
+        } else {
+          response = await fetch(url, requestInit(`bytes=${range2.start}-${range2.end}`));
+        }
+        if (isRetryableStatus(response.status)) {
+          await response.body?.cancel().catch(noop);
+          throw new Error(`Download failed for bytes ${range2.start}-${range2.end} (HTTP ${response.status}).`);
+        }
+        if (response.status !== 206) {
+          throw new Error(
+            `Expected 206 for bytes ${range2.start}-${range2.end}, got HTTP ${response.status}.`
+          );
+        }
+        const received = parseContentRange(response.headers.get("content-range"));
+        if (!received || received.start !== range2.start || received.end !== range2.end || received.total !== total) {
+          throw new Error(
+            `Unexpected Content-Range for bytes ${range2.start}-${range2.end}: ${response.headers.get("content-range") ?? "missing"}.`
+          );
+        }
+        return await readExact(response, length);
+      } catch (error) {
+        if (signal.aborted || attempt >= MAX_ATTEMPTS - 1) throw error;
+      }
+      await delay(RETRY_DELAY_MS * (attempt + 1), signal);
+    }
+  }
+  const parts = /* @__PURE__ */ new Map();
+  let nextToStart = 0;
+  let nextToDeliver = 0;
+  let inFlight = 0;
+  let hasFailure = false;
+  let failure;
+  let closed = false;
+  let wake = null;
+  const wakeStream = () => {
+    const resolve = wake;
+    wake = null;
+    resolve?.();
+  };
+  const fail = (error) => {
+    if (hasFailure) return;
+    hasFailure = true;
+    failure = error;
+    stop2.abort(error);
+    wakeStream();
+  };
+  const pump = () => {
+    if (closed || hasFailure) return;
+    const windowEnd = nextToDeliver + concurrency + 1;
+    while (inFlight < concurrency && nextToStart < ranges.length && nextToStart < windowEnd) {
+      const index = nextToStart++;
+      inFlight++;
+      void loadPart(index).then(
+        (bytes) => {
+          inFlight--;
+          if (closed || hasFailure) return;
+          parts.set(index, bytes);
+          wakeStream();
+          pump();
+        },
+        (error) => {
+          inFlight--;
+          fail(error);
+        }
+      );
+    }
+  };
+  const body = new ReadableStream({
+    start() {
+      pump();
+    },
+    pull(controller) {
+      return new Promise((resolve) => {
+        const deliver = () => {
+          if (closed) {
+            resolve();
+            return;
+          }
+          if (hasFailure) {
+            closed = true;
+            parts.clear();
+            controller.error(failure);
+            resolve();
+            return;
+          }
+          const bytes = parts.get(nextToDeliver);
+          if (!bytes) {
+            wake = deliver;
+            return;
+          }
+          parts.delete(nextToDeliver);
+          nextToDeliver++;
+          controller.enqueue(bytes);
+          if (nextToDeliver === ranges.length) {
+            closed = true;
+            parts.clear();
+            controller.close();
+          } else {
+            pump();
+          }
+          resolve();
+        };
+        deliver();
+      });
+    },
+    cancel(reason) {
+      closed = true;
+      parts.clear();
+      stop2.abort(reason);
+      wakeStream();
+    }
+  });
+  return normalizedResponse(body, first.headers, total);
 }
 const F16_MIN_CHROME = 150;
 function chromeMajorVersion() {
@@ -34714,7 +34966,7 @@ async function fetchBuffer(url, file, onProgress, cache2, rawSize) {
   }
   if (rawSize) {
     try {
-      const compressed = await fetch(`${url}.zst`);
+      const compressed = await fetchParallel(`${url}.zst`);
       if (compressed.ok) {
         console.info("[rumble] compressed model", file);
         return await readBuffer(
@@ -34730,7 +34982,7 @@ async function fetchBuffer(url, file, onProgress, cache2, rawSize) {
       console.warn("[rumble] compressed model failed, using raw", file, error);
     }
   }
-  const response = await fetch(url);
+  const response = await fetchParallel(url);
   if (!response.ok) {
     throw new Error(`Could not download ${file} (${response.status}).`);
   }
@@ -37672,6 +37924,7 @@ const DEFAULT_SEGMENTATION = {
   // A hard cut at exactly the cap lands mid-word on podcasts and continuous
   // narration. Run up to 1.5 s longer until at least a cue pause appears.
   maxUtteranceOverrunSamples: 1.5 * 16e3,
+  softOverrunCut: false,
   // Disabled for live and Studio. Prepared video captions pass the same
   // values explicitly through the batch init message.
   startupSamples: 0,
@@ -37687,6 +37940,8 @@ class SpeechSegmenter {
   ringCount = 0;
   current = new Float32Array(0);
   currentLength = 0;
+  /** Best cut point in the overrun tail, when no pause arrives in time. */
+  overrunCut = null;
   /** Absolute sample where `current` begins in the source stream. */
   currentStartSample = 0;
   /** Absolute sample of the first speech frame, before any pre-speech pad. */
@@ -37748,6 +38003,9 @@ class SpeechSegmenter {
       return;
     }
     if (this.currentLength >= this.currentCap()) {
+      if (this.config.softOverrunCut === true && !this.inStartupWindow()) {
+        this.recordOverrunCut(probability);
+      }
       this.cutAtMax();
     }
   }
@@ -37809,7 +38067,10 @@ class SpeechSegmenter {
    * the buffer, split there: the first line ends at the speech before the
    * pause and the post-pause audio becomes the start of the next line. This
    * keeps lines near the target instead of cutting mid-word. With no pause,
-   * run into the overrun and cut hard only when it expires.
+   * run into the overrun. Prepared captions with `softOverrunCut` cut at the
+   * quietest frame seen there instead of chopping at an arbitrary sample; a
+   * fully voiced overrun or a mode without the option falls back to the hard
+   * cut.
    */
   cutAtMax() {
     const cap = this.currentCap();
@@ -37825,8 +38086,86 @@ class SpeechSegmenter {
       return;
     }
     if (this.currentLength >= cap + overrun) {
-      this.emitCurrent(true);
+      const cut = this.overrunCut;
+      if (this.config.softOverrunCut === true && !this.inStartupWindow() && cut !== null && cut.probability < this.config.continueThreshold) {
+        this.emitAtCut(cut);
+      } else {
+        this.emitCurrent(true);
+      }
     }
+  }
+  /**
+   * Remembers the quietest frame once the open utterance is past its full cap
+   * (prepared captions only). A dip below the continue threshold is a word
+   * gap, breath or short pause: a much better cut point than the exact overrun
+   * edge, which lands mid-word in continuous speech.
+   */
+  recordOverrunCut(probability) {
+    const best = this.overrunCut;
+    if (best !== null && probability >= best.probability) return;
+    this.overrunCut = {
+      end: this.currentLength,
+      probability,
+      speechSamples: this.speechSamples,
+      frames: this.probabilityFrames,
+      sum: this.probabilitySum,
+      lastSpeechAt: this.lastSpeechAt
+    };
+  }
+  /**
+   * Splits at a quiet frame in the overrun: emits the speech before the cut
+   * and carries the audio after it into the continuation, like emitAtPause.
+   */
+  emitAtCut(cut) {
+    const oldLength = this.currentLength;
+    const oldFrames = this.probabilityFrames;
+    const oldSum = this.probabilitySum;
+    const oldSpeechSamples = this.speechSamples;
+    const oldLastSpeechAt = this.lastSpeechAt;
+    const oldStartSample = this.currentStartSample;
+    const cutEnd = Math.max(0, Math.min(oldLength, cut.end));
+    const audioEnd = Math.max(
+      0,
+      Math.min(cutEnd, cut.lastSpeechAt + this.config.trailingPadSamples)
+    );
+    const audio = this.current.slice(0, audioEnd);
+    const keep = cut.speechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    if (keep) {
+      this.emit({
+        audio,
+        meanProbability: cut.frames > 0 ? cut.sum / cut.frames : 0,
+        startSample: oldStartSample,
+        endSample: oldStartSample + audio.length,
+        speechStartSample: this.firstSpeechAt,
+        speechEndSample: oldStartSample + cut.lastSpeechAt,
+        pauseSamples: this.pauseSamples.filter(
+          (sample) => sample > oldStartSample && sample <= oldStartSample + audioEnd
+        )
+      });
+    }
+    this.current.copyWithin(0, cutEnd, oldLength);
+    this.currentLength = oldLength - cutEnd;
+    this.currentStartSample = oldStartSample + cutEnd;
+    this.firstSpeechAt = this.currentStartSample;
+    this.lastSpeechAt = Math.max(0, oldLastSpeechAt - cutEnd);
+    this.speechSamples = Math.max(0, oldSpeechSamples - cut.speechSamples);
+    this.probabilityFrames = Math.max(0, oldFrames - cut.frames);
+    this.probabilitySum = Math.max(0, oldSum - cut.sum);
+    this.silenceSamples = Math.min(this.silenceSamples, this.currentLength);
+    this.speaking = true;
+    this.overrunCut = null;
+    const pauses = [];
+    const starts = [];
+    const speech = [];
+    for (let i = 0; i < this.pauseSamples.length; i++) {
+      if (this.pauseSamples[i] <= this.currentStartSample) continue;
+      pauses.push(this.pauseSamples[i]);
+      starts.push(this.pauseStarts[i]);
+      speech.push(Math.max(0, this.pauseSpeechSamples[i] - cut.speechSamples));
+    }
+    this.pauseSamples = pauses;
+    this.pauseStarts = starts;
+    this.pauseSpeechSamples = speech;
   }
   /** Emits the pre-pause part and keeps the post-pause audio buffered. */
   emitAtPause(index) {
@@ -37866,6 +38205,7 @@ class SpeechSegmenter {
     const retainedFraction = oldLength > 0 ? this.currentLength / oldLength : 0;
     this.probabilityFrames = Math.max(1, Math.round(oldFrames * retainedFraction));
     this.probabilitySum = meanProbability * this.probabilityFrames;
+    this.overrunCut = null;
   }
   emitCurrent(cut) {
     const end = Math.min(
@@ -37903,6 +38243,7 @@ class SpeechSegmenter {
     this.pauseSamples = [];
     this.pauseStarts = [];
     this.pauseSpeechSamples = [];
+    this.overrunCut = null;
     this.speaking = cut;
     this.firstSpeechAt = this.streamSamples;
     if (cut) this.ringCount = 0;
@@ -38756,15 +39097,15 @@ function reportDownload(progress) {
 }
 async function getTdtFile(path, rawSize) {
   if (!rawSize) {
-    return getModelFile(tdtModel.id, path, { progress: reportDownload });
+    return getModelFile(tdtModel.id, path, { progress: reportDownload, fetchModel: fetchParallel });
   }
   const options2 = {
     progress: reportDownload,
     fetchModel: async (url) => {
-      const response = await fetch(`${url}.zst`);
+      const response = await fetchParallel(`${url}.zst`);
       if (!response.ok) {
         console.info("[tdt] compressed model missing, using raw", path);
-        return fetch(url);
+        return fetchParallel(url);
       }
       console.info("[tdt] compressed model", path);
       return zstdResponse(response, rawSize, path);
@@ -38774,20 +39115,26 @@ async function getTdtFile(path, rawSize) {
     return await getModelFile(tdtModel.id, path, options2);
   } catch (error) {
     console.warn("[tdt] compressed model failed, using raw", path, error);
-    return getModelFile(tdtModel.id, path, { progress: reportDownload });
+    return getModelFile(tdtModel.id, path, {
+      progress: reportDownload,
+      fetchModel: fetchParallel
+    });
   }
 }
 async function getHaasFile(path, rawSize) {
   if (!rawSize) {
-    return getModelFile(HAAS_JA_MODEL.id, path, { progress: reportDownload });
+    return getModelFile(HAAS_JA_MODEL.id, path, {
+      progress: reportDownload,
+      fetchModel: fetchParallel
+    });
   }
   const options2 = {
     progress: reportDownload,
     fetchModel: async (url) => {
-      const response = await fetch(`${url}.zst`);
+      const response = await fetchParallel(`${url}.zst`);
       if (!response.ok) {
         console.info("[haas] compressed model missing, using raw", path);
-        return fetch(url);
+        return fetchParallel(url);
       }
       console.info("[haas] compressed model", path);
       return zstdResponse(response, rawSize, path);
@@ -38797,7 +39144,10 @@ async function getHaasFile(path, rawSize) {
     return await getModelFile(HAAS_JA_MODEL.id, path, options2);
   } catch (error) {
     console.warn("[haas] compressed model failed, using raw", path, error);
-    return getModelFile(HAAS_JA_MODEL.id, path, { progress: reportDownload });
+    return getModelFile(HAAS_JA_MODEL.id, path, {
+      progress: reportDownload,
+      fetchModel: fetchParallel
+    });
   }
 }
 async function loadTranscriber(gpu) {

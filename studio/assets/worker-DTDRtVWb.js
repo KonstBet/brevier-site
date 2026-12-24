@@ -10351,6 +10351,258 @@ function ortThreadCount(environment = ortThreadEnvironment()) {
   if (typeof cores !== "number" || !Number.isFinite(cores) || cores <= 0) return 1;
   return Math.max(1, Math.min(MAX_ORT_WASM_THREADS, Math.ceil(cores / 2)));
 }
+const DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024;
+const DEFAULT_CONCURRENCY = 4;
+const MAX_ATTEMPTS = 3;
+const RETRY_DELAY_MS = 400;
+function noop() {
+}
+function delay(ms2, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms2);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+function headersWithRange(init, range) {
+  const headers = new Headers(init?.headers);
+  if (range) headers.set("Range", range);
+  else headers.delete("Range");
+  return headers;
+}
+function parseContentRange(value) {
+  if (!value) return null;
+  const match = /^bytes\s+(\d+)-(\d+)\/(\d+)$/i.exec(value.trim());
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const total = Number(match[3]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || !Number.isSafeInteger(total) || end < start || total <= end) {
+    return null;
+  }
+  return { start, end, total };
+}
+function isRetryableStatus(status) {
+  return status === 408 || status === 429 || status >= 500 && status <= 599;
+}
+function normalizedResponse(body, source, total) {
+  const headers = new Headers(source);
+  headers.delete("content-range");
+  headers.set("content-length", String(total));
+  return new Response(body, { status: 200, statusText: "OK", headers });
+}
+async function readExact(response, length) {
+  if (!response.body) {
+    const bytes2 = new Uint8Array(await response.arrayBuffer());
+    if (bytes2.byteLength !== length) {
+      throw new Error(`Expected ${length} bytes, got ${bytes2.byteLength}.`);
+    }
+    return bytes2;
+  }
+  const reader = response.body.getReader();
+  const bytes = new Uint8Array(length);
+  let offset = 0;
+  try {
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      if (offset + value.byteLength > length) {
+        throw new Error(`Range response returned more than ${length} bytes.`);
+      }
+      bytes.set(value, offset);
+      offset += value.byteLength;
+    }
+  } catch (error) {
+    await reader.cancel(error).catch(noop);
+    throw error;
+  }
+  if (offset !== length) {
+    throw new Error(`Expected ${length} bytes, got ${offset}.`);
+  }
+  return bytes;
+}
+async function fetchParallel(url, init, options) {
+  const method = (init?.method ?? "GET").toUpperCase();
+  const callerHeaders = new Headers(init?.headers);
+  if (method !== "GET" || init?.body != null || callerHeaders.has("range")) {
+    return fetch(url, init);
+  }
+  const chunkSize = Math.max(1, Math.floor(options?.chunkSize ?? DEFAULT_CHUNK_SIZE));
+  const concurrency = Math.max(1, Math.floor(options?.concurrency ?? DEFAULT_CONCURRENCY));
+  const stop = new AbortController();
+  const signal = init?.signal ? AbortSignal.any([init.signal, stop.signal]) : stop.signal;
+  const requestInit = (range) => ({
+    ...init,
+    headers: headersWithRange(init, range),
+    signal
+  });
+  let first = null;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const response = await fetch(url, requestInit(`bytes=0-${chunkSize - 1}`));
+      if (!isRetryableStatus(response.status) || attempt >= MAX_ATTEMPTS - 1) {
+        first = response;
+        break;
+      }
+      await response.body?.cancel().catch(noop);
+    } catch (error) {
+      if (signal.aborted || attempt >= MAX_ATTEMPTS - 1) throw error;
+    }
+    await delay(RETRY_DELAY_MS * (attempt + 1), signal);
+  }
+  if (first.status !== 206) {
+    if (first.status === 416) {
+      await first.body?.cancel().catch(noop);
+      return fetch(url, requestInit(null));
+    }
+    return first;
+  }
+  const contentRange = parseContentRange(first.headers.get("content-range"));
+  if (!contentRange || contentRange.start !== 0) {
+    await first.body?.cancel().catch(noop);
+    return fetch(url, requestInit(null));
+  }
+  const total = contentRange.total;
+  if (contentRange.end + 1 >= total) {
+    return normalizedResponse(first.body, first.headers, total);
+  }
+  const firstResponse = first;
+  const ranges = [{ start: 0, end: contentRange.end }];
+  for (let start = contentRange.end + 1; start < total; start += chunkSize) {
+    ranges.push({ start, end: Math.min(total, start + chunkSize) - 1 });
+  }
+  async function loadPart(index) {
+    const range = ranges[index];
+    const length = range.end - range.start + 1;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        let response;
+        if (index === 0 && attempt === 0) {
+          response = firstResponse;
+        } else {
+          response = await fetch(url, requestInit(`bytes=${range.start}-${range.end}`));
+        }
+        if (isRetryableStatus(response.status)) {
+          await response.body?.cancel().catch(noop);
+          throw new Error(`Download failed for bytes ${range.start}-${range.end} (HTTP ${response.status}).`);
+        }
+        if (response.status !== 206) {
+          throw new Error(
+            `Expected 206 for bytes ${range.start}-${range.end}, got HTTP ${response.status}.`
+          );
+        }
+        const received = parseContentRange(response.headers.get("content-range"));
+        if (!received || received.start !== range.start || received.end !== range.end || received.total !== total) {
+          throw new Error(
+            `Unexpected Content-Range for bytes ${range.start}-${range.end}: ${response.headers.get("content-range") ?? "missing"}.`
+          );
+        }
+        return await readExact(response, length);
+      } catch (error) {
+        if (signal.aborted || attempt >= MAX_ATTEMPTS - 1) throw error;
+      }
+      await delay(RETRY_DELAY_MS * (attempt + 1), signal);
+    }
+  }
+  const parts = /* @__PURE__ */ new Map();
+  let nextToStart = 0;
+  let nextToDeliver = 0;
+  let inFlight = 0;
+  let hasFailure = false;
+  let failure;
+  let closed = false;
+  let wake = null;
+  const wakeStream = () => {
+    const resolve = wake;
+    wake = null;
+    resolve?.();
+  };
+  const fail = (error) => {
+    if (hasFailure) return;
+    hasFailure = true;
+    failure = error;
+    stop.abort(error);
+    wakeStream();
+  };
+  const pump = () => {
+    if (closed || hasFailure) return;
+    const windowEnd = nextToDeliver + concurrency + 1;
+    while (inFlight < concurrency && nextToStart < ranges.length && nextToStart < windowEnd) {
+      const index = nextToStart++;
+      inFlight++;
+      void loadPart(index).then(
+        (bytes) => {
+          inFlight--;
+          if (closed || hasFailure) return;
+          parts.set(index, bytes);
+          wakeStream();
+          pump();
+        },
+        (error) => {
+          inFlight--;
+          fail(error);
+        }
+      );
+    }
+  };
+  const body = new ReadableStream({
+    start() {
+      pump();
+    },
+    pull(controller) {
+      return new Promise((resolve) => {
+        const deliver = () => {
+          if (closed) {
+            resolve();
+            return;
+          }
+          if (hasFailure) {
+            closed = true;
+            parts.clear();
+            controller.error(failure);
+            resolve();
+            return;
+          }
+          const bytes = parts.get(nextToDeliver);
+          if (!bytes) {
+            wake = deliver;
+            return;
+          }
+          parts.delete(nextToDeliver);
+          nextToDeliver++;
+          controller.enqueue(bytes);
+          if (nextToDeliver === ranges.length) {
+            closed = true;
+            parts.clear();
+            controller.close();
+          } else {
+            pump();
+          }
+          resolve();
+        };
+        deliver();
+      });
+    },
+    cancel(reason) {
+      closed = true;
+      parts.clear();
+      stop.abort(reason);
+      wakeStream();
+    }
+  });
+  return normalizedResponse(body, first.headers, total);
+}
 const DB_NAME = "parakeet-cache-db";
 const STORE_NAME = "file-store";
 let dbPromise = null;
@@ -11106,7 +11358,8 @@ function progressReporter(report) {
 }
 async function cachedUrl(filename, report) {
   return getModelFile(MODEL_REPO, filename, {
-    ...report ? { progress: progressReporter() } : {}
+    ...report ? { progress: progressReporter() } : {},
+    fetchModel: fetchParallel
   });
 }
 async function loadJson(filename) {
