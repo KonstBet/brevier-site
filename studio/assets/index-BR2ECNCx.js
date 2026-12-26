@@ -1618,6 +1618,21 @@ const CAPTION_READING_TAIL_MS = 500;
 const CAPTION_READING_CHARS_PER_SECOND = 17;
 const CAPTION_READING_MIN_MS = 1200;
 const CAPTION_READING_MAX_MS = 7e3;
+const CAPTION_MERGE_MAX_GAP_SECONDS = 0.4;
+const CAPTION_MERGE_MAX_EARLY_SECONDS = 0.8;
+const CAPTION_MERGE_MAX_SPAN_SECONDS = CAPTION_READING_MAX_MS / 1e3;
+function shouldMergeCaption(first, next, fits) {
+  if (next.start <= first.start) return false;
+  const gap = next.start - first.end;
+  if (gap > CAPTION_MERGE_MAX_GAP_SECONDS) return false;
+  const beforeNext = next.start - first.start;
+  if (beforeNext >= readingTimeMs(first.text) / 1e3) return false;
+  if (beforeNext > CAPTION_MERGE_MAX_EARLY_SECONDS) return false;
+  if (Math.max(first.end, next.end) - first.start > CAPTION_MERGE_MAX_SPAN_SECONDS) {
+    return false;
+  }
+  return fits();
+}
 function readingTimeMs(text) {
   const normalized = text.replace(/\s+/gu, " ").trim();
   if (normalized === "") return 0;
@@ -1669,6 +1684,11 @@ function isPunctuation(text) {
 }
 function joinUnits(units2, language) {
   return units2.join(isUnspaced(language) ? "" : " ");
+}
+function joinCueText(first, second, language) {
+  if (first === "") return second;
+  if (second === "") return first;
+  return isUnspaced(language) ? `${first}${second}` : `${first} ${second}`;
 }
 function units(text, language) {
   if (!isUnspaced(language)) {
@@ -1834,6 +1854,49 @@ function finalize(cues, durationSamples, extendReading = true) {
   }
   return output;
 }
+function mergeShortChunks(cues, language, lineChars, rows) {
+  if (rows > 2) return cues.slice();
+  const output = [];
+  let index = 0;
+  while (index < cues.length) {
+    let current = cues[index];
+    index += 1;
+    while (index < cues.length) {
+      const next = cues[index];
+      if (next.speakerTurn === true || next.speaker !== current.speaker) break;
+      const currentText = current.text ?? current.lines.join(" ");
+      const nextText = next.text ?? next.lines.join(" ");
+      const text = joinCueText(currentText, nextText, language);
+      const fits = () => {
+        const lines = wrapText(text, language, lineChars);
+        return lines.length <= rows && lines.every((line) => line.length <= lineChars);
+      };
+      if (!shouldMergeCaption(
+        {
+          start: current.startSample / SAMPLE_RATE$1,
+          end: current.endSample / SAMPLE_RATE$1,
+          text: currentText
+        },
+        {
+          start: next.startSample / SAMPLE_RATE$1,
+          end: next.endSample / SAMPLE_RATE$1
+        },
+        fits
+      )) {
+        break;
+      }
+      current = {
+        ...current,
+        endSample: Math.max(current.endSample, next.endSample),
+        text,
+        lines: wrapText(text, language, lineChars)
+      };
+      index += 1;
+    }
+    output.push(current);
+  }
+  return output;
+}
 function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}) {
   const lineChars = Math.max(
     1,
@@ -1879,12 +1942,15 @@ function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}
         startSample: cueStart,
         endSample: Math.max(cueStart + 1, cueEnd),
         lines: wrapText(chunks[i], language, lineChars),
-        text: chunks[i]
+        text: chunks[i],
+        ...segment2.speaker !== void 0 ? { speaker: segment2.speaker } : {},
+        ...i === 0 && segment2.speakerTurn === true ? { speakerTurn: true } : {}
       });
       cueStart = Math.max(cueStart + 1, cueEnd);
     }
   }
-  return finalize(cues, durationSamples, options2.extendReading !== false).map((cue) => ({
+  const layoutCues = options2.mergeShortCues === true ? mergeShortChunks(cues, language, lineChars, rows) : cues;
+  return finalize(layoutCues, durationSamples, options2.extendReading !== false).map((cue) => ({
     text: cue.text ?? cue.lines.join(isUnspaced(language) ? "" : " "),
     startSample: cue.startSample,
     endSample: cue.endSample
@@ -1892,7 +1958,9 @@ function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}
 }
 function buildSubtitleCues(segments2, language, durationSamples) {
   const limit = lineLimit(language);
-  return buildSubtitleChunks(segments2, language, durationSamples).map((chunk) => ({
+  return buildSubtitleChunks(segments2, language, durationSamples, {
+    mergeShortCues: true
+  }).map((chunk) => ({
     startSample: chunk.startSample,
     endSample: chunk.endSample,
     lines: wrapText(chunk.text, language, limit)
@@ -3742,7 +3810,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D43BVRYl.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-B-tkrfyR.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -4724,6 +4792,18 @@ class StudioPlayer {
   formatTime(seconds) {
     return formatClock(Math.max(0, Math.round(seconds * 16e3)));
   }
+}
+function buildPlayerCues(eligible, language, durationSamples) {
+  if (eligible.length === 0) return [];
+  const ordered = eligible.slice().sort((a, b) => a.startSample - b.startSample).map((segment2) => ({
+    ...segment2,
+    text: dashText(segment2.text, segment2.speakerTurn)
+  }));
+  return buildSubtitleCues(ordered, language, durationSamples).map((cue) => ({
+    start: cue.startSample / TRANSCRIPT_SAMPLE_RATE,
+    end: cue.endSample / TRANSCRIPT_SAMPLE_RATE,
+    text: cue.lines.join("\n")
+  }));
 }
 const DEFAULT_DELAY_MS = 600;
 class HistorySaveQueue {
@@ -6459,26 +6539,19 @@ function clearPlayerCaptionState() {
   captionRunLanguage = "en";
   captionTotalSamples = null;
 }
-function buildPlayerCues(eligible) {
-  if (eligible.length === 0) return [];
-  const ordered = eligible.slice().sort((a, b) => a.startSample - b.startSample);
-  return buildSubtitleCues(
-    ordered,
-    captionRunLanguage,
-    captionTotalSamples ?? void 0
-  ).map((cue) => ({
-    start: cue.startSample / TRANSCRIPT_SAMPLE_RATE,
-    end: cue.endSample / TRANSCRIPT_SAMPLE_RATE,
-    text: cue.lines.join("\n")
-  }));
-}
 function refreshPlayerCues() {
   if (selectedFile === null || player.phase === "preview") {
     player.setCues([]);
     return;
   }
   const eligible = player.phase === "complete" ? segments : segments.filter((segment2) => segment2.startSample < captionReadySamples);
-  player.setCues(buildPlayerCues(eligible));
+  player.setCues(
+    buildPlayerCues(
+      eligible,
+      captionRunLanguage,
+      captionTotalSamples ?? void 0
+    )
+  );
 }
 function scheduleCueRefresh() {
   if (player.phase === "preview") return;
