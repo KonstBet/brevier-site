@@ -4002,733 +4002,7 @@ var ONNX_WEB = /* @__PURE__ */ Object.freeze({
     return st;
   }
 });
-const tensorToDataURL = (tensor, options) => {
-  const canvas = typeof document !== "undefined" ? document.createElement("canvas") : new OffscreenCanvas(1, 1);
-  canvas.width = tensor.dims[3];
-  canvas.height = tensor.dims[2];
-  const pixels2DContext = canvas.getContext("2d");
-  if (pixels2DContext != null) {
-    let width;
-    let height;
-    if (options?.tensorLayout !== void 0 && options.tensorLayout === "NHWC") {
-      width = tensor.dims[2];
-      height = tensor.dims[3];
-    } else {
-      width = tensor.dims[3];
-      height = tensor.dims[2];
-    }
-    const inputformat = options?.format !== void 0 ? options.format : "RGB";
-    const norm = options?.norm;
-    let normMean;
-    let normBias;
-    if (norm === void 0 || norm.mean === void 0) {
-      normMean = [255, 255, 255, 255];
-    } else {
-      if (typeof norm.mean === "number") {
-        normMean = [norm.mean, norm.mean, norm.mean, norm.mean];
-      } else {
-        normMean = [norm.mean[0], norm.mean[1], norm.mean[2], 0];
-        if (norm.mean[3] !== void 0) {
-          normMean[3] = norm.mean[3];
-        }
-      }
-    }
-    if (norm === void 0 || norm.bias === void 0) {
-      normBias = [0, 0, 0, 0];
-    } else {
-      if (typeof norm.bias === "number") {
-        normBias = [norm.bias, norm.bias, norm.bias, norm.bias];
-      } else {
-        normBias = [norm.bias[0], norm.bias[1], norm.bias[2], 0];
-        if (norm.bias[3] !== void 0) {
-          normBias[3] = norm.bias[3];
-        }
-      }
-    }
-    const stride = height * width;
-    let rTensorPointer = 0, gTensorPointer = stride, bTensorPointer = stride * 2, aTensorPointer = -1;
-    if (inputformat === "RGBA") {
-      rTensorPointer = 0;
-      gTensorPointer = stride;
-      bTensorPointer = stride * 2;
-      aTensorPointer = stride * 3;
-    } else if (inputformat === "RGB") {
-      rTensorPointer = 0;
-      gTensorPointer = stride;
-      bTensorPointer = stride * 2;
-    } else if (inputformat === "RBG") {
-      rTensorPointer = 0;
-      bTensorPointer = stride;
-      gTensorPointer = stride * 2;
-    }
-    for (let i = 0; i < height; i++) {
-      for (let j = 0; j < width; j++) {
-        const R = (tensor.data[rTensorPointer++] - normBias[0]) * normMean[0];
-        const G2 = (tensor.data[gTensorPointer++] - normBias[1]) * normMean[1];
-        const B = (tensor.data[bTensorPointer++] - normBias[2]) * normMean[2];
-        const A = aTensorPointer === -1 ? 255 : (tensor.data[aTensorPointer++] - normBias[3]) * normMean[3];
-        pixels2DContext.fillStyle = "rgba(" + R + "," + G2 + "," + B + "," + A + ")";
-        pixels2DContext.fillRect(j, i, 1, 1);
-      }
-    }
-    if ("toDataURL" in canvas) {
-      return canvas.toDataURL();
-    } else {
-      throw new Error("toDataURL is not supported");
-    }
-  } else {
-    throw new Error("Can not access image data");
-  }
-};
-const tensorToImageData = (tensor, options) => {
-  const pixels2DContext = typeof document !== "undefined" ? document.createElement("canvas").getContext("2d") : new OffscreenCanvas(1, 1).getContext("2d");
-  let image;
-  if (pixels2DContext != null) {
-    let width;
-    let height;
-    let channels;
-    if (options?.tensorLayout !== void 0 && options.tensorLayout === "NHWC") {
-      width = tensor.dims[2];
-      height = tensor.dims[1];
-      channels = tensor.dims[3];
-    } else {
-      width = tensor.dims[3];
-      height = tensor.dims[2];
-      channels = tensor.dims[1];
-    }
-    const inputformat = options !== void 0 ? options.format !== void 0 ? options.format : "RGB" : "RGB";
-    const norm = options?.norm;
-    let normMean;
-    let normBias;
-    if (norm === void 0 || norm.mean === void 0) {
-      normMean = [255, 255, 255, 255];
-    } else {
-      if (typeof norm.mean === "number") {
-        normMean = [norm.mean, norm.mean, norm.mean, norm.mean];
-      } else {
-        normMean = [norm.mean[0], norm.mean[1], norm.mean[2], 255];
-        if (norm.mean[3] !== void 0) {
-          normMean[3] = norm.mean[3];
-        }
-      }
-    }
-    if (norm === void 0 || norm.bias === void 0) {
-      normBias = [0, 0, 0, 0];
-    } else {
-      if (typeof norm.bias === "number") {
-        normBias = [norm.bias, norm.bias, norm.bias, norm.bias];
-      } else {
-        normBias = [norm.bias[0], norm.bias[1], norm.bias[2], 0];
-        if (norm.bias[3] !== void 0) {
-          normBias[3] = norm.bias[3];
-        }
-      }
-    }
-    const stride = height * width;
-    if (options !== void 0) {
-      if (options.format !== void 0 && channels === 4 && options.format !== "RGBA" || channels === 3 && options.format !== "RGB" && options.format !== "BGR") {
-        throw new Error("Tensor format doesn't match input tensor dims");
-      }
-    }
-    const step = 4;
-    let rImagePointer = 0, gImagePointer = 1, bImagePointer = 2, aImagePointer = 3;
-    let rTensorPointer = 0, gTensorPointer = stride, bTensorPointer = stride * 2, aTensorPointer = -1;
-    if (inputformat === "RGBA") {
-      rTensorPointer = 0;
-      gTensorPointer = stride;
-      bTensorPointer = stride * 2;
-      aTensorPointer = stride * 3;
-    } else if (inputformat === "RGB") {
-      rTensorPointer = 0;
-      gTensorPointer = stride;
-      bTensorPointer = stride * 2;
-    } else if (inputformat === "RBG") {
-      rTensorPointer = 0;
-      bTensorPointer = stride;
-      gTensorPointer = stride * 2;
-    }
-    image = pixels2DContext.createImageData(width, height);
-    for (let i = 0; i < height * width; rImagePointer += step, gImagePointer += step, bImagePointer += step, aImagePointer += step, i++) {
-      image.data[rImagePointer] = (tensor.data[rTensorPointer++] - normBias[0]) * normMean[0];
-      image.data[gImagePointer] = (tensor.data[gTensorPointer++] - normBias[1]) * normMean[1];
-      image.data[bImagePointer] = (tensor.data[bTensorPointer++] - normBias[2]) * normMean[2];
-      image.data[aImagePointer] = aTensorPointer === -1 ? 255 : (tensor.data[aTensorPointer++] - normBias[3]) * normMean[3];
-    }
-  } else {
-    throw new Error("Can not access image data");
-  }
-  return image;
-};
-const bufferToTensor = (buffer, options) => {
-  if (buffer === void 0) {
-    throw new Error("Image buffer must be defined");
-  }
-  if (options.height === void 0 || options.width === void 0) {
-    throw new Error("Image height and width must be defined");
-  }
-  if (options.tensorLayout === "NHWC") {
-    throw new Error("NHWC Tensor layout is not supported yet");
-  }
-  const { height, width } = options;
-  const norm = options.norm ?? { mean: 255, bias: 0 };
-  let normMean;
-  let normBias;
-  if (typeof norm.mean === "number") {
-    normMean = [norm.mean, norm.mean, norm.mean, norm.mean];
-  } else {
-    normMean = [norm.mean[0], norm.mean[1], norm.mean[2], norm.mean[3] ?? 255];
-  }
-  if (typeof norm.bias === "number") {
-    normBias = [norm.bias, norm.bias, norm.bias, norm.bias];
-  } else {
-    normBias = [norm.bias[0], norm.bias[1], norm.bias[2], norm.bias[3] ?? 0];
-  }
-  const inputformat = options.format !== void 0 ? options.format : "RGBA";
-  const outputformat = options.tensorFormat !== void 0 ? options.tensorFormat !== void 0 ? options.tensorFormat : "RGB" : "RGB";
-  const stride = height * width;
-  const float32Data = outputformat === "RGBA" ? new Float32Array(stride * 4) : new Float32Array(stride * 3);
-  let step = 4, rImagePointer = 0, gImagePointer = 1, bImagePointer = 2, aImagePointer = 3;
-  let rTensorPointer = 0, gTensorPointer = stride, bTensorPointer = stride * 2, aTensorPointer = -1;
-  if (inputformat === "RGB") {
-    step = 3;
-    rImagePointer = 0;
-    gImagePointer = 1;
-    bImagePointer = 2;
-    aImagePointer = -1;
-  }
-  if (outputformat === "RGBA") {
-    aTensorPointer = stride * 3;
-  } else if (outputformat === "RBG") {
-    rTensorPointer = 0;
-    bTensorPointer = stride;
-    gTensorPointer = stride * 2;
-  } else if (outputformat === "BGR") {
-    bTensorPointer = 0;
-    gTensorPointer = stride;
-    rTensorPointer = stride * 2;
-  }
-  for (let i = 0; i < stride; i++, rImagePointer += step, bImagePointer += step, gImagePointer += step, aImagePointer += step) {
-    float32Data[rTensorPointer++] = (buffer[rImagePointer] + normBias[0]) / normMean[0];
-    float32Data[gTensorPointer++] = (buffer[gImagePointer] + normBias[1]) / normMean[1];
-    float32Data[bTensorPointer++] = (buffer[bImagePointer] + normBias[2]) / normMean[2];
-    if (aTensorPointer !== -1 && aImagePointer !== -1) {
-      float32Data[aTensorPointer++] = (buffer[aImagePointer] + normBias[3]) / normMean[3];
-    }
-  }
-  const outputTensor = outputformat === "RGBA" ? new Tensor$1("float32", float32Data, [1, 4, height, width]) : new Tensor$1("float32", float32Data, [1, 3, height, width]);
-  return outputTensor;
-};
-const tensorFromImage = async (image, options) => {
-  const isHTMLImageEle = typeof HTMLImageElement !== "undefined" && image instanceof HTMLImageElement;
-  const isImageDataEle = typeof ImageData !== "undefined" && image instanceof ImageData;
-  const isImageBitmap = typeof ImageBitmap !== "undefined" && image instanceof ImageBitmap;
-  const isString = typeof image === "string";
-  let data;
-  let bufferToTensorOptions = options ?? {};
-  const createCanvas = () => {
-    if (typeof document !== "undefined") {
-      return document.createElement("canvas");
-    } else if (typeof OffscreenCanvas !== "undefined") {
-      return new OffscreenCanvas(1, 1);
-    } else {
-      throw new Error("Canvas is not supported");
-    }
-  };
-  const createCanvasContext = (canvas) => {
-    if (typeof HTMLCanvasElement !== "undefined" && canvas instanceof HTMLCanvasElement) {
-      return canvas.getContext("2d");
-    } else if (canvas instanceof OffscreenCanvas) {
-      return canvas.getContext("2d");
-    } else {
-      return null;
-    }
-  };
-  if (isHTMLImageEle) {
-    const canvas = createCanvas();
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const pixels2DContext = createCanvasContext(canvas);
-    if (pixels2DContext != null) {
-      let height = image.height;
-      let width = image.width;
-      if (options !== void 0 && options.resizedHeight !== void 0 && options.resizedWidth !== void 0) {
-        height = options.resizedHeight;
-        width = options.resizedWidth;
-      }
-      if (options !== void 0) {
-        bufferToTensorOptions = options;
-        if (options.tensorFormat !== void 0) {
-          throw new Error("Image input config format must be RGBA for HTMLImageElement");
-        } else {
-          bufferToTensorOptions.tensorFormat = "RGBA";
-        }
-        bufferToTensorOptions.height = height;
-        bufferToTensorOptions.width = width;
-      } else {
-        bufferToTensorOptions.tensorFormat = "RGBA";
-        bufferToTensorOptions.height = height;
-        bufferToTensorOptions.width = width;
-      }
-      pixels2DContext.drawImage(image, 0, 0);
-      data = pixels2DContext.getImageData(0, 0, width, height).data;
-    } else {
-      throw new Error("Can not access image data");
-    }
-  } else if (isImageDataEle) {
-    let height;
-    let width;
-    if (options !== void 0 && options.resizedWidth !== void 0 && options.resizedHeight !== void 0) {
-      height = options.resizedHeight;
-      width = options.resizedWidth;
-    } else {
-      height = image.height;
-      width = image.width;
-    }
-    if (options !== void 0) {
-      bufferToTensorOptions = options;
-    }
-    bufferToTensorOptions.format = "RGBA";
-    bufferToTensorOptions.height = height;
-    bufferToTensorOptions.width = width;
-    if (options !== void 0) {
-      const tempCanvas = createCanvas();
-      tempCanvas.width = width;
-      tempCanvas.height = height;
-      const pixels2DContext = createCanvasContext(tempCanvas);
-      if (pixels2DContext != null) {
-        pixels2DContext.putImageData(image, 0, 0);
-        data = pixels2DContext.getImageData(0, 0, width, height).data;
-      } else {
-        throw new Error("Can not access image data");
-      }
-    } else {
-      data = image.data;
-    }
-  } else if (isImageBitmap) {
-    if (options === void 0) {
-      throw new Error("Please provide image config with format for Imagebitmap");
-    }
-    const canvas = createCanvas();
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const pixels2DContext = createCanvasContext(canvas);
-    if (pixels2DContext != null) {
-      const height = image.height;
-      const width = image.width;
-      pixels2DContext.drawImage(image, 0, 0, width, height);
-      data = pixels2DContext.getImageData(0, 0, width, height).data;
-      bufferToTensorOptions.height = height;
-      bufferToTensorOptions.width = width;
-      return bufferToTensor(data, bufferToTensorOptions);
-    } else {
-      throw new Error("Can not access image data");
-    }
-  } else if (isString) {
-    return new Promise((resolve, reject) => {
-      const canvas = createCanvas();
-      const context2 = createCanvasContext(canvas);
-      if (!image || !context2) {
-        return reject();
-      }
-      const newImage = new Image();
-      newImage.crossOrigin = "Anonymous";
-      newImage.src = image;
-      newImage.onload = () => {
-        canvas.width = newImage.width;
-        canvas.height = newImage.height;
-        context2.drawImage(newImage, 0, 0, canvas.width, canvas.height);
-        const img = context2.getImageData(0, 0, canvas.width, canvas.height);
-        bufferToTensorOptions.height = canvas.height;
-        bufferToTensorOptions.width = canvas.width;
-        resolve(bufferToTensor(img.data, bufferToTensorOptions));
-      };
-    });
-  } else {
-    throw new Error("Input data provided is not supported - aborted tensor creation");
-  }
-  if (data !== void 0) {
-    return bufferToTensor(data, bufferToTensorOptions);
-  } else {
-    throw new Error("Input data provided is not supported - aborted tensor creation");
-  }
-};
-const tensorFromTexture = (texture, options) => {
-  const { width, height, download, dispose } = options;
-  const dims = [1, height, width, 4];
-  return new Tensor$1({ location: "texture", type: "float32", texture, dims, download, dispose });
-};
-const tensorFromGpuBuffer = (gpuBuffer, options) => {
-  const { dataType, dims, download, dispose } = options;
-  return new Tensor$1({ location: "gpu-buffer", type: dataType ?? "float32", gpuBuffer, dims, download, dispose });
-};
-const tensorFromMLTensor = (mlTensor, options) => {
-  const { dataType, dims, download, dispose } = options;
-  return new Tensor$1({ location: "ml-tensor", type: dataType ?? "float32", mlTensor, dims, download, dispose });
-};
-const tensorFromPinnedBuffer = (type, buffer, dims) => new Tensor$1({ location: "cpu-pinned", type, data: buffer, dims: dims ?? [buffer.length] });
-const NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP = /* @__PURE__ */ new Map([
-  ["float32", Float32Array],
-  ["uint8", Uint8Array],
-  ["int8", Int8Array],
-  ["uint16", Uint16Array],
-  ["int16", Int16Array],
-  ["int32", Int32Array],
-  ["bool", Uint8Array],
-  ["float64", Float64Array],
-  ["uint32", Uint32Array],
-  ["int4", Uint8Array],
-  ["uint4", Uint8Array]
-]);
-const NUMERIC_TENSOR_TYPEDARRAY_TO_TYPE_MAP = /* @__PURE__ */ new Map([
-  [Float32Array, "float32"],
-  [Uint8Array, "uint8"],
-  [Int8Array, "int8"],
-  [Uint16Array, "uint16"],
-  [Int16Array, "int16"],
-  [Int32Array, "int32"],
-  [Float64Array, "float64"],
-  [Uint32Array, "uint32"]
-]);
-let isTypedArrayChecked = false;
-const checkTypedArray = () => {
-  if (!isTypedArrayChecked) {
-    isTypedArrayChecked = true;
-    const isBigInt64ArrayAvailable = typeof BigInt64Array !== "undefined" && BigInt64Array.from;
-    const isBigUint64ArrayAvailable = typeof BigUint64Array !== "undefined" && BigUint64Array.from;
-    const Float16Array2 = globalThis.Float16Array;
-    const isFloat16ArrayAvailable = typeof Float16Array2 !== "undefined" && Float16Array2.from;
-    if (isBigInt64ArrayAvailable) {
-      NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.set("int64", BigInt64Array);
-      NUMERIC_TENSOR_TYPEDARRAY_TO_TYPE_MAP.set(BigInt64Array, "int64");
-    }
-    if (isBigUint64ArrayAvailable) {
-      NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.set("uint64", BigUint64Array);
-      NUMERIC_TENSOR_TYPEDARRAY_TO_TYPE_MAP.set(BigUint64Array, "uint64");
-    }
-    if (isFloat16ArrayAvailable) {
-      NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.set("float16", Float16Array2);
-      NUMERIC_TENSOR_TYPEDARRAY_TO_TYPE_MAP.set(Float16Array2, "float16");
-    } else {
-      NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.set("float16", Uint16Array);
-    }
-  }
-};
-const calculateSize = (dims) => {
-  let size = 1;
-  for (let i = 0; i < dims.length; i++) {
-    const dim = dims[i];
-    if (typeof dim !== "number" || !Number.isSafeInteger(dim)) {
-      throw new TypeError(`dims[${i}] must be an integer, got: ${dim}`);
-    }
-    if (dim < 0) {
-      throw new RangeError(`dims[${i}] must be a non-negative integer, got: ${dim}`);
-    }
-    size *= dim;
-  }
-  return size;
-};
-const tensorReshape = (tensor, dims) => {
-  switch (tensor.location) {
-    case "cpu":
-      return new Tensor$1(tensor.type, tensor.data, dims);
-    case "cpu-pinned":
-      return new Tensor$1({
-        location: "cpu-pinned",
-        data: tensor.data,
-        type: tensor.type,
-        dims
-      });
-    case "texture":
-      return new Tensor$1({
-        location: "texture",
-        texture: tensor.texture,
-        type: tensor.type,
-        dims
-      });
-    case "gpu-buffer":
-      return new Tensor$1({
-        location: "gpu-buffer",
-        gpuBuffer: tensor.gpuBuffer,
-        type: tensor.type,
-        dims
-      });
-    case "ml-tensor":
-      return new Tensor$1({
-        location: "ml-tensor",
-        mlTensor: tensor.mlTensor,
-        type: tensor.type,
-        dims
-      });
-    default:
-      throw new Error(`tensorReshape: tensor location ${tensor.location} is not supported`);
-  }
-};
-let Tensor$1 = class Tensor {
-  /**
-   * implementation.
-   */
-  constructor(arg0, arg1, arg2) {
-    checkTypedArray();
-    let type;
-    let dims;
-    if (typeof arg0 === "object" && "location" in arg0) {
-      this.dataLocation = arg0.location;
-      type = arg0.type;
-      dims = arg0.dims;
-      switch (arg0.location) {
-        case "cpu-pinned": {
-          const expectedTypedArrayConstructor = NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.get(type);
-          if (!expectedTypedArrayConstructor) {
-            throw new TypeError(`unsupported type "${type}" to create tensor from pinned buffer`);
-          }
-          if (!(arg0.data instanceof expectedTypedArrayConstructor)) {
-            throw new TypeError(`buffer should be of type ${expectedTypedArrayConstructor.name}`);
-          }
-          this.cpuData = arg0.data;
-          break;
-        }
-        case "texture": {
-          if (type !== "float32") {
-            throw new TypeError(`unsupported type "${type}" to create tensor from texture`);
-          }
-          this.gpuTextureData = arg0.texture;
-          this.downloader = arg0.download;
-          this.disposer = arg0.dispose;
-          break;
-        }
-        case "gpu-buffer": {
-          if (type !== "float32" && type !== "float16" && type !== "int32" && type !== "int64" && type !== "uint32" && type !== "uint8" && type !== "bool" && type !== "uint4" && type !== "int4") {
-            throw new TypeError(`unsupported type "${type}" to create tensor from gpu buffer`);
-          }
-          this.gpuBufferData = arg0.gpuBuffer;
-          this.downloader = arg0.download;
-          this.disposer = arg0.dispose;
-          break;
-        }
-        case "ml-tensor": {
-          if (type !== "float32" && type !== "float16" && type !== "int32" && type !== "int64" && type !== "uint32" && type !== "uint64" && type !== "int8" && type !== "uint8" && type !== "bool" && type !== "uint4" && type !== "int4") {
-            throw new TypeError(`unsupported type "${type}" to create tensor from MLTensor`);
-          }
-          this.mlTensorData = arg0.mlTensor;
-          this.downloader = arg0.download;
-          this.disposer = arg0.dispose;
-          break;
-        }
-        default:
-          throw new Error(`Tensor constructor: unsupported location '${this.dataLocation}'`);
-      }
-    } else {
-      let data;
-      let maybeDims;
-      if (typeof arg0 === "string") {
-        type = arg0;
-        maybeDims = arg2;
-        if (arg0 === "string") {
-          if (!Array.isArray(arg1)) {
-            throw new TypeError("A string tensor's data must be a string array.");
-          }
-          data = arg1;
-        } else {
-          const typedArrayConstructor = NUMERIC_TENSOR_TYPE_TO_TYPEDARRAY_MAP.get(arg0);
-          if (typedArrayConstructor === void 0) {
-            throw new TypeError(`Unsupported tensor type: ${arg0}.`);
-          }
-          if (Array.isArray(arg1)) {
-            if (arg0 === "float16" && typedArrayConstructor === Uint16Array || arg0 === "uint4" || arg0 === "int4") {
-              throw new TypeError(`Creating a ${arg0} tensor from number array is not supported. Please use ${typedArrayConstructor.name} as data.`);
-            } else if (arg0 === "uint64" || arg0 === "int64") {
-              data = typedArrayConstructor.from(arg1, BigInt);
-            } else {
-              data = typedArrayConstructor.from(arg1);
-            }
-          } else if (arg1 instanceof typedArrayConstructor) {
-            data = arg1;
-          } else if (arg1 instanceof Uint8ClampedArray) {
-            if (arg0 === "uint8") {
-              data = Uint8Array.from(arg1);
-            } else {
-              throw new TypeError(`A Uint8ClampedArray tensor's data must be type of uint8`);
-            }
-          } else if (arg0 === "float16" && arg1 instanceof Uint16Array && typedArrayConstructor !== Uint16Array) {
-            data = new globalThis.Float16Array(arg1.buffer, arg1.byteOffset, arg1.length);
-          } else {
-            throw new TypeError(`A ${type} tensor's data must be type of ${typedArrayConstructor}`);
-          }
-        }
-      } else {
-        maybeDims = arg1;
-        if (Array.isArray(arg0)) {
-          if (arg0.length === 0) {
-            throw new TypeError("Tensor type cannot be inferred from an empty array.");
-          }
-          const firstElementType = typeof arg0[0];
-          if (firstElementType === "string") {
-            type = "string";
-            data = arg0;
-          } else if (firstElementType === "boolean") {
-            type = "bool";
-            data = Uint8Array.from(arg0);
-          } else {
-            throw new TypeError(`Invalid element type of data array: ${firstElementType}.`);
-          }
-        } else if (arg0 instanceof Uint8ClampedArray) {
-          type = "uint8";
-          data = Uint8Array.from(arg0);
-        } else {
-          const mappedType = NUMERIC_TENSOR_TYPEDARRAY_TO_TYPE_MAP.get(arg0.constructor);
-          if (mappedType === void 0) {
-            throw new TypeError(`Unsupported type for tensor data: ${arg0.constructor}.`);
-          }
-          type = mappedType;
-          data = arg0;
-        }
-      }
-      if (maybeDims === void 0) {
-        maybeDims = [data.length];
-      } else if (!Array.isArray(maybeDims)) {
-        throw new TypeError("A tensor's dims must be a number array");
-      }
-      dims = maybeDims;
-      this.cpuData = data;
-      this.dataLocation = "cpu";
-    }
-    const size = calculateSize(dims);
-    if (this.cpuData && size !== this.cpuData.length) {
-      if ((type === "uint4" || type === "int4") && Math.ceil(size / 2) === this.cpuData.length) ;
-      else {
-        throw new Error(`Tensor's size(${size}) does not match data length(${this.cpuData.length}).`);
-      }
-    }
-    this.type = type;
-    this.dims = dims;
-    this.size = size;
-  }
-  // #endregion
-  // #region factory
-  static async fromImage(image, options) {
-    return tensorFromImage(image, options);
-  }
-  static fromTexture(texture, options) {
-    return tensorFromTexture(texture, options);
-  }
-  static fromGpuBuffer(gpuBuffer, options) {
-    return tensorFromGpuBuffer(gpuBuffer, options);
-  }
-  static fromMLTensor(mlTensor, options) {
-    return tensorFromMLTensor(mlTensor, options);
-  }
-  static fromPinnedBuffer(type, buffer, dims) {
-    return tensorFromPinnedBuffer(type, buffer, dims);
-  }
-  // #endregion
-  // #region conversions
-  toDataURL(options) {
-    return tensorToDataURL(this, options);
-  }
-  toImageData(options) {
-    return tensorToImageData(this, options);
-  }
-  // #endregion
-  // #region properties
-  get data() {
-    this.ensureValid();
-    if (!this.cpuData) {
-      throw new Error("The data is not on CPU. Use `getData()` to download GPU data to CPU, or use `texture` or `gpuBuffer` property to access the GPU data directly.");
-    }
-    return this.cpuData;
-  }
-  get location() {
-    return this.dataLocation;
-  }
-  get texture() {
-    this.ensureValid();
-    if (!this.gpuTextureData) {
-      throw new Error("The data is not stored as a WebGL texture.");
-    }
-    return this.gpuTextureData;
-  }
-  get gpuBuffer() {
-    this.ensureValid();
-    if (!this.gpuBufferData) {
-      throw new Error("The data is not stored as a WebGPU buffer.");
-    }
-    return this.gpuBufferData;
-  }
-  get mlTensor() {
-    this.ensureValid();
-    if (!this.mlTensorData) {
-      throw new Error("The data is not stored as a WebNN MLTensor.");
-    }
-    return this.mlTensorData;
-  }
-  // #endregion
-  // #region methods
-  async getData(releaseData) {
-    this.ensureValid();
-    switch (this.dataLocation) {
-      case "cpu":
-      case "cpu-pinned":
-        return this.data;
-      case "texture":
-      case "gpu-buffer":
-      case "ml-tensor": {
-        if (!this.downloader) {
-          throw new Error("The current tensor is not created with a specified data downloader.");
-        }
-        if (this.isDownloading) {
-          throw new Error("The current tensor is being downloaded.");
-        }
-        try {
-          this.isDownloading = true;
-          const data = await this.downloader();
-          this.downloader = void 0;
-          this.dataLocation = "cpu";
-          this.cpuData = data;
-          if (releaseData && this.disposer) {
-            this.disposer();
-            this.disposer = void 0;
-          }
-          return data;
-        } finally {
-          this.isDownloading = false;
-        }
-      }
-      default:
-        throw new Error(`cannot get data from location: ${this.dataLocation}`);
-    }
-  }
-  dispose() {
-    if (this.isDownloading) {
-      throw new Error("The current tensor is being downloaded.");
-    }
-    if (this.disposer) {
-      this.disposer();
-      this.disposer = void 0;
-    }
-    this.cpuData = void 0;
-    this.gpuTextureData = void 0;
-    this.gpuBufferData = void 0;
-    this.mlTensorData = void 0;
-    this.downloader = void 0;
-    this.isDownloading = void 0;
-    this.dataLocation = "none";
-  }
-  // #endregion
-  // #region tensor utilities
-  ensureValid() {
-    if (this.dataLocation === "none") {
-      throw new Error("The tensor is disposed.");
-    }
-  }
-  reshape(dims) {
-    this.ensureValid();
-    if (this.downloader || this.disposer) {
-      throw new Error("Cannot reshape a tensor that owns GPU resource.");
-    }
-    return tensorReshape(this, dims);
-  }
-};
-const Tensor2 = Tensor$1;
+var define_globalThis_process_env_default = {};
 var define_process_env_default = {};
 var __defProp = Object.defineProperty;
 var __export = (target, all) => {
@@ -4738,7 +4012,7 @@ var __export = (target, all) => {
 var node_fs_default = {};
 var node_path_default = {};
 var node_url_default = {};
-var VERSION = "4.3.2";
+var VERSION = "4.4.0";
 var HAS_SELF = typeof self !== "undefined";
 var IS_FS_AVAILABLE = !isEmpty(node_fs_default);
 var IS_PATH_AVAILABLE = !isEmpty(node_path_default);
@@ -4822,6 +4096,19 @@ var DEFAULT_CACHE_DIR = RUNNING_LOCALLY ? node_path_default.join(dirname__, "/.c
 var DEFAULT_LOCAL_MODEL_PATH = "/models/";
 var localModelPath = RUNNING_LOCALLY ? node_path_default.join(dirname__, DEFAULT_LOCAL_MODEL_PATH) : DEFAULT_LOCAL_MODEL_PATH;
 var DEFAULT_FETCH = typeof globalThis.fetch === "function" ? globalThis.fetch.bind(globalThis) : void 0;
+var readEnvVar = (name) => define_globalThis_process_env_default?.[name];
+var remoteHost;
+var hfToken;
+var SESSION_ENV_KEYS = Object.freeze([
+  "allowRemoteModels",
+  "remoteHost",
+  "remotePathTemplate",
+  "allowLocalModels",
+  "localModelPath",
+  "fetch",
+  "hfToken",
+  "cacheDir"
+]);
 var LogLevel = Object.freeze({
   /** All messages including debug output (value: 10) */
   DEBUG: 10,
@@ -4853,7 +4140,12 @@ var env = {
   },
   /////////////////// Model settings ///////////////////
   allowRemoteModels: true,
-  remoteHost: "https://huggingface.co/",
+  get remoteHost() {
+    return remoteHost !== void 0 ? remoteHost : readEnvVar("HF_ENDPOINT")?.trim() || "https://huggingface.co/";
+  },
+  set remoteHost(value) {
+    remoteHost = value;
+  },
   remotePathTemplate: "{model}/resolve/{revision}/",
   allowLocalModels: !(IS_BROWSER_ENV || IS_WEBWORKER_ENV || IS_DENO_WEB_RUNTIME),
   // Default to true for non-web environments, false for web environments
@@ -4869,9 +4161,39 @@ var env = {
   cacheKey: "transformers-cache",
   experimental_useCrossOriginStorage: false,
   /////////////////// Custom fetch /////////////////////
-  fetch: DEFAULT_FETCH
+  fetch: DEFAULT_FETCH,
+  get hfToken() {
+    return hfToken !== void 0 ? hfToken : readEnvVar("HF_TOKEN") ?? readEnvVar("HF_ACCESS_TOKEN");
+  },
+  set hfToken(value) {
+    hfToken = value;
+  }
   //////////////////////////////////////////////////////
 };
+Object.defineProperty(env, "hfToken", { enumerable: false });
+var ENV_TOKEN_ORIGIN = /* @__PURE__ */ new WeakMap();
+function resolveEnv(sessionEnv = {}) {
+  const resolved = { ...env, hfToken: env.hfToken };
+  const overrides = /* @__PURE__ */ new Set();
+  for (const key of SESSION_ENV_KEYS) {
+    const value = sessionEnv != null && Object.hasOwn(sessionEnv, key) ? sessionEnv[key] : void 0;
+    if (value !== void 0) {
+      resolved[key] = value;
+      overrides.add(key);
+    }
+  }
+  if (overrides.has("hfToken") && typeof resolved.hfToken === "string" && overrides.has("remoteHost")) {
+    try {
+      const host = new URL(resolved.remoteHost);
+      if (host.protocol === "https:" || host.protocol === "http:") {
+        ENV_TOKEN_ORIGIN.set(resolved, host.origin);
+      }
+    } catch {
+      return resolved;
+    }
+  }
+  return resolved;
+}
 function isEmpty(obj) {
   return Object.keys(obj).length === 0;
 }
@@ -5020,61 +4342,188 @@ var logger = {
     this.info(...args);
   }
 };
-var DictionarySplitter = class {
-  /**
-   * @param dictionary The dictionary of words to use for splitting.
-   */
-  constructor(dictionary) {
-    this.trie = this._build_trie(dictionary);
-  }
-  /**
-   * Builds a trie from the given dictionary.
-   * @param dictionary The dictionary of words to build the trie from.
-   * @returns The root node of the trie.
-   * @private
-   */
-  _build_trie(dictionary) {
-    const trie = /* @__PURE__ */ Object.create(null);
-    for (const word of dictionary) {
-      let node = trie;
-      for (let i = 0; i < word.length; ++i) {
-        const char = word[i];
-        node = node[char] ??= /* @__PURE__ */ Object.create(null);
-      }
-      node.end = word;
+var ERROR_MAPPING = {
+  // 4xx errors (https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#client_error_responses)
+  400: "Bad request error occurred while trying to load file",
+  401: "Unauthorized access to file",
+  403: "Forbidden access to file",
+  404: "Could not locate file",
+  408: "Request timeout error occurred while trying to load file",
+  // 5xx errors (https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses)
+  500: "Internal server error error occurred while trying to load file",
+  502: "Bad gateway error occurred while trying to load file",
+  503: "Service unavailable error occurred while trying to load file",
+  504: "Gateway timeout error occurred while trying to load file"
+};
+var MAX_EXTERNAL_DATA_CHUNKS = 100;
+var REPO_ID_REGEX = /^(\b[\w\-.]+\b\/)?\b[\w\-.]{1,96}\b$/;
+function pathJoin(...parts) {
+  parts = parts.map((part, index) => {
+    if (index) {
+      part = part.replace(new RegExp("^/"), "");
     }
-    return trie;
+    if (index !== parts.length - 1) {
+      part = part.replace(new RegExp("/$"), "");
+    }
+    return part;
+  });
+  return parts.join("/");
+}
+function isValidUrl(string, protocols = null) {
+  let url;
+  try {
+    url = new URL(string);
+  } catch (_) {
+    return false;
   }
+  return !protocols || protocols.includes(url.protocol);
+}
+function isValidHfModelId(string) {
+  if (!REPO_ID_REGEX.test(string)) return false;
+  if (string.includes("..") || string.includes("--")) return false;
+  if (string.endsWith(".git") || string.endsWith(".ipynb")) return false;
+  return true;
+}
+function makePretrainedOptionsKey(model_id, options = {}, ...parts) {
+  return JSON.stringify([
+    model_id,
+    options.revision ?? "main",
+    options.cache_dir ?? null,
+    options.local_files_only ?? false,
+    ...parts
+  ]);
+}
+var ModelFileNotFoundError = class extends Error {
   /**
-   * Splits the input text into tokens based on the dictionary.
-   * @param text The input text to split.
-   * @returns An array of tokens.
+   * @param {string} message The error message.
+   * @param {Object} [options] Additional error information.
+   * @param {number|null} [options.status=null] The HTTP status code, when the failure came from a Hub response.
    */
+  constructor(message, { status = null } = {}) {
+    super(message);
+    this.name = "ModelFileNotFoundError";
+    this.status = status;
+  }
+};
+var NOT_FOUND_STATUSES = /* @__PURE__ */ new Set([401, 403, 404]);
+function handleError(status, remoteURL, fatal) {
+  if (!fatal) {
+    return null;
+  }
+  const message = ERROR_MAPPING[status] ?? `Error (${status}) occurred while trying to load file`;
+  const fullMessage = `${message}: "${remoteURL}".`;
+  if (NOT_FOUND_STATUSES.has(status)) {
+    throw new ModelFileNotFoundError(fullMessage, { status });
+  }
+  throw Error(fullMessage);
+}
+async function readResponse(response, progress_callback, expectedSize) {
+  const contentLength = response.headers.get("Content-Length");
+  let total = contentLength ? parseInt(contentLength, 10) : expectedSize ?? 0;
+  if (contentLength === null && !expectedSize) {
+    logger.warn("Unable to determine content-length from response headers. Will expand buffer when needed.");
+  }
+  let buffer = new Uint8Array(total);
+  let loaded = 0;
+  const reader = response.body.getReader();
+  async function read() {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const newLoaded = loaded + value.length;
+    if (newLoaded > total) {
+      total = newLoaded;
+      const newBuffer = new Uint8Array(total);
+      newBuffer.set(buffer);
+      buffer = newBuffer;
+    }
+    buffer.set(value, loaded);
+    loaded = newLoaded;
+    const progress = loaded / total * 100;
+    progress_callback({ progress, loaded, total });
+    return read();
+  }
+  await read();
+  return loaded === buffer.length ? buffer : buffer.slice(0, loaded);
+}
+function isBlobURL(url) {
+  return isValidUrl(url, ["blob:"]);
+}
+function toAbsoluteURL(url, { allowUnresolved = false } = {}) {
+  let baseURL;
+  if (typeof location !== "undefined" && location.href) {
+    baseURL = location.href;
+  } else if (typeof import.meta !== "undefined" && import.meta.url) {
+    baseURL = import.meta.url;
+  } else {
+    return url;
+  }
+  try {
+    return new URL(url, baseURL).href;
+  } catch (error) {
+    if (!allowUnresolved) {
+      throw error;
+    }
+    return url;
+  }
+}
+var WHITESPACE = new RegExp("\\p{White_Space}", "u");
+var WORD_CHAR = /[\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}]/u;
+function is_word_char(code_point) {
+  return code_point !== void 0 && WORD_CHAR.test(String.fromCodePoint(code_point));
+}
+function is_single_word(text, start, end) {
+  const pair = text.codePointAt(start - 2);
+  const before = pair !== void 0 && pair > 65535 ? pair : text.codePointAt(start - 1);
+  return !is_word_char(before) && !is_word_char(text.codePointAt(end));
+}
+var END = /* @__PURE__ */ Symbol("end");
+var DictionarySplitter = class {
+  /** Register a spelling and return the token selected for that spelling. */
+  add(text, token) {
+    if (!text) return;
+    this.root ??= /* @__PURE__ */ Object.create(null);
+    let node = this.root;
+    for (let i = 0; i < text.length; ++i) {
+      const ch = text[i];
+      node[ch] ??= /* @__PURE__ */ Object.create(null);
+      node = node[ch];
+    }
+    const current = node[END]?.token;
+    if (token.normalized && current && current.id < token.id) return current;
+    node[END] = { text, token };
+    return token;
+  }
+  /** Return unmatched strings and matches with their spelling and token. */
   split(text) {
+    if (!text) return [];
+    if (!this.root) return [text];
     const result = [];
     const n = text.length;
     let start = 0;
     let i = 0;
     while (i < n) {
-      let node = this.trie;
-      let match = null;
-      let j = i;
-      while (j < n && (node = node[text[j]])) {
-        if (node.end) {
-          match = node.end;
-        }
-        ++j;
+      let node = this.root;
+      let match;
+      for (let j = i; j < n; ++j) {
+        node = node[text[j]];
+        if (!node) break;
+        match = node[END] ?? match;
       }
-      if (match) {
-        if (i > start) {
-          result.push(text.slice(start, i));
-        }
-        result.push(match);
-        i += match.length;
-        start = i;
-      } else {
+      if (!match || match.token.single_word && !is_single_word(text, i, i + match.text.length)) {
         ++i;
+        continue;
       }
+      let end = i;
+      if (match.token.lstrip) {
+        while (end > start && WHITESPACE.test(text[end - 1])) --end;
+      }
+      if (end > start) result.push(text.slice(start, end));
+      result.push(match);
+      i += match.text.length;
+      if (match.token.rstrip) {
+        while (i < n && WHITESPACE.test(text[i])) ++i;
+      }
+      start = i;
     }
     if (start < n) {
       result.push(text.slice(start));
@@ -5134,16 +4583,34 @@ var compile_unicode_regexp = (source, flags) => {
     }
   }
 };
-var clean_up_tokenization = (text) => text.replace(/ \./g, ".").replace(/ \?/g, "?").replace(/ \!/g, "!").replace(/ ,/g, ",").replace(/ \' /g, "'").replace(/ n't/g, "n't").replace(/ 'm/g, "'m").replace(/ 's/g, "'s").replace(/ 've/g, "'ve").replace(/ 're/g, "'re");
-var create_pattern = (pattern, invert = true) => {
+var cleanup_rules = [
+  [" .", "."],
+  [" ?", "?"],
+  [" !", "!"],
+  [" ,", ","],
+  [" ' ", "'"],
+  [" n't", "n't"],
+  [" 'm", "'m"],
+  [" 's", "'s"],
+  [" 've", "'ve"],
+  [" 're", "'re"]
+];
+var clean_up_tokenization = (text) => cleanup_rules.reduce(
+  (result, [from, to]) => result.replaceAll(from, to),
+  text
+);
+function clean_up_wordpiece(token) {
+  if (!token.includes(" ")) return token;
+  return clean_up_tokenization(token).replaceAll(" do not", " don't");
+}
+var create_pattern = (pattern) => {
   if (pattern.Regex !== void 0) {
     const regex = rewrite_oniguruma_to_js(
       normalize_bloom_split_char_class(pattern.Regex)
     );
     return compile_unicode_regexp(regex, "gu");
   } else if (pattern.String !== void 0) {
-    const escaped = escape_reg_exp(pattern.String);
-    return new RegExp(invert ? escaped : `(${escaped})`, "gu");
+    return new RegExp(escape_reg_exp(pattern.String), "gu");
   } else {
     console.warn("Unknown pattern type:", pattern);
     return null;
@@ -5660,53 +5127,42 @@ var rewrite_oniguruma_to_js = (regex) => {
   return out;
 };
 var escape_reg_exp = (string) => string.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-var fuse_unk = (arr, tokens_to_ids, unk_token_id) => {
-  const fused = [];
-  let i = 0;
-  while (i < arr.length) {
-    fused.push(arr[i]);
-    const token_id = tokens_to_ids.get(arr[i]) ?? unk_token_id;
-    if (token_id !== unk_token_id) {
-      ++i;
-      continue;
+var text_encoder;
+function get_text_encoder() {
+  text_encoder ??= new TextEncoder();
+  return text_encoder;
+}
+var BYTE_TOKENS = Array.from(
+  { length: 256 },
+  (_, i) => `<0x${i.toString(16).toUpperCase().padStart(2, "0")}>`
+);
+var model_byte_vocab = (vocab) => new Set(BYTE_TOKENS.filter((token) => vocab.has(token)));
+var byte_fallback_tokens = (text, vocab, encoder = get_text_encoder()) => {
+  const bytes = encoder.encode(text);
+  const byte_tokens = new Array(bytes.length);
+  for (let i = 0; i < bytes.length; ++i) {
+    const token = BYTE_TOKENS[bytes[i]];
+    if (!vocab.has(token)) {
+      return null;
     }
-    while (++i < arr.length && (tokens_to_ids.get(arr[i]) ?? unk_token_id) === unk_token_id) {
-      if (tokens_to_ids.get(fused.at(-1)) !== unk_token_id) {
-        fused[fused.length - 1] += arr[i];
-      }
-    }
+    byte_tokens[i] = token;
   }
-  return fused;
+  return byte_tokens;
 };
 var is_chinese_char = (cp) => cp >= 19968 && cp <= 40959 || cp >= 13312 && cp <= 19903 || cp >= 131072 && cp <= 173791 || cp >= 173824 && cp <= 177983 || cp >= 177984 && cp <= 178207 || cp >= 178208 && cp <= 183983 || cp >= 63744 && cp <= 64255 || cp >= 194560 && cp <= 195103;
 var is_integral_number = (x) => Number.isInteger(x) || typeof x === "bigint";
 var len = (s) => {
-  let length = 0;
-  for (const c of s) ++length;
+  let length = s.length;
+  for (let i = 0; i < s.length - 1; ++i) {
+    if (s.codePointAt(i) > 65535) {
+      --length;
+      ++i;
+    }
+  }
   return length;
 };
-var lowercase_and_remove_accents = (text) => remove_accents(text.toLowerCase());
-var merge_arrays = (...arrs) => Array.prototype.concat.apply([], arrs);
-var object_to_map = (obj) => new Map(Object.entries(obj));
-var regex_split = (text, regex) => {
-  const result = [];
-  let prev = 0;
-  for (const match of text.matchAll(regex)) {
-    const full_match = match[0];
-    if (prev < match.index) {
-      result.push(text.slice(prev, match.index));
-    }
-    if (full_match.length > 0) {
-      result.push(full_match);
-    }
-    prev = match.index + full_match.length;
-  }
-  if (prev < text.length) {
-    result.push(text.slice(prev));
-  }
-  return result;
-};
-var remove_accents = (text) => text.replace(new RegExp("\\p{M}", "gu"), "");
+var lowercase_and_remove_accents = (text) => text.toLowerCase().normalize("NFD").replace(new RegExp("\\p{Mn}", "gu"), "");
+var lowercase = (text) => text.replaceAll("Σ", "σ").toLowerCase();
 var validate_object = (obj, name, required_keys = []) => {
   if (!obj || Array.isArray(obj) || typeof obj !== "object") {
     return `${name} must be a valid object`;
@@ -5718,7 +5174,20 @@ var validate_object = (obj, name, required_keys = []) => {
   }
   return null;
 };
-var whitespace_split = (text) => text.match(/\S+/g) || [];
+var whitespace_split = (text) => text.match(new RegExp("\\P{White_Space}+", "gu")) || [];
+function collapse_python_whitespace(text) {
+  return text.match(/[^\p{White_Space}\u001c-\u001f]+/gu)?.join(" ") ?? "";
+}
+var PYTHON_WHITESPACE = /[\p{White_Space}\u001c-\u001f]/u;
+function python_strip_bounds(text, strip_left = true) {
+  let start = 0;
+  let end = text.length;
+  if (strip_left) {
+    while (start < end && PYTHON_WHITESPACE.test(text[start])) ++start;
+  }
+  while (end > start && PYTHON_WHITESPACE.test(text[end - 1])) --end;
+  return [start, end];
+}
 var Callable2 = class {
   /**
    * Creates a new instance of the Callable class.
@@ -5731,6 +5200,334 @@ var Callable2 = class {
   }
 };
 var Callable_default = Callable2;
+var Decoder = class extends Callable_default {
+  /**
+   * Creates an instance of `Decoder`.
+   * @param config The configuration object.
+   **/
+  constructor(config) {
+    super();
+    this.config = config;
+    this.added_tokens = [];
+    this.end_of_word_suffix = null;
+    this.trim_offsets = "trim_offsets" in config ? config.trim_offsets : false;
+  }
+  /**
+   * Calls the `decode` method.
+   *
+   * @param tokens The list of tokens.
+   * @returns The decoded string.
+   */
+  _call(tokens) {
+    return this.decode(tokens);
+  }
+  /**
+   * Decodes a list of tokens.
+   * @param tokens The list of tokens.
+   * @returns The decoded string.
+   */
+  decode(tokens) {
+    return this.decode_chain(tokens).join("");
+  }
+};
+var Decoder_default = Decoder;
+var BYTES_TO_UNICODE = (() => {
+  const bs2 = [
+    ...Array.from(
+      { length: "~".charCodeAt(0) - "!".charCodeAt(0) + 1 },
+      (_, i) => i + "!".charCodeAt(0)
+    ),
+    ...Array.from(
+      { length: "¬".charCodeAt(0) - "¡".charCodeAt(0) + 1 },
+      (_, i) => i + "¡".charCodeAt(0)
+    ),
+    ...Array.from(
+      { length: "ÿ".charCodeAt(0) - "®".charCodeAt(0) + 1 },
+      (_, i) => i + "®".charCodeAt(0)
+    )
+  ];
+  const cs2 = bs2.slice();
+  let n = 0;
+  for (let b = 0; b < 256; ++b) {
+    if (!bs2.includes(b)) {
+      bs2.push(b);
+      cs2.push(256 + n);
+      n += 1;
+    }
+  }
+  const ccs = cs2.map((n2) => String.fromCharCode(n2));
+  return Object.fromEntries(bs2.map((b, i) => [b, ccs[i]]));
+})();
+var reverse_dictionary = (data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [value, key]));
+var UNICODE_TO_BYTES = reverse_dictionary(BYTES_TO_UNICODE);
+var PUNCTUATION_REGEX = "\\p{P}\\u0021-\\u002F\\u003A-\\u0040\\u005B-\\u0060\\u007B-\\u007E";
+var UNICODE_9_MARKS = "̀-ͯ҃-҉֑-ׇֽֿׁׂׅׄؐ-ًؚ-ٰٟۖ-ۜ۟-۪ۤۧۨ-ܑۭܰ-݊ަ-ް߫-߳ࠖ-࠙ࠛ-ࠣࠥ-ࠧࠩ-࡙࠭-࡛ࣔ-ࣣ࣡-ःऺ-़ा-ॏ॑-ॗॢॣঁ-ঃ়া-ৄেৈো-্ৗৢৣਁ-ਃ਼ਾ-ੂੇੈੋ-੍ੑੰੱੵઁ-ઃ઼ા-ૅે-ૉો-્ૢૣଁ-ଃ଼ା-ୄେୈୋ-୍ୖୗୢୣஂா-ூெ-ைொ-்ௗఀ-ఃా-ౄె-ైొ-్ౕౖౢౣಁ-ಃ಼ಾ-ೄೆ-ೈೊ-್ೕೖೢೣഁ-ഃാ-ൄെ-ൈൊ-്ൗൢൣංඃ්ා-ුූෘ-ෟෲෳัิ-ฺ็-๎ັິ-ູົຼ່-ໍ༹༘༙༵༷༾༿ཱ-྄྆྇ྍ-ྗྙ-ྼ࿆ါ-ှၖ-ၙၞ-ၠၢ-ၤၧ-ၭၱ-ၴႂ-ႍႏႚ-ႝ፝-፟ᜒ-᜔ᜲ-᜴ᝒᝓᝲᝳ឴-៓៝᠋-᠍ᢅᢆᢩᤠ-ᤫᤰ-᤻ᨗ-ᨛᩕ-ᩞ᩠-᩿᩼᪰-᪾ᬀ-ᬄ᬴-᭄᭫-᭳ᮀ-ᮂᮡ-ᮭ᯦-᯳ᰤ-᰷᳐-᳔᳒-᳨᳭ᳲ-᳴᳸᳹᷀-᷵᷻-᷿⃐-⃰⳯-⵿⳱ⷠ-〪ⷿ-゙゚〯꙯-꙲ꙴ-꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠣ-ꠧꢀꢁꢴ-ꣅ꣠-꣱ꤦ-꤭ꥇ-꥓ꦀ-ꦃ꦳-꧀ꧥꨩ-ꨶꩃꩌꩍꩻ-ꩽꪰꪲ-ꪴꪷꪸꪾ꪿꫁ꫫ-ꫯꫵ꫶ꯣ-ꯪ꯬꯭ﬞ︀-️︠-𐇽𐋠︯𐍶-𐍺𐨁-𐨃𐨅𐨆𐨌-𐨏𐨸-𐨿𐨺𐫦𐫥𑀀-𑀂𑀸-𑁆𑁿-𑂂𑂰-𑂺𑄀-𑄂𑄧-𑅳𑄴𑆀-𑆂𑆳-𑇊𑇀-𑇌𑈬-𑈷𑈾𑋟-𑋪𑌀-𑌃𑌼𑌾-𑍄𑍇𑍈𑍋-𑍍𑍗𑍢𑍣𑍦-𑍬𑍰-𑍴𑐵-𑑆𑒰-𑓃𑖯-𑖵𑖸-𑗀𑗜𑗝𑘰-𑙀𑚫-𑚷𑜝-𑜫𑰯-𑰶𑰸-𑰿𑲒-𑲧𑲩-𑲶𖫰-𖫴𖬰-𖬶𖽑-𖽾𖾏-𖾒𛲝𛲞𝅥-𝅩𝅭-𝅲𝅻-𝆂𝆅-𝆋𝆪-𝆭𝉂-𝉄𝨀-𝨶𝨻-𝩬𝩵𝪄𝪛-𝪟𝪡-𝪯𞀀-𞀆𞀈-𞀘𞀛-𞀡𞀣𞀤𞀦-𞣐𞀪-𞣖𞥄-𞥊󠄀-󠇯";
+var ByteLevel = class extends Decoder_default {
+  /**
+   * Create a `ByteLevelDecoder` object.
+   */
+  constructor(config) {
+    super(config);
+    this.byte_decoder = UNICODE_TO_BYTES;
+    this.text_decoder = new TextDecoder("utf-8", {
+      fatal: false,
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      ignoreBOM: true
+    });
+    this.end_of_word_suffix = null;
+  }
+  /**
+   * Convert an array of tokens to string by decoding each byte.
+   * @param tokens Array of tokens to be decoded.
+   * @returns The decoded string.
+   */
+  convert_tokens_to_string(tokens) {
+    return this.text_decoder.decode(to_bytes(this, tokens.join("")));
+  }
+  decode_chain(tokens) {
+    return decode_byte_runs(this, tokens);
+  }
+};
+var ByteLevel_default = ByteLevel;
+function to_bytes(decoder, text) {
+  return Uint8Array.from(text, (c) => decoder.byte_decoder[c]);
+}
+function decode_byte_runs(decoder, tokens, stream, final = true) {
+  const sub_texts = [];
+  let run = [];
+  const flush = (end) => {
+    if (stream) sub_texts.push(stream(run, end));
+    else if (run.length) sub_texts.push(decoder.convert_tokens_to_string(run));
+    run = [];
+  };
+  for (const token of tokens) {
+    if (decoder.added_tokens.some((x) => x.content === token)) {
+      flush(true);
+      sub_texts.push(token);
+    } else {
+      run.push(token);
+    }
+  }
+  flush(final);
+  return sub_texts;
+}
+function create_byte_level_stream(decoder) {
+  if (decoder.convert_tokens_to_string !== ByteLevel.prototype.convert_tokens_to_string || Object.getPrototypeOf(decoder.text_decoder) !== TextDecoder.prototype || decoder.text_decoder.decode !== TextDecoder.prototype.decode)
+    return null;
+  const utf8 = new TextDecoder(
+    decoder.text_decoder.encoding,
+    decoder.text_decoder
+  );
+  let surrogate = "";
+  const convert = (tokens, final) => {
+    let text = surrogate + tokens.join("");
+    surrogate = !final && /[\uD800-\uDBFF]$/.test(text) ? text.slice(-1) : "";
+    if (surrogate) text = text.slice(0, -1);
+    return utf8.decode(to_bytes(decoder, text), { stream: !final });
+  };
+  return (tokens, final) => decode_byte_runs(decoder, tokens, convert, final).join("");
+}
+function decode_wordpiece_token(decoder, token, is_first) {
+  if (!is_first) {
+    const prefix = decoder.config.prefix ?? "##";
+    token = token.startsWith(prefix) ? token.slice(prefix.length) : " " + token;
+  }
+  return decoder.cleanup ? clean_up_wordpiece(token) : token;
+}
+function decode_metaspace_token(decoder, token, is_first) {
+  const drop_markers = is_first && decoder.config.prepend_scheme !== "never";
+  return token.replaceAll(decoder.replacement, drop_markers ? "" : " ");
+}
+var WordPiece = class extends Decoder_default {
+  /**
+   * Creates a new instance of WordPieceDecoder.
+   * @param config The configuration object.
+   */
+  constructor(config) {
+    super(config);
+    this.cleanup = config.cleanup ?? true;
+  }
+  decode_chain(tokens) {
+    return tokens.map(
+      (token, i) => decode_wordpiece_token(this, token, i === 0)
+    );
+  }
+};
+var WordPiece_default = WordPiece;
+var Metaspace = class extends Decoder_default {
+  /**
+   * Constructs a new MetaspaceDecoder object.
+   * @param config The configuration object for the MetaspaceDecoder.
+   */
+  constructor(config) {
+    super(config);
+    this.replacement = config.replacement ?? "▁";
+  }
+  decode_chain(tokens) {
+    return tokens.map(
+      (token, i) => decode_metaspace_token(this, token, i === 0)
+    );
+  }
+};
+var Metaspace_default = Metaspace;
+var Fuse = class extends Decoder_default {
+  decode_chain(tokens) {
+    return [tokens.join("")];
+  }
+};
+var Fuse_default = Fuse;
+var Strip = class extends Decoder_default {
+  constructor(config) {
+    super(config);
+    this.content = config.content ?? "";
+    this.start = config.start ?? 0;
+    this.stop = config.stop ?? 0;
+  }
+  decode_chain(tokens) {
+    return tokens.map((token) => {
+      let start_cut = 0;
+      for (let i = 0; i < this.start; ++i) {
+        if (token[i] === this.content) {
+          start_cut = i + 1;
+          continue;
+        } else {
+          break;
+        }
+      }
+      let stop_cut = token.length;
+      for (let i = 0; i < this.stop; ++i) {
+        const index = token.length - i - 1;
+        if (token[index] === this.content) {
+          stop_cut = index;
+          continue;
+        } else {
+          break;
+        }
+      }
+      return token.slice(start_cut, stop_cut);
+    });
+  }
+};
+var Strip_default = Strip;
+var Replace = class extends Decoder_default {
+  /**
+   * @param config The configuration object for the decoder.
+   */
+  constructor(config) {
+    super(config);
+    this.pattern = create_pattern(this.config.pattern);
+  }
+  decode_chain(tokens) {
+    const content = this.config.content ?? "";
+    const pattern = this.pattern;
+    return pattern === null ? tokens : tokens.map((token) => token.replaceAll(pattern, content));
+  }
+};
+var Replace_default = Replace;
+function replace_stage(pattern, replacement) {
+  let pending = "";
+  return (text, final) => {
+    const parts = (pending + text).split(pattern);
+    const tail = parts.pop();
+    pending = "";
+    if (!final) {
+      for (let n = Math.min(pattern.length - 1, tail.length); n > 0; --n) {
+        if (tail.endsWith(pattern.slice(0, n))) {
+          pending = tail.slice(-n);
+          break;
+        }
+      }
+    }
+    parts.push(tail.slice(0, tail.length - pending.length));
+    return parts.join(replacement);
+  };
+}
+function trim_stage() {
+  let started = false;
+  let whitespace = "";
+  return (text, final) => {
+    const [start, end] = python_strip_bounds(text, !started);
+    if (start === end) {
+      if (final) whitespace = "";
+      else if (started) whitespace += text;
+      return "";
+    }
+    started = true;
+    const delta = whitespace + text.slice(start, end);
+    whitespace = final ? "" : text.slice(end);
+    return delta;
+  };
+}
+function positional_stage(transform) {
+  let is_first = true;
+  return (tokens) => tokens.map((token) => {
+    const text = transform(token, is_first);
+    is_first = false;
+    return text;
+  }).join("");
+}
+var whole_batch = (decoder) => (tokens) => decoder(tokens);
+var stage_factories = /* @__PURE__ */ new Map([
+  [
+    WordPiece_default.prototype,
+    (d) => positional_stage(
+      (token, is_first) => decode_wordpiece_token(d, token, is_first)
+    )
+  ],
+  [
+    Metaspace_default.prototype,
+    (d) => positional_stage(
+      (token, is_first) => decode_metaspace_token(d, token, is_first)
+    )
+  ],
+  [ByteLevel_default.prototype, (d) => create_byte_level_stream(d)],
+  [Fuse_default.prototype, whole_batch],
+  [Strip_default.prototype, whole_batch],
+  [Replace_default.prototype, whole_batch]
+]);
+function incremental_token_stage(decoder) {
+  if (!decoder)
+    return positional_stage(
+      (token, is_first) => is_first ? token : " " + token
+    );
+  const prototype = Object.getPrototypeOf(decoder);
+  const factory = stage_factories.get(prototype);
+  if (!factory || decoder._call !== prototype._call || decoder.decode !== prototype.decode || decoder.decode_chain !== prototype.decode_chain) {
+    return null;
+  }
+  return factory(decoder);
+}
+function create_decode_stream(decoder, get_tokens, cleanup, skip_special_tokens) {
+  const decode = incremental_token_stage(decoder);
+  if (!decode) return null;
+  const stages2 = [];
+  if (decoder?.end_of_word_suffix) {
+    stages2.push(replace_stage(decoder.end_of_word_suffix, " "));
+    if (skip_special_tokens) stages2.push(trim_stage());
+  }
+  if (cleanup) {
+    for (const [from, to] of cleanup_rules)
+      stages2.push(replace_stage(from, to));
+  }
+  let closed = false;
+  const apply = (tokens, final) => {
+    if (closed) throw new Error("Decode stream is closed.");
+    closed = final;
+    const delta = decode(tokens, final);
+    if (!final && delta === "") return "";
+    return stages2.reduce((text, stage) => stage(text, final), delta);
+  };
+  return {
+    step(ids) {
+      const batch = typeof ids === "number" || typeof ids === "bigint" ? [ids] : ids;
+      if (!Array.isArray(batch) || !batch.length || !batch.every(is_integral_number)) {
+        throw new Error("Expected one or more integer token IDs.");
+      }
+      return apply(get_tokens(batch), false);
+    },
+    finish: () => apply([], true)
+  };
+}
 var Normalizer = class extends Callable_default {
   /**
    * @param config The configuration object for the normalizer.
@@ -5827,7 +5624,7 @@ var BertNormalizer = class extends Normalizer_default {
       text = this.tokenize_chinese_chars(text);
     }
     if (this.config.lowercase) {
-      text = text.toLowerCase();
+      text = lowercase(text);
       if (this.config.strip_accents !== false) {
         text = this.strip_accents(text);
       }
@@ -5838,21 +5635,160 @@ var BertNormalizer = class extends Normalizer_default {
   }
 };
 var BertNormalizer_default = BertNormalizer;
+var DoubleArray = class _DoubleArray {
+  constructor(units) {
+    this.units = units;
+  }
+  static has_leaf(unit) {
+    return (unit >>> 8 & 1) === 1;
+  }
+  static value(unit) {
+    return unit & 2147483647;
+  }
+  static label(unit) {
+    return unit & (2147483648 | 255);
+  }
+  static offset(unit) {
+    return unit >>> 10 << ((unit & 1 << 9) >>> 6);
+  }
+  /** Values of every key in the trie that is a prefix of `key`, shortest first. */
+  common_prefix_search(key) {
+    const results = [];
+    let node_pos = 0;
+    let unit = this.units[node_pos];
+    node_pos ^= _DoubleArray.offset(unit);
+    for (const c of key) {
+      if (c === 0) break;
+      node_pos ^= c;
+      unit = this.units[node_pos];
+      if (unit === void 0 || _DoubleArray.label(unit) >>> 0 !== c)
+        return results;
+      node_pos ^= _DoubleArray.offset(unit);
+      if (_DoubleArray.has_leaf(unit)) {
+        const leaf = this.units[node_pos];
+        if (leaf === void 0 || (leaf & 2147483648) === 0) {
+          throw new Error("Invalid precompiled_charsmap: invalid trie leaf");
+        }
+        results.push(_DoubleArray.value(leaf));
+      }
+    }
+    return results;
+  }
+};
+var decode_base64 = (b64) => {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; ++i) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+};
+var MAX_CACHE_SIZE = 16384;
+var MAX_CACHED_RESULT_BYTES = 64;
+var utf8_length = (s) => {
+  let n = 0;
+  for (const ch of s) {
+    const cp = ch.codePointAt(0);
+    n += cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+  }
+  return n;
+};
+var CharsMap = class {
+  constructor(charsmap) {
+    this.cache = /* @__PURE__ */ new Map();
+    if (typeof Intl === "undefined" || typeof Intl.Segmenter !== "function") {
+      throw new Error(
+        "Precompiled charsmap requires Intl.Segmenter. Install a grapheme segmenter polyfill before creating the tokenizer."
+      );
+    }
+    if (typeof TextEncoder !== "function") {
+      throw new Error("Precompiled charsmap requires TextEncoder.");
+    }
+    if (typeof TextDecoder !== "function") {
+      throw new Error("Precompiled charsmap requires TextDecoder.");
+    }
+    const bytes = decode_base64(charsmap);
+    if (bytes.byteLength < 4) {
+      throw new Error("Invalid precompiled_charsmap: truncated header");
+    }
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const trie_size = view.getUint32(0, true);
+    if (trie_size < 4 || trie_size % 4 !== 0 || trie_size > bytes.byteLength - 4) {
+      throw new Error("Invalid precompiled_charsmap: invalid trie size");
+    }
+    const units = new Uint32Array(trie_size / 4);
+    for (let i = 0; i < units.length; ++i)
+      units[i] = view.getUint32(4 + i * 4, true);
+    this.trie = new DoubleArray(units);
+    this.normalized = bytes.subarray(4 + trie_size);
+    this.segmenter = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+    this.encoder = new TextEncoder();
+    this.decoder = new TextDecoder("utf-8", {
+      fatal: true,
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      ignoreBOM: true
+    });
+    try {
+      this.decoder.decode(this.normalized);
+    } catch {
+      throw new Error(
+        "Invalid precompiled_charsmap: invalid UTF-8 in replacement table"
+      );
+    }
+  }
+  /** Replacement for `chunk` if a charsmap key is a prefix of it, else `null`. */
+  transform(chunk2) {
+    const results = this.trie.common_prefix_search(this.encoder.encode(chunk2));
+    if (results.length === 0) return null;
+    const start = results[0];
+    if (start >= this.normalized.byteLength || (this.normalized[start] & 192) === 128) {
+      throw new Error(
+        "Invalid precompiled_charsmap: invalid replacement offset"
+      );
+    }
+    const end = this.normalized.indexOf(0, start);
+    if (end === -1) {
+      throw new Error("Invalid precompiled_charsmap: unterminated replacement");
+    }
+    return this.decoder.decode(this.normalized.subarray(start, end));
+  }
+  normalize_characters(grapheme) {
+    let out = "";
+    for (const ch of grapheme) out += this.transform(ch) ?? ch;
+    return out;
+  }
+  /** Only short graphemes qualify for whole-cluster prefix lookup and caching. */
+  normalize_grapheme(grapheme) {
+    if (utf8_length(grapheme) >= 6) return this.normalize_characters(grapheme);
+    const cached = this.cache.get(grapheme);
+    if (cached !== void 0) return cached;
+    const out = this.transform(grapheme) ?? this.normalize_characters(grapheme);
+    if (utf8_length(out) <= MAX_CACHED_RESULT_BYTES) {
+      if (this.cache.size >= MAX_CACHE_SIZE) this.cache.clear();
+      this.cache.set(grapheme, out);
+    }
+    return out;
+  }
+  normalize(text) {
+    let out = "";
+    for (const { segment } of this.segmenter.segment(text)) {
+      out += this.normalize_grapheme(segment);
+    }
+    return out;
+  }
+};
 var Precompiled = class extends Normalizer_default {
-  /**
-   * Create a new instance of Precompiled normalizer.
-   * @param config The configuration object.
-   */
   constructor(config) {
     super(config);
     this.charsmap = config.precompiled_charsmap ?? null;
+    this.map = this.charsmap ? new CharsMap(this.charsmap) : null;
+  }
+  normalize(text) {
+    return this.map ? this.map.normalize(text) : this.approximate_nmt_nfkc(text);
   }
   /**
-   * Normalizes the given text by applying the precompiled charsmap.
-   * @param text The text to normalize.
-   * @returns The normalized text.
+   * Approximation of SentencePiece's default `nmt_nfkc` rule, used only when no charsmap is provided.
+   * See https://github.com/google/sentencepiece/blob/master/doc/normalization.md
    */
-  normalize(text) {
+  approximate_nmt_nfkc(text) {
     text = text.replace(
       /[\u0001-\u0008\u000B\u000E-\u001F\u007F\u008F\u009F]/gm,
       ""
@@ -5863,11 +5799,9 @@ var Precompiled = class extends Normalizer_default {
     );
     if (text.includes("～")) {
       const parts = text.split("～");
-      text = parts.map((part) => part.normalize("NFKC")).join("～");
-    } else {
-      text = text.normalize("NFKC");
+      return parts.map((part) => part.normalize("NFKC")).join("～");
     }
-    return text;
+    return text.normalize("NFKC");
   }
 };
 var Precompiled_default = Precompiled;
@@ -5894,7 +5828,7 @@ var Sequence = class extends Normalizer_default {
   }
 };
 var Sequence_default = Sequence;
-var Replace = class extends Normalizer_default {
+var Replace2 = class extends Normalizer_default {
   /**
    * @param config The configuration object for the normalizer.
    */
@@ -5911,7 +5845,7 @@ var Replace = class extends Normalizer_default {
     return this.pattern === null ? text : text.replaceAll(this.pattern, this.config.content ?? "");
   }
 };
-var Replace_default = Replace;
+var Replace_default2 = Replace2;
 var UnicodeNormalizer = class extends Normalizer_default {
   constructor() {
     super(...arguments);
@@ -5956,35 +5890,30 @@ var NFKD = class extends UnicodeNormalizer_default {
   }
 };
 var NFKD_default = NFKD;
-var Strip = class extends Normalizer_default {
+var WHITE_SPACE = new RegExp("\\p{White_Space}", "u");
+var Strip2 = class extends Normalizer_default {
   /**
    * Strip leading and/or trailing whitespace from the input text.
    * @param text The input text.
    * @returns The normalized text.
    */
   normalize(text) {
-    if (this.config.strip_left && this.config.strip_right) {
-      text = text.trim();
-    } else {
-      if (this.config.strip_left) {
-        text = text.trimStart();
-      }
-      if (this.config.strip_right) {
-        text = text.trimEnd();
-      }
+    let start = 0;
+    let end = text.length;
+    if (this.config.strip_left) {
+      while (start < end && WHITE_SPACE.test(text[start])) ++start;
     }
-    return text;
+    if (this.config.strip_right) {
+      while (end > start && WHITE_SPACE.test(text[end - 1])) --end;
+    }
+    return start === 0 && end === text.length ? text : text.slice(start, end);
   }
 };
-var Strip_default = Strip;
+var Strip_default2 = Strip2;
+var MARKS = new RegExp(`[${UNICODE_9_MARKS}]`, "gu");
 var StripAccents = class extends Normalizer_default {
-  /**
-   * Remove all accents from the text.
-   * @param text The input text.
-   * @returns The normalized text without accents.
-   */
   normalize(text) {
-    return remove_accents(text);
+    return text.replace(MARKS, "");
   }
 };
 var StripAccents_default = StripAccents;
@@ -5995,19 +5924,18 @@ var Lowercase = class extends Normalizer_default {
    * @returns {string} The normalized text.
    */
   normalize(text) {
-    return text.toLowerCase();
+    return lowercase(text);
   }
 };
 var Lowercase_default = Lowercase;
 var Prepend = class extends Normalizer_default {
   /**
-   * Prepends the input string.
+   * Prepends the input string, unless it is empty (like the Rust implementation).
    * @param text The text to normalize.
    * @returns The normalized text.
    */
   normalize(text) {
-    text = this.config.prepend + text;
-    return text;
+    return text === "" ? text : this.config.prepend + text;
   }
 };
 var Prepend_default = Prepend;
@@ -6021,7 +5949,7 @@ function create_normalizer(config) {
     case "Sequence":
       return new Sequence_default(config);
     case "Replace":
-      return new Replace_default(config);
+      return new Replace_default2(config);
     case "NFC":
       return new NFC_default(config);
     case "NFD":
@@ -6031,7 +5959,7 @@ function create_normalizer(config) {
     case "NFKD":
       return new NFKD_default(config);
     case "Strip":
-      return new Strip_default(config);
+      return new Strip_default2(config);
     case "StripAccents":
       return new StripAccents_default(config);
     case "Lowercase":
@@ -6064,37 +5992,7 @@ var PreTokenizer = class extends Callable_default {
   }
 };
 var PreTokenizer_default = PreTokenizer;
-var BYTES_TO_UNICODE = (() => {
-  const bs2 = [
-    ...Array.from(
-      { length: "~".charCodeAt(0) - "!".charCodeAt(0) + 1 },
-      (_, i) => i + "!".charCodeAt(0)
-    ),
-    ...Array.from(
-      { length: "¬".charCodeAt(0) - "¡".charCodeAt(0) + 1 },
-      (_, i) => i + "¡".charCodeAt(0)
-    ),
-    ...Array.from(
-      { length: "ÿ".charCodeAt(0) - "®".charCodeAt(0) + 1 },
-      (_, i) => i + "®".charCodeAt(0)
-    )
-  ];
-  const cs2 = bs2.slice();
-  let n = 0;
-  for (let b = 0; b < 256; ++b) {
-    if (!bs2.includes(b)) {
-      bs2.push(b);
-      cs2.push(256 + n);
-      n += 1;
-    }
-  }
-  const ccs = cs2.map((n2) => String.fromCharCode(n2));
-  return Object.fromEntries(bs2.map((b, i) => [b, ccs[i]]));
-})();
-var reverse_dictionary = (data) => Object.fromEntries(Object.entries(data).map(([key, value]) => [value, key]));
-var UNICODE_TO_BYTES = reverse_dictionary(BYTES_TO_UNICODE);
-var PUNCTUATION_REGEX = "\\p{P}\\u0021-\\u002F\\u003A-\\u0040\\u005B-\\u0060\\u007B-\\u007E";
-var ByteLevel = class extends PreTokenizer_default {
+var ByteLevel2 = class extends PreTokenizer_default {
   /**
    * Creates a new instance of the `ByteLevelPreTokenizer` class.
    * @param config The configuration object.
@@ -6105,7 +6003,7 @@ var ByteLevel = class extends PreTokenizer_default {
     this.add_prefix_space = this.config.add_prefix_space ?? false;
     this.trim_offsets = this.config.trim_offsets ?? false;
     this.use_regex = this.config.use_regex ?? true;
-    this.pattern = new RegExp("'s|'t|'re|'ve|'m|'ll|'d| ?\\p{L}+| ?\\p{N}+| ?[^\\s\\p{L}\\p{N}]+|\\s+(?!\\S)|\\s+", "gu");
+    this.pattern = new RegExp("'s|'t|'re|'ve|'m|'ll|'d| ?\\p{L}+| ?\\p{N}+| ?[^\\p{White_Space}\\p{L}\\p{N}]+|\\p{White_Space}+(?!\\P{White_Space})|\\p{White_Space}+", "gu");
     this.byte_encoder = BYTES_TO_UNICODE;
     this.text_encoder = new TextEncoder();
   }
@@ -6128,7 +6026,8 @@ var ByteLevel = class extends PreTokenizer_default {
     );
   }
 };
-var ByteLevel_default = ByteLevel;
+var ByteLevel_default2 = ByteLevel2;
+var PATTERN = /[\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}]+|[^\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}\p{White_Space}]+/gu;
 var Whitespace = class extends PreTokenizer_default {
   /**
    * Pre-tokenizes the input text by splitting it on word boundaries.
@@ -6137,11 +6036,11 @@ var Whitespace = class extends PreTokenizer_default {
    * @returns An array of tokens produced by splitting the input text on whitespace.
    */
   pre_tokenize_text(text, options) {
-    return text.match(/\w+|[^\w\s]+/g) || [];
+    return text.match(PATTERN) || [];
   }
 };
 var Whitespace_default = Whitespace;
-var Metaspace = class extends PreTokenizer_default {
+var Metaspace2 = class extends PreTokenizer_default {
   /**
    * @param config The configuration object for the MetaspacePreTokenizer.
    */
@@ -6150,6 +6049,20 @@ var Metaspace = class extends PreTokenizer_default {
     this.replacement = config.replacement ?? "▁";
     this.str_rep = config.str_rep || this.replacement;
     this.prepend_scheme = config.prepend_scheme ?? "always";
+    this.split = config.split ?? true;
+  }
+  /** The character to replace spaces with. Setting it also resets `str_rep`. */
+  get replacement() {
+    return this._replacement;
+  }
+  set replacement(value) {
+    if (typeof value !== "string" || !new RegExp("^\\P{Surrogate}$", "u").test(value)) {
+      throw new Error(
+        `Metaspace replacement must be a single character, got ${JSON.stringify(value)}`
+      );
+    }
+    this._replacement = value;
+    this.str_rep = value;
   }
   /**
    * This method takes a string, replaces spaces with the replacement character,
@@ -6171,10 +6084,20 @@ var Metaspace = class extends PreTokenizer_default {
     ) {
       normalized = this.str_rep + normalized;
     }
-    return [normalized];
+    if (!this.split) {
+      return [normalized];
+    }
+    const words = [];
+    let start = 0;
+    for (let i = normalized.indexOf(this.replacement, 1); i !== -1; i = normalized.indexOf(this.replacement, i + this.replacement.length)) {
+      words.push(normalized.slice(start, i));
+      start = i;
+    }
+    words.push(normalized.slice(start));
+    return words;
   }
 };
-var Metaspace_default = Metaspace;
+var Metaspace_default2 = Metaspace2;
 var Split = class extends PreTokenizer_default {
   /**
    * @param config The configuration options for the pre-tokenizer.
@@ -6182,10 +6105,7 @@ var Split = class extends PreTokenizer_default {
   constructor(config) {
     super();
     this.config = config;
-    this.pattern = create_pattern(
-      this.config.pattern ?? {},
-      this.config.invert ?? true
-    );
+    this.pattern = create_pattern(config.pattern ?? {});
   }
   /**
    * Tokenizes text by splitting it using the given pattern.
@@ -6196,16 +6116,67 @@ var Split = class extends PreTokenizer_default {
     if (this.pattern === null) {
       return [];
     }
-    if (this.config.invert) {
-      return (text.match(this.pattern) || []).filter((x) => x);
-    } else if (this.config.behavior?.toLowerCase() === "removed") {
-      return text.split(this.pattern).filter((x) => x);
-    } else {
-      return regex_split(text, this.pattern);
+    const { behavior, invert } = this.config;
+    const remove = behavior?.toLowerCase() === "removed";
+    if (this.pattern.source === "(?:)") {
+      return remove && invert ? [] : Array.from(text);
     }
+    if (remove && invert) {
+      const matches2 = text.match(this.pattern) ?? [];
+      return matches2.includes("") ? matches2.filter(Boolean) : matches2;
+    }
+    const matches = text.matchAll(this.pattern);
+    const tokens = [];
+    let start = 0;
+    let previous_end = 0;
+    function cut(end) {
+      if (end > start) tokens.push(text.slice(start, end));
+      start = end;
+    }
+    if (behavior === "MergedWithNext" || behavior === "MergedWithPrevious") {
+      const cut_before = behavior === "MergedWithNext" ? !invert : invert;
+      for (const match of matches) {
+        const end = match.index + match[0].length;
+        if (end !== previous_end) cut(cut_before ? match.index : end);
+        previous_end = end;
+      }
+    } else if (behavior === "Contiguous") {
+      for (const match of matches) {
+        if (match.index > previous_end) {
+          cut(previous_end);
+          cut(match.index);
+        }
+        previous_end = match.index + match[0].length;
+      }
+      cut(previous_end);
+    } else {
+      for (const match of matches) {
+        cut(match.index);
+        if (!remove && match[0]) tokens.push(match[0]);
+        start = match.index + match[0].length;
+      }
+    }
+    cut(text.length);
+    return tokens;
   }
 };
 var Split_default = Split;
+function punctuation_pattern(behavior) {
+  const mark = `[${PUNCTUATION_REGEX}]`;
+  const run = `[^${PUNCTUATION_REGEX}]+`;
+  switch (behavior) {
+    case "Removed":
+      return run;
+    case "MergedWithPrevious":
+      return `${run}${mark}?|${mark}`;
+    case "MergedWithNext":
+      return `${mark}?${run}|${mark}`;
+    case "Contiguous":
+      return `${run}|${mark}+`;
+    default:
+      return `${run}|${mark}`;
+  }
+}
 var Punctuation = class extends PreTokenizer_default {
   /**
    * @param config The configuration options for the pre-tokenizer.
@@ -6213,10 +6184,7 @@ var Punctuation = class extends PreTokenizer_default {
   constructor(config) {
     super();
     this.config = config;
-    this.pattern = new RegExp(
-      `[^${PUNCTUATION_REGEX}]+|[${PUNCTUATION_REGEX}]+`,
-      "gu"
-    );
+    this.pattern = new RegExp(punctuation_pattern(config?.behavior), "gu");
   }
   /**
    * Tokenizes text by splitting it using the given pattern.
@@ -6235,8 +6203,7 @@ var Digits = class extends PreTokenizer_default {
   constructor(config) {
     super();
     this.config = config;
-    const digit_pattern = `[^\\d]+|\\d${this.config.individual_digits ? "" : "+"}`;
-    this.pattern = new RegExp(digit_pattern, "gu");
+    this.pattern = config.individual_digits ? new RegExp("\\P{N}+|\\p{N}", "gu") : new RegExp("\\P{N}+|\\p{N}+", "gu");
   }
   /**
    * Tokenizes text by splitting it using the given pattern.
@@ -6249,14 +6216,10 @@ var Digits = class extends PreTokenizer_default {
 };
 var Digits_default = Digits;
 var BertPreTokenizer = class extends PreTokenizer_default {
-  /**
-   * A PreTokenizer that splits text into wordpieces using a basic tokenization scheme
-   * similar to that used in the original implementation of BERT.
-   */
   constructor() {
-    super();
+    super(...arguments);
     this.pattern = new RegExp(
-      `[^\\s${PUNCTUATION_REGEX}]+|[${PUNCTUATION_REGEX}]`,
+      `[^\\p{White_Space}${PUNCTUATION_REGEX}]+|[${PUNCTUATION_REGEX}]`,
       "gu"
     );
   }
@@ -6268,11 +6231,11 @@ var BertPreTokenizer = class extends PreTokenizer_default {
    * @returns An array of tokens.
    */
   pre_tokenize_text(text, options) {
-    return text.trim().match(this.pattern) || [];
+    return text.match(this.pattern) || [];
   }
 };
 var BertPreTokenizer_default = BertPreTokenizer;
-var Replace2 = class extends PreTokenizer_default {
+var Replace3 = class extends PreTokenizer_default {
   /**
    * @param config The configuration options for the pre-tokenizer.
    */
@@ -6294,7 +6257,7 @@ var Replace2 = class extends PreTokenizer_default {
     return [text.replaceAll(this.pattern, this.config.content ?? "")];
   }
 };
-var Replace_default2 = Replace2;
+var Replace_default3 = Replace3;
 var Sequence2 = class extends PreTokenizer_default {
   /**
    * Creates an instance of PreTokenizerSequence.
@@ -6368,9 +6331,9 @@ function create_pre_tokenizer(config) {
     case "WhitespaceSplit":
       return new WhitespaceSplit_default();
     case "Metaspace":
-      return new Metaspace_default(config);
+      return new Metaspace_default2(config);
     case "ByteLevel":
-      return new ByteLevel_default(config);
+      return new ByteLevel_default2(config);
     case "Split":
       return new Split_default(config);
     case "Punctuation":
@@ -6378,7 +6341,7 @@ function create_pre_tokenizer(config) {
     case "Digits":
       return new Digits_default(config);
     case "Replace":
-      return new Replace_default2(config);
+      return new Replace_default3(config);
     case "FixedLength":
       return new FixedLength_default(config);
     default:
@@ -6387,19 +6350,15 @@ function create_pre_tokenizer(config) {
 }
 var create_pre_tokenizer_default = create_pre_tokenizer;
 var TokenizerModel = class extends Callable_default {
-  /**
-   * Creates a new instance of TokenizerModel.
-   * @param config The configuration object for the TokenizerModel.
-   */
   constructor(config) {
     super();
     this.config = config;
+    this.fuse_unk = "fuse_unk" in config && (config.fuse_unk ?? false);
     this.vocab = [];
     this.tokens_to_ids = /* @__PURE__ */ new Map();
     this.unk_token_id = void 0;
     this.unk_token = void 0;
     this.end_of_word_suffix = void 0;
-    this.fuse_unk = this.config.fuse_unk ?? false;
   }
   /**
    * Internal function to call the TokenizerModel instance.
@@ -6407,29 +6366,89 @@ var TokenizerModel = class extends Callable_default {
    * @returns The encoded tokens.
    */
   _call(tokens) {
-    let result = this.encode(tokens);
-    if (this.fuse_unk) {
-      result = fuse_unk(result, this.tokens_to_ids, this.unk_token_id);
-    }
-    return result;
+    const encoded = this.encode(tokens);
+    return this.fuse_unk ? fuse_unknown_tokens(this, encoded) : encoded;
   }
 };
 var TokenizerModel_default = TokenizerModel;
-var WordPieceTokenizer = class extends TokenizerModel_default {
-  /**
-   * @param config The configuration object.
-   */
-  constructor(config) {
-    super(config);
-    this.max_input_chars_per_word = 100;
-    this.tokens_to_ids = object_to_map(config.vocab);
-    this.unk_token_id = this.tokens_to_ids.get(config.unk_token);
-    this.unk_token = config.unk_token;
-    this.max_input_chars_per_word = config.max_input_chars_per_word ?? 100;
-    this.vocab = new Array(this.tokens_to_ids.size);
-    for (const [key, value] of this.tokens_to_ids) {
-      this.vocab[value] = key;
+function load_vocab(model2, vocab, unk_token) {
+  const tokens = Object.keys(vocab);
+  model2.vocab = new Array(tokens.length);
+  for (const token of tokens) {
+    const id = vocab[token];
+    model2.tokens_to_ids.set(token, id);
+    model2.vocab[id] = token;
+  }
+  model2.unk_token = unk_token;
+  model2.unk_token_id = model2.tokens_to_ids.get(unk_token);
+}
+var original_ids = /* @__PURE__ */ new WeakMap();
+var byte_vocabs = /* @__PURE__ */ new WeakMap();
+function register_added_token(model2, token, id) {
+  const vocab = model2.tokens_to_ids;
+  let original = original_ids.get(vocab);
+  if (!original) {
+    original = /* @__PURE__ */ new Map();
+    original_ids.set(vocab, original);
+  }
+  if (!original.has(token)) {
+    original.set(token, vocab.get(token));
+  }
+  vocab.set(token, id);
+  model2.vocab[id] = token;
+}
+function model_token_id(model2, token) {
+  const vocab = model2.tokens_to_ids;
+  const original = original_ids.get(vocab);
+  return original?.has(token) ? original.get(token) : vocab.get(token);
+}
+function model_vocab({ vocab, tokens_to_ids }, with_added_tokens) {
+  let copy = /* @__PURE__ */ new Map();
+  if (vocab.length === tokens_to_ids.size) {
+    vocab.forEach((token, id) => copy.set(token, id));
+  }
+  if (copy.size !== tokens_to_ids.size) copy = new Map(tokens_to_ids);
+  if (with_added_tokens) return copy;
+  for (const [token, id] of original_ids.get(tokens_to_ids) ?? []) {
+    if (id === void 0) copy.delete(token);
+    else copy.set(token, id);
+  }
+  return copy;
+}
+function model_byte_tokens(model2) {
+  let bytes = byte_vocabs.get(model2);
+  if (!bytes) {
+    const vocab = model2.tokens_to_ids;
+    bytes = model_byte_vocab(
+      original_ids.has(vocab) ? { has: (token) => model_token_id(model2, token) !== void 0 } : vocab
+    );
+    byte_vocabs.set(model2, bytes);
+  }
+  return bytes;
+}
+function fuse_unknown_tokens(model2, encoded) {
+  const fused = [];
+  let previous_unknown = false;
+  for (const token of encoded) {
+    const id = model_token_id(model2, token) ?? model2.unk_token_id;
+    const unknown = id === model2.unk_token_id;
+    if (unknown && previous_unknown) {
+      const last = fused.length - 1;
+      if (model_token_id(model2, fused[last]) !== model2.unk_token_id) {
+        fused[last] += token;
+      }
+    } else {
+      fused.push(token);
     }
+    previous_unknown = unknown;
+  }
+  return fused;
+}
+var WordPieceTokenizer = class extends TokenizerModel_default {
+  constructor({ vocab, ...config }) {
+    super(config);
+    load_vocab(this, vocab, config.unk_token);
+    this.max_input_chars_per_word = config.max_input_chars_per_word ?? 100;
   }
   /**
    * Encodes an array of tokens using WordPiece encoding.
@@ -6455,7 +6474,7 @@ var WordPieceTokenizer = class extends TokenizerModel_default {
           if (start > 0) {
             substr = this.config.continuing_subword_prefix + substr;
           }
-          if (this.tokens_to_ids.has(substr)) {
+          if (model_token_id(this, substr) !== void 0) {
             current_substring = substr;
             break;
           }
@@ -6477,7 +6496,9 @@ var WordPieceTokenizer = class extends TokenizerModel_default {
     return output_tokens;
   }
 };
-var WordPiece_default = WordPieceTokenizer;
+var WordPiece_default2 = WordPieceTokenizer;
+var CODE_POINT_SHIFT = 2 ** 21;
+var INITIAL_CAPACITY = 1024;
 var CharTrieNode = class _CharTrieNode {
   /**
    * Create a new CharTrieNode.
@@ -6496,9 +6517,78 @@ var CharTrieNode = class _CharTrieNode {
     return new _CharTrieNode(false, /* @__PURE__ */ new Map());
   }
 };
+var single_code_point = (ch) => {
+  if (typeof ch !== "string") return void 0;
+  const code_point = ch.codePointAt(0);
+  if (code_point === void 0) return void 0;
+  return ch.length === (code_point > 65535 ? 2 : 1) ? code_point : void 0;
+};
+function* search_tree(node, chars, start, prefix) {
+  if (node === void 0) return;
+  for (let i = start; i < chars.length; ++i) {
+    const ch = chars[i];
+    prefix += ch;
+    node = node.children.get(ch);
+    if (node === void 0) return;
+    if (node.is_leaf) {
+      yield prefix;
+    }
+  }
+}
 var CharTrie = class {
   constructor() {
-    this.root = CharTrieNode.default();
+    Object.defineProperties(this, {
+      state: {
+        // Writable, though nothing reassigns it, so that `Object.isFrozen` stays false for a
+        // trie that is only sealed: assigning `root` must keep working there.
+        writable: true,
+        value: {
+          flat: {
+            edges: /* @__PURE__ */ new Map(),
+            leaf: new Uint8Array(INITIAL_CAPACITY),
+            size: 1
+          },
+          tree: void 0
+        }
+      },
+      root: {
+        configurable: true,
+        enumerable: true,
+        get: () => this.read_root(),
+        set: (node) => this.assign_root(node)
+      }
+    });
+  }
+  /**
+   * Moves this instance onto the object tree, if it is not there yet.
+   * @returns The root of the object tree.
+   */
+  read_root() {
+    const state2 = this.state;
+    const flat = state2.flat;
+    if (flat !== void 0) {
+      const nodes = build_nodes(flat);
+      state2.tree = nodes[0];
+      state2.flat = void 0;
+      flat.built = nodes;
+      flat.edges = /* @__PURE__ */ new Map();
+      flat.leaf = new Uint8Array(0);
+    }
+    return state2.tree;
+  }
+  /**
+   * Replaces the object tree, moving this instance onto it.
+   * @param node The new root.
+   */
+  assign_root(node) {
+    if (Object.isFrozen(this)) {
+      throw new TypeError(
+        "Cannot assign to read only property 'root' of a frozen CharTrie"
+      );
+    }
+    const state2 = this.state;
+    state2.tree = node;
+    state2.flat = void 0;
   }
   /**
    * Adds one or more `texts` to the trie.
@@ -6514,16 +6604,33 @@ var CharTrie = class {
    * @param text The string to add to the trie.
    */
   push(text) {
-    let node = this.root;
+    const flat = this.state?.flat;
+    if (flat === void 0) {
+      let node2 = this.root;
+      for (const ch of text) {
+        let child = node2.children.get(ch);
+        if (child === void 0) {
+          child = CharTrieNode.default();
+          node2.children.set(ch, child);
+        }
+        node2 = child;
+      }
+      node2.is_leaf = true;
+      return;
+    }
+    let node = 0;
     for (const ch of text) {
-      let child = node.children.get(ch);
+      const key = node * CODE_POINT_SHIFT + ch.codePointAt(0);
+      let child = flat.edges.get(key);
       if (child === void 0) {
-        child = CharTrieNode.default();
-        node.children.set(ch, child);
+        child = flat.size++;
+        reserve(flat, child);
+        flat.edges.set(key, child);
       }
       node = child;
     }
-    node.is_leaf = true;
+    reserve(flat, node);
+    flat.leaf[node] = 1;
   }
   /**
    * Searches the trie for stored strings that match `chars` starting at `start`.
@@ -6532,30 +6639,56 @@ var CharTrie = class {
    * @yields Each stored string that is a prefix of `chars` starting at `start`.
    */
   *common_prefix_search(chars, start = 0) {
-    let node = this.root;
-    if (node === void 0) return;
+    const flat = this.state?.flat;
+    if (flat === void 0) {
+      yield* search_tree(this.root, chars, start, "");
+      return;
+    }
+    let node = 0;
     let prefix = "";
     for (let i = start; i < chars.length; ++i) {
       const ch = chars[i];
+      const built = flat.built;
+      if (built !== void 0) {
+        prefix += ch;
+        const child2 = built[node].children.get(ch);
+        if (child2 === void 0) return;
+        if (child2.is_leaf) yield prefix;
+        yield* search_tree(child2, chars, i + 1, prefix);
+        return;
+      }
+      const code_point = single_code_point(ch);
+      if (code_point === void 0) return;
       prefix += ch;
-      node = node.children.get(ch);
-      if (node === void 0) return;
-      if (node.is_leaf) {
+      const child = flat.edges.get(node * CODE_POINT_SHIFT + code_point);
+      if (child === void 0) return;
+      node = child;
+      if (flat.leaf[node]) {
         yield prefix;
       }
     }
   }
 };
+function build_nodes(flat) {
+  const nodes = new Array(flat.size);
+  for (let i = 0; i < flat.size; ++i) {
+    nodes[i] = new CharTrieNode(flat.leaf[i] === 1, /* @__PURE__ */ new Map());
+  }
+  for (const [key, child] of flat.edges) {
+    const parent = Math.floor(key / CODE_POINT_SHIFT);
+    const ch = String.fromCodePoint(key - parent * CODE_POINT_SHIFT);
+    nodes[parent].children.set(ch, nodes[child]);
+  }
+  return nodes;
+}
+function reserve(flat, node) {
+  if (node < flat.leaf.length) return;
+  const grown = new Uint8Array(Math.max(node + 1, flat.leaf.length * 2));
+  grown.set(flat.leaf);
+  flat.leaf = grown;
+}
 var CharTrie_default = CharTrie;
 var TokenLatticeNode = class _TokenLatticeNode {
-  /**
-   * Represents a node in a token lattice for a given sentence.
-   * @param token_id The ID of the token associated with this node.
-   * @param node_id The ID of this node.
-   * @param pos The starting position of the token in the sentence.
-   * @param length The length of the token.
-   * @param score The score associated with the token.
-   */
   constructor(token_id, node_id, pos, length, score) {
     this.token_id = token_id;
     this.node_id = node_id;
@@ -6565,10 +6698,6 @@ var TokenLatticeNode = class _TokenLatticeNode {
     this.prev = null;
     this.backtrace_score = 0;
   }
-  /**
-   * Returns a clone of this node.
-   * @returns A clone of this node.
-   */
   clone() {
     const n = new _TokenLatticeNode(
       this.token_id,
@@ -6583,45 +6712,24 @@ var TokenLatticeNode = class _TokenLatticeNode {
   }
 };
 var TokenLattice = class {
-  /**
-   * Creates a new TokenLattice instance.
-   *
-   * @param sentence The input sentence to be tokenized.
-   * @param bos_token_id The beginning-of-sequence token ID.
-   * @param eos_token_id The end-of-sequence token ID.
-   */
   constructor(sentence, bos_token_id, eos_token_id) {
     this.chars = Array.from(sentence);
     this.len = this.chars.length;
     this.bos_token_id = bos_token_id;
     this.eos_token_id = eos_token_id;
-    this.nodes = [];
-    this.begin_nodes = Array.from(
-      { length: this.len + 1 },
-      () => []
-    );
-    this.end_nodes = Array.from({ length: this.len + 1 }, () => []);
-    const bos = new TokenLatticeNode(this.bos_token_id ?? 0, 0, 0, 0, 0);
-    const eos = new TokenLatticeNode(
-      this.eos_token_id ?? 0,
-      1,
-      this.len,
-      0,
-      0
-    );
-    this.nodes.push(bos.clone());
-    this.nodes.push(eos.clone());
+    const bos = new TokenLatticeNode(bos_token_id ?? 0, 0, 0, 0, 0);
+    const eos = new TokenLatticeNode(eos_token_id ?? 0, 1, this.len, 0, 0);
+    this.nodes = [bos.clone(), eos.clone()];
+    this.begin_nodes = [];
+    this.end_nodes = [];
+    for (let i = 0; i <= this.len; ++i) {
+      this.begin_nodes.push([]);
+      this.end_nodes.push([]);
+    }
     this.begin_nodes[this.len].push(eos);
     this.end_nodes[0].push(bos);
   }
-  /**
-   * Inserts a new token node into the token lattice.
-   *
-   * @param pos The starting position of the token.
-   * @param length The length of the token.
-   * @param score The score of the token.
-   * @param token_id The token ID of the token.
-   */
+  /** Insert a candidate spanning [pos, pos + length). */
   insert(pos, length, score, token_id) {
     const node_id = this.nodes.length;
     const node = new TokenLatticeNode(token_id, node_id, pos, length, score);
@@ -6629,74 +6737,43 @@ var TokenLattice = class {
     this.end_nodes[pos + length].push(node);
     this.nodes.push(node);
   }
-  /**
-   * Implements the Viterbi algorithm to compute the most likely sequence of tokens.
-   *
-   * @returns The most likely sequence of tokens.
-   */
+  /** Return the highest-scoring path, retaining the first candidate on ties. */
   viterbi() {
-    const len2 = this.len;
-    let pos = 0;
-    while (pos <= len2) {
-      if (this.begin_nodes[pos].length == 0) {
-        return [];
-      }
-      for (let rnode of this.begin_nodes[pos]) {
-        rnode.prev = null;
-        let best_score = 0;
-        let best_node = null;
-        for (let lnode of this.end_nodes[pos]) {
-          const score = lnode.backtrace_score + rnode.score;
-          if (best_node === null || score > best_score) {
-            best_node = lnode.clone();
-            best_score = score;
-          }
-        }
-        if (best_node !== null) {
-          rnode.prev = best_node;
-          rnode.backtrace_score = best_score;
-        } else {
-          return [];
+    for (let pos = 0; pos <= this.len; ++pos) {
+      const incoming = this.end_nodes[pos];
+      const outgoing = this.begin_nodes[pos];
+      if (!incoming.length || !outgoing.length) return [];
+      let best = incoming[0];
+      for (let i = 1; i < incoming.length; ++i) {
+        if (incoming[i].backtrace_score > best.backtrace_score) {
+          best = incoming[i];
         }
       }
-      ++pos;
+      for (const node2 of outgoing) {
+        node2.prev = best.clone();
+        node2.backtrace_score = best.backtrace_score + node2.score;
+      }
     }
     const results = [];
-    const root = this.begin_nodes[len2][0];
-    const prev = root.prev;
-    if (prev === null) {
-      return [];
-    }
-    let node = prev.clone();
-    while (node.prev !== null) {
+    let node = this.begin_nodes[this.len][0].prev;
+    while (node?.prev) {
       results.push(node.clone());
-      const n = node.clone();
-      node = n.prev.clone();
+      node = node.prev;
     }
-    results.reverse();
-    return results;
+    return results.reverse();
   }
-  /**
-   * Get the text piece for a given node.
-   * @param node The node to get the piece for.
-   * @returns The array of nodes representing the most likely sequence of tokens.
-   */
+  /** Get the original text covered by a node. */
   piece(node) {
+    if (node.length === 1) return this.chars[node.pos];
     return this.chars.slice(node.pos, node.pos + node.length).join("");
   }
-  /**
-   * @returns The most likely sequence of tokens.
-   */
+  /** Returns the pieces on the most likely path. */
   tokens() {
-    const nodes = this.viterbi();
-    return nodes.map((x) => this.piece(x));
+    return this.viterbi().map((node) => this.piece(node));
   }
-  /**
-   * @returns The most likely sequence of token ids.
-   */
+  /** Returns the token IDs on the most likely path. */
   token_ids() {
-    const nodes = this.viterbi();
-    return nodes.map((x) => x.token_id);
+    return this.viterbi().map((node) => node.token_id);
   }
 };
 var TokenLattice_default = TokenLattice;
@@ -6712,90 +6789,147 @@ function min(arr) {
   }
   return [min_value, index_of_min];
 }
-var Unigram = class extends TokenizerModel_default {
-  /**
-   * Create a new Unigram tokenizer model.
-   * @param config The configuration object for the Unigram model.
-   * @param eos_token
-   */
-  constructor(config, eos_token) {
+function read_score(score) {
+  if (Number.isSafeInteger(score) || !Number.isFinite(score)) return score;
+  const text = String(score);
+  const e = text.indexOf("e");
+  let decimal = e < 0 ? text : text.slice(0, e);
+  const exponent = e < 0 ? 0 : Number(text.slice(e + 1));
+  const point = decimal.indexOf(".");
+  let scale = (point < 0 ? 0 : decimal.length - point - 1) - exponent;
+  let digits = Number(decimal.replace(".", ""));
+  while (Math.abs(digits) >= 2 ** 64) {
+    decimal = decimal.slice(0, -1);
+    digits = Number(decimal);
+    --scale;
+  }
+  if (scale < 0) return digits * Number(`1e${-scale}`);
+  if (scale <= 22) return digits / 10 ** scale;
+  if (scale <= 308) return digits / Number(`1e${scale}`);
+  return digits / 1e308 / Number(`1e${scale - 308}`);
+}
+function visit_candidates(model2, chars, visit) {
+  const { scores, trie } = model2;
+  for (let pos = 0; pos < chars.length; ++pos) {
+    let has_single = false;
+    for (const token of trie.common_prefix_search(chars, pos)) {
+      const id = model_token_id(model2, token);
+      visit(pos, token, id, scores[id]);
+      if (token === chars[pos]) has_single = true;
+    }
+    if (!has_single) {
+      visit(pos, chars[pos], model2.unk_token_id, model2.unk_score);
+    }
+  }
+}
+function best_path(model2, text) {
+  const populate = model2.populate_nodes;
+  if (populate !== builtin_populate_nodes) {
+    const lattice = new TokenLattice_default(
+      text,
+      model2.bos_token_id,
+      model2.eos_token_id
+    );
+    Reflect.apply(populate, model2, [lattice]);
+    return lattice.viterbi().map((node) => ({ text: lattice.piece(node), id: node.token_id }));
+  }
+  const chars = Array.from(text);
+  const best = new Array(chars.length + 1);
+  visit_candidates(model2, chars, (pos, token, id, score) => {
+    const end = pos + len(token);
+    const prev = best[pos];
+    const total = (prev?.score ?? 0) + score;
+    const current = best[end];
+    if (!current || total > current.score) {
+      best[end] = { text: token, id, score: total, prev };
+    }
+  });
+  const path = [];
+  for (let node = best[chars.length]; node; node = node.prev) {
+    path.push(node);
+  }
+  return path.reverse();
+}
+var Unigram = class _Unigram extends TokenizerModel_default {
+  constructor({ vocab, ...config }, eos_token) {
     super(config);
-    const vocab_size = config.vocab.length;
+    const vocab_size = vocab.length;
     this.vocab = new Array(vocab_size);
     this.scores = new Array(vocab_size);
     for (let i = 0; i < vocab_size; ++i) {
-      [this.vocab[i], this.scores[i]] = config.vocab[i];
+      const [token, score] = vocab[i];
+      this.vocab[i] = token;
+      this.scores[i] = read_score(score);
+      this.tokens_to_ids.set(token, i);
     }
-    this.unk_token_id = config.unk_id;
-    this.unk_token = this.vocab[config.unk_id];
-    this.tokens_to_ids = new Map(this.vocab.map((x, i) => [x, i]));
+    this.unk_token_id = config.unk_id ?? void 0;
+    this.unk_token = this.vocab[this.unk_token_id];
     this.bos_token = " ";
     this.bos_token_id = this.tokens_to_ids.get(this.bos_token);
     this.eos_token = eos_token;
     this.eos_token_id = this.tokens_to_ids.get(this.eos_token);
-    this.unk_token = this.vocab[this.unk_token_id];
     this.min_score = min(this.scores)[0];
     this.unk_score = this.min_score - 10;
-    this.scores[this.unk_token_id] = this.unk_score;
     this.trie = new CharTrie_default();
     this.trie.extend(this.vocab);
     this.fuse_unk = true;
+    this.byte_fallback = config.byte_fallback ?? false;
+    if (this.byte_fallback) {
+      model_byte_tokens(this);
+    }
   }
-  /**
-   * Populates lattice nodes.
-   * @param lattice The token lattice to populate with nodes.
-   */
+  /** Populate the full lattice for callers that inspect or customize it. */
   populate_nodes(lattice) {
-    const chars = lattice.chars;
-    const mblen = 1;
-    let begin_pos = 0;
-    while (begin_pos < chars.length) {
-      let has_single_node = false;
-      const prefixed_tokens = this.trie.common_prefix_search(chars, begin_pos);
-      for (const token of prefixed_tokens) {
-        const token_id = this.tokens_to_ids.get(token);
-        const token_score = this.scores[token_id];
-        const n = len(token);
-        lattice.insert(begin_pos, n, token_score, token_id);
-        if (!has_single_node && n === mblen) {
-          has_single_node = true;
-        }
-      }
-      if (!has_single_node) {
-        lattice.insert(begin_pos, mblen, this.unk_score, this.unk_token_id);
-      }
-      begin_pos += mblen;
-    }
+    visit_candidates(this, lattice.chars, (pos, token, id, score) => {
+      lattice.insert(pos, len(token), score, id);
+    });
   }
-  /**
-   * Encodes an array of tokens into an array of subtokens using the unigram model.
-   *
-   * @param normalized The normalized string.
-   * @returns An array of subtokens obtained by encoding the input tokens using the unigram model.
-   */
+  /** Segment one normalized pre-token, fusing unknown pieces before byte fallback. */
   tokenize(normalized) {
-    const lattice = new TokenLattice_default(
-      normalized,
-      this.bos_token_id,
-      this.eos_token_id
-    );
-    this.populate_nodes(lattice);
-    return lattice.tokens();
-  }
-  /**
-   * Encodes an array of tokens using Unigram encoding.
-   * @param tokens The tokens to encode.
-   * @returns An array of encoded tokens.
-   */
-  encode(tokens) {
-    const to_return = [];
-    for (const token of tokens) {
-      const tokenized = this.tokenize(token);
-      to_return.push(...tokenized);
+    const tokens = [];
+    const byte_vocab = this.byte_fallback ? model_byte_tokens(this) : void 0;
+    const nodes = best_path(this, normalized);
+    for (let i = 0; i < nodes.length; ) {
+      const node = nodes[i++];
+      if (node.id !== this.unk_token_id) {
+        tokens.push(node.text);
+        continue;
+      }
+      if (this.unk_token_id === void 0) {
+        throw new Error("Encountered an unknown token but `unk_id` is missing");
+      }
+      let unknown = node.text;
+      while (this.fuse_unk && i < nodes.length && nodes[i].id === this.unk_token_id) {
+        unknown += nodes[i++].text;
+      }
+      const byte_tokens = byte_vocab && model_token_id(this, unknown) === void 0 ? byte_fallback_tokens(unknown, byte_vocab) : null;
+      if (byte_tokens) {
+        for (const byte of byte_tokens) tokens.push(byte);
+      } else {
+        tokens.push(unknown);
+      }
     }
-    return to_return;
+    return tokens;
+  }
+  _call(tokens) {
+    if (this.encode !== _Unigram.prototype.encode) return super._call(tokens);
+    if (this.fuse_unk && this.tokenize !== _Unigram.prototype.tokenize) {
+      return tokens.flatMap(
+        (token) => fuse_unknown_tokens(this, this.tokenize(token))
+      );
+    }
+    return this.encode(tokens);
+  }
+  /** Encode each pre-token independently to preserve unknown-token boundaries. */
+  encode(tokens) {
+    const pieces = [];
+    for (const token of tokens) {
+      for (const piece of this.tokenize(token)) pieces.push(piece);
+    }
+    return pieces;
   }
 };
+var builtin_populate_nodes = Unigram.prototype.populate_nodes;
 var Unigram_default = Unigram;
 var PriorityQueue = class {
   /**
@@ -7015,32 +7149,25 @@ var LRUCache = class {
   }
 };
 var LRUCache_default = LRUCache;
-var BPE = class extends TokenizerModel_default {
-  /**
-   * Create a BPE instance.
-   * @param config The configuration object for BPE.
-   */
-  constructor(config) {
+var BPE = class _BPE extends TokenizerModel_default {
+  constructor({ vocab, merges, ...config }) {
     super(config);
-    this.tokens_to_ids = object_to_map(config.vocab);
-    this.unk_token_id = this.tokens_to_ids.get(config.unk_token);
-    this.unk_token = config.unk_token;
-    this.vocab = new Array(this.tokens_to_ids.size);
-    for (const [key, value] of this.tokens_to_ids) {
-      this.vocab[value] = key;
-    }
-    const use_new_merge_format = Array.isArray(config.merges[0]);
-    this.merges = use_new_merge_format ? config.merges : config.merges.map(
-      (x) => x.split(" ", 2)
-    );
-    this.bpe_ranks = new Map(this.merges.map((x, i) => [JSON.stringify(x), i]));
+    this.bpe_ranks = /* @__PURE__ */ new Map();
+    load_vocab(this, vocab, config.unk_token);
+    const keys = merges.map((merge, rank) => {
+      const key = merge_key(merge, rank);
+      this.bpe_ranks.set(key, rank);
+      return key;
+    });
+    Object.defineProperty(this, "merges", lazy_merges(keys));
     this.end_of_word_suffix = config.end_of_word_suffix;
     this.continuing_subword_suffix = config.continuing_subword_suffix ?? null;
-    this.byte_fallback = this.config.byte_fallback ?? false;
+    this.byte_fallback = config.byte_fallback ?? false;
     if (this.byte_fallback) {
       this.text_encoder = new TextEncoder();
+      model_byte_tokens(this);
     }
-    this.ignore_merges = this.config.ignore_merges ?? false;
+    this.ignore_merges = config.ignore_merges ?? false;
     this.max_length_to_cache = 256;
     this.cache_capacity = 1e4;
     this.cache = new LRUCache_default(this.cache_capacity);
@@ -7050,6 +7177,11 @@ var BPE = class extends TokenizerModel_default {
    */
   clear_cache() {
     this.cache.clear();
+  }
+  // Only the built-in encoder handles fusing itself.
+  _call(tokens) {
+    if (this.encode !== _BPE.prototype.encode) return super._call(tokens);
+    return this.encode(tokens);
   }
   /**
    * Apply Byte-Pair-Encoding (BPE) to a given token. Efficient heap-based priority
@@ -7065,10 +7197,11 @@ var BPE = class extends TokenizerModel_default {
     if (cached !== void 0) {
       return cached;
     }
-    const word = Array.from(token);
+    const characters = Array.from(token);
     if (this.end_of_word_suffix) {
-      word[word.length - 1] += this.end_of_word_suffix;
+      characters[characters.length - 1] += this.end_of_word_suffix;
     }
+    const word = this.continuing_subword_suffix ? characters : resolve_symbols(this, characters);
     let result = [];
     if (word.length > 1) {
       const queue = new PriorityQueue_default((a, b) => a.score < b.score);
@@ -7134,7 +7267,7 @@ var BPE = class extends TokenizerModel_default {
         result[i] += this.continuing_subword_suffix;
       }
     }
-    if (token.length < this.max_length_to_cache) {
+    if (word === characters && token.length < this.max_length_to_cache) {
       this.cache.put(token, result);
     }
     return result;
@@ -7160,95 +7293,117 @@ var BPE = class extends TokenizerModel_default {
    */
   encode(tokens) {
     const output_tokens = [];
+    const resolve_after_merge = this.continuing_subword_suffix || this.bpe !== _BPE.prototype.bpe;
     for (const token of tokens) {
-      if (this.ignore_merges && this.tokens_to_ids.has(token)) {
+      if (this.ignore_merges && model_token_id(this, token) !== void 0) {
         output_tokens.push(token);
         continue;
       }
-      const bpe_token_list = this.bpe(token);
-      for (const t of bpe_token_list) {
-        if (this.tokens_to_ids.has(t)) {
-          output_tokens.push(t);
-        } else if (this.byte_fallback) {
-          const byte_tokens = Array.from(this.text_encoder.encode(t)).map(
-            (x) => `<0x${x.toString(16).toUpperCase().padStart(2, "0")}>`
-          );
-          if (byte_tokens.every((x) => this.tokens_to_ids.has(x))) {
-            output_tokens.push(...byte_tokens);
-          } else if (this.unk_token != null) {
-            output_tokens.push(this.unk_token);
-          }
-        } else if (this.unk_token != null) {
-          output_tokens.push(this.unk_token);
-        }
+      const pieces = this.bpe(token);
+      const symbols = resolve_after_merge ? resolve_symbols(this, pieces) : pieces;
+      for (const symbol of symbols) {
+        output_tokens.push(symbol);
       }
     }
     return output_tokens;
   }
 };
+function merge_key(merge, rank) {
+  const pair = typeof merge === "string" ? merge.split(" ", 3) : merge;
+  if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "string" || typeof pair[1] !== "string") {
+    throw new Error(`Invalid BPE merge at rank ${rank}: expected two tokens`);
+  }
+  return JSON.stringify(pair);
+}
+function lazy_merges(keys) {
+  let pairs;
+  return {
+    configurable: true,
+    enumerable: true,
+    get() {
+      if (keys) {
+        pairs = keys.map((key) => JSON.parse(key));
+        keys = void 0;
+      }
+      return pairs;
+    },
+    set(value) {
+      if (Object.isFrozen(this)) {
+        throw new TypeError("Cannot assign to read only property 'merges'");
+      }
+      pairs = value;
+      keys = void 0;
+    }
+  };
+}
+function resolve_symbols(model2, pieces) {
+  let symbols;
+  let pending_unk = false;
+  for (let i = 0; i < pieces.length; ++i) {
+    const piece = pieces[i];
+    if (model_token_id(model2, piece) !== void 0) {
+      if (!symbols) continue;
+      if (pending_unk) {
+        symbols.push(model2.unk_token);
+        pending_unk = false;
+      }
+      symbols.push(piece);
+      continue;
+    }
+    symbols ??= pieces.slice(0, i);
+    const bytes = model2.byte_fallback ? byte_fallback_tokens(
+      piece,
+      model_byte_tokens(model2),
+      model2.text_encoder
+    ) : null;
+    if (bytes) {
+      symbols.push(...bytes);
+    } else if (model2.unk_token != null) {
+      if (pending_unk && !model2.fuse_unk) symbols.push(model2.unk_token);
+      pending_unk = true;
+    }
+  }
+  if (pending_unk) symbols.push(model2.unk_token);
+  return symbols ?? pieces;
+}
 var BPE_default = BPE;
 var Legacy = class extends TokenizerModel_default {
-  /**
-   * Create a Legacy tokenizer model instance.
-   * @param config The configuration object for Legacy tokenizer model.
-   * @param more_config Additional configuration object for the Legacy tokenizer model.
-   */
-  constructor(config, more_config) {
+  constructor({ vocab, ...config }, {
+    target_lang,
+    bos_token,
+    eos_token,
+    pad_token,
+    unk_token
+  }) {
     super(config);
-    const vocab = config.vocab;
-    this.tokens_to_ids = object_to_map(
-      more_config.target_lang ? vocab[more_config.target_lang] : vocab
-    );
-    this.bos_token = more_config.bos_token;
-    this.bos_token_id = this.tokens_to_ids.get(this.bos_token);
-    this.eos_token = more_config.eos_token;
-    this.eos_token_id = this.tokens_to_ids.get(this.eos_token);
-    this.pad_token = more_config.pad_token;
-    this.pad_token_id = this.tokens_to_ids.get(this.pad_token);
-    this.unk_token = more_config.unk_token;
-    this.unk_token_id = this.tokens_to_ids.get(this.unk_token);
-    this.vocab = new Array(this.tokens_to_ids.size);
-    for (const [key, value] of this.tokens_to_ids) {
-      this.vocab[value] = key;
-    }
+    const tokens = target_lang ? vocab[target_lang] : vocab;
+    load_vocab(this, tokens, unk_token);
+    this.bos_token = bos_token;
+    this.bos_token_id = this.tokens_to_ids.get(bos_token);
+    this.eos_token = eos_token;
+    this.eos_token_id = this.tokens_to_ids.get(eos_token);
+    this.pad_token = pad_token;
+    this.pad_token_id = this.tokens_to_ids.get(pad_token);
   }
   encode(tokens) {
     return tokens;
   }
 };
 var Legacy_default = Legacy;
-function create_tokenizer_model(model_config, config) {
-  switch (model_config.type) {
-    case "WordPiece":
-      return new WordPiece_default(model_config);
-    case "Unigram":
-      return new Unigram_default(model_config, config.eos_token);
-    case "BPE":
-      return new BPE_default(model_config);
-    default:
-      if (model_config.vocab) {
-        if (Array.isArray(model_config.vocab)) {
-          return new Unigram_default(model_config, config.eos_token);
-        } else if (Object.hasOwn(model_config, "continuing_subword_prefix") && Object.hasOwn(model_config, "unk_token")) {
-          if (Object.hasOwn(model_config, "merges")) {
-            return new BPE_default(model_config);
-          } else {
-            return new WordPiece_default(model_config);
-          }
-        } else {
-          return new Legacy_default(model_config, {
-            target_lang: config.target_lang,
-            bos_token: config.bos_token,
-            eos_token: config.eos_token,
-            pad_token: config.pad_token,
-            unk_token: config.unk_token
-          });
-        }
-      }
-      throw new Error(
-        `Unknown TokenizerModel type: ${model_config?.type}`
-      );
+function create_tokenizer_model(model2, config) {
+  const { type, vocab } = model2;
+  if (!vocab) throw new Error(`Unknown TokenizerModel type: ${type}`);
+  const untyped = type == null;
+  if (untyped && "merges" in model2 && Array.isArray(model2.merges) || type === "BPE") {
+    return new BPE_default(model2);
   }
+  if (untyped && "continuing_subword_prefix" in model2 || type === "WordPiece") {
+    return new WordPiece_default2(model2);
+  }
+  if (type === "Unigram" || untyped && Array.isArray(vocab)) {
+    return new Unigram_default(model2, config.eos_token);
+  }
+  return new Legacy_default(model2, config);
 }
 var create_tokenizer_model_default = create_tokenizer_model;
 var PostProcessor = class extends Callable_default {
@@ -7269,58 +7424,264 @@ var PostProcessor = class extends Callable_default {
     return this.post_process(tokens, ...args);
   }
 };
-var PostProcessor_default = PostProcessor;
-var TemplateProcessing = class extends PostProcessor_default {
-  /**
-   * Replaces special tokens in the template with actual tokens.
-   * @param tokens The list of tokens for the first sequence.
-   * @param tokens_pair The list of tokens for the second sequence (optional).
-   * @param add_special_tokens Whether to add the special tokens to the beginning and end of the input.
-   * @returns An object containing the list of tokens with the special tokens replaced with actual tokens.
-   */
-  post_process(tokens, tokens_pair = null, add_special_tokens = true) {
-    const type = tokens_pair === null ? this.config.single : this.config.pair;
-    let processed_tokens = [];
-    let types = [];
-    for (const item of type) {
-      if ("SpecialToken" in item) {
-        if (add_special_tokens) {
-          processed_tokens.push(item.SpecialToken.id);
-          types.push(item.SpecialToken.type_id);
-        }
-      } else if ("Sequence" in item) {
-        if (item.Sequence.id === "A") {
-          processed_tokens = merge_arrays(processed_tokens, tokens);
-          types = merge_arrays(
-            types,
-            new Array(tokens.length).fill(item.Sequence.type_id)
-          );
-        } else if (item.Sequence.id === "B") {
-          processed_tokens = merge_arrays(processed_tokens, tokens_pair);
-          types = merge_arrays(
-            types,
-            new Array(tokens_pair.length).fill(item.Sequence.type_id)
-          );
-        }
+function string_options(add_special_tokens, return_token_type_ids, receiver) {
+  return {
+    add_special_tokens,
+    return_token_type_ids,
+    with_ids: false,
+    special: (text) => text,
+    custom: (processor, input, nested) => Reflect.apply(
+      nested ? processor.post_process : processor,
+      nested ? processor : receiver,
+      [input.tokens, input.tokens_pair, add_special_tokens]
+    )
+  };
+}
+var template = /* @__PURE__ */ Symbol("template");
+var stages = /* @__PURE__ */ Symbol("stages");
+var BuiltinPostProcessor = class extends PostProcessor {
+  post_process(tokens, tokens_pair = null, add_special_tokens = true, context2) {
+    if (!context2) {
+      const options2 = string_options(add_special_tokens, true);
+      return apply_builtin(this, { tokens, tokens_pair }, options2);
+    }
+    const { ids, ids_pair } = context2;
+    const processors = this[stages]?.();
+    if (!this[template] && !processors?.length) {
+      return { tokens, tokens_pair, ids, ids_pair };
+    }
+    const resolve_id = (text) => context2.resolve_id(text);
+    if (processors?.every(is_identity)) {
+      return {
+        tokens,
+        tokens_pair,
+        ids: aligned_ids(tokens, ids) ?? tokens.map(resolve_id),
+        ids_pair: tokens_pair ? aligned_ids(tokens_pair, ids_pair) ?? tokens_pair.map(resolve_id) : void 0
+      };
+    }
+    const options = new EncodingOptions(add_special_tokens, resolve_id);
+    if (!tokens_pair || aligned_ids(tokens_pair, ids_pair)) {
+      const input = options.from_output({ tokens, tokens_pair, ids, ids_pair });
+      return to_output(apply_builtin(this, input, options));
+    }
+    const first = options.attach(tokens, ids);
+    if (!processors) {
+      return to_output(
+        apply_template(this, first, () => options.attach(tokens_pair), options)
+      );
+    }
+    const result = options.custom(
+      processors[0],
+      { tokens: first },
+      true,
+      tokens_pair.slice()
+    );
+    return to_output(apply_sequence(processors, result, options, 1));
+  }
+};
+function apply_template(processor, first, second, options) {
+  const tokens = [];
+  const token_type_ids = options.return_token_type_ids ? [] : void 0;
+  function pair() {
+    if (typeof second === "function") second = second();
+    return second;
+  }
+  const output = {
+    pair: second != null,
+    with_ids: options.with_ids,
+    sequence(id, type_id) {
+      for (const token of id === "A" ? first : pair()) {
+        tokens.push(token);
+        token_type_ids?.push(type_id);
       }
     }
-    return { tokens: processed_tokens, token_type_ids: types };
+  };
+  if (options.add_special_tokens) {
+    output.special = (type_id, text, id) => {
+      tokens.push(options.special(text, id));
+      token_type_ids?.push(type_id);
+    };
+  }
+  processor[template](output);
+  return { tokens, token_type_ids };
+}
+function is_builtin(processor) {
+  return processor instanceof BuiltinPostProcessor && processor.post_process === BuiltinPostProcessor.prototype.post_process;
+}
+function is_builtin_callable(processor) {
+  return processor._call === PostProcessor.prototype._call && is_builtin(processor);
+}
+function is_identity(stage) {
+  return is_builtin(stage) && !stage[template] && (stage[stages]?.().every(is_identity) ?? true);
+}
+function apply_sequence(processors, input, options, start = 0) {
+  for (let i = start; i < processors.length; ++i) {
+    const stage = processors[i];
+    input = is_builtin(stage) ? apply_builtin(stage, input, options) : options.custom(stage, input, true);
+  }
+  return input;
+}
+function apply_builtin(processor, input, options) {
+  const { tokens, tokens_pair } = input;
+  if (processor[template]) {
+    return apply_template(processor, tokens, tokens_pair, options);
+  }
+  if (tokens_pair === void 0 || !options.with_ids) {
+    const types = options.return_token_type_ids && input.token_type_ids;
+    input = { tokens, tokens_pair: tokens_pair ?? null };
+    if (types) input.token_type_ids = types;
+  }
+  const processors = processor[stages]?.();
+  return processors ? apply_sequence(processors, input, options) : input;
+}
+function process_encoding(processor, configured, input, options) {
+  if (processor === configured && is_builtin_callable(processor)) {
+    return apply_builtin(processor, input, options);
+  }
+  return options.custom(processor, input, false);
+}
+function count_special_tokens(processor, configured, pair) {
+  if (processor !== configured || !is_builtin_callable(processor)) return;
+  let count2 = 0;
+  function visit(stage) {
+    if (!is_builtin(stage)) return false;
+    const processors = stage[stages]?.();
+    if (processors) return processors.every(visit);
+    if (!stage[template]) return true;
+    const previous = count2;
+    count2 = 0;
+    stage[template]({
+      pair,
+      with_ids: false,
+      sequence(id) {
+        if (id === "A") count2 += previous;
+      },
+      special() {
+        ++count2;
+      }
+    });
+    pair = false;
+    return true;
+  }
+  return visit(processor) ? count2 : void 0;
+}
+function to_output(input) {
+  const output = {
+    tokens: input.tokens.map((token) => token.text),
+    ids: input.tokens.map((token) => token.id)
+  };
+  if (input.tokens_pair != null) {
+    output.tokens_pair = input.tokens_pair.map((token) => token.text);
+    output.ids_pair = input.tokens_pair.map((token) => token.id);
+  } else if (input.tokens_pair === null) {
+    output.tokens_pair = null;
+  }
+  if (input.token_type_ids) output.token_type_ids = input.token_type_ids;
+  return output;
+}
+function aligned_ids(tokens, ids) {
+  return Array.isArray(ids) && ids.length === tokens.length ? ids : void 0;
+}
+var EncodingOptions = class {
+  constructor(add_special_tokens, resolve_id, return_token_type_ids = true) {
+    this.add_special_tokens = add_special_tokens;
+    this.resolve_id = resolve_id;
+    this.return_token_type_ids = return_token_type_ids;
+    this.with_ids = true;
+  }
+  special(text, id) {
+    return { text, id: id ?? this.resolve_id(text) };
+  }
+  attach(texts, ids) {
+    const valid = aligned_ids(texts, ids);
+    return texts.map((text, i) => this.special(text, valid?.[i]));
+  }
+  type_ids(tokens, output) {
+    if (this.return_token_type_ids) {
+      return aligned_ids(tokens, output.token_type_ids);
+    }
+  }
+  from_output(output) {
+    const { tokens, tokens_pair, ids, ids_pair } = output;
+    return {
+      tokens: this.attach(tokens, ids),
+      tokens_pair: tokens_pair && this.attach(tokens_pair, ids_pair),
+      token_type_ids: this.type_ids(tokens, output)
+    };
+  }
+  custom(processor, input, nested, second = input.tokens_pair && input.tokens_pair.map((token) => token.text)) {
+    const process2 = nested ? processor.post_process.bind(processor) : processor;
+    const first = input.tokens.map((token) => token.text);
+    if (processor.accepts_token_ids || (nested ? is_builtin(processor) : is_builtin_callable(processor))) {
+      const output2 = process2(first, second, this.add_special_tokens, {
+        ids: input.tokens.map((token) => token.id),
+        ids_pair: input.tokens_pair?.map((token) => token.id),
+        resolve_id: this.resolve_id
+      });
+      return this.from_output(output2);
+    }
+    const output = process2(first, second, this.add_special_tokens);
+    const { tokens, tokens_pair } = output;
+    const restore = (texts, original) => {
+      if (original?.length === texts.length && original.every((token, i) => token.text === texts[i])) {
+        return original;
+      }
+      return texts.map((text) => this.special(text));
+    };
+    return {
+      tokens: restore(
+        tokens,
+        tokens === second ? input.tokens_pair : input.tokens
+      ),
+      tokens_pair: tokens_pair && restore(
+        tokens_pair,
+        tokens_pair === first ? input.tokens : input.tokens_pair
+      ),
+      token_type_ids: this.type_ids(tokens, output)
+    };
+  }
+};
+var TemplateProcessing = class extends BuiltinPostProcessor {
+  /** @internal */
+  [template](output) {
+    const items = output.pair ? this.config.pair : this.config.single;
+    for (const item of items) {
+      if ("SpecialToken" in item) {
+        if (!output.special) continue;
+        const { id, type_id = 0 } = item.SpecialToken;
+        const definition = this.config.special_tokens?.[id] ?? item.SpecialToken;
+        const pieces = definition.tokens ?? [id];
+        const ids = output.with_ids ? definition.ids : void 0;
+        for (let i = 0; i < pieces.length; ++i) {
+          output.special(type_id, pieces[i], ids?.[i]);
+        }
+      } else if ("Sequence" in item) {
+        const { id, type_id = 0 } = item.Sequence;
+        if (id === "A" || id === "B") output.sequence(id, type_id);
+      }
+    }
   }
 };
 var TemplateProcessing_default = TemplateProcessing;
-var ByteLevel2 = class extends PostProcessor_default {
-  /**
-   * Post process the given tokens.
-   * @param tokens The list of tokens for the first sequence.
-   * @param tokens_pair The list of tokens for the second sequence (optional).
-   * @returns An object containing the post-processed tokens.
-   */
-  post_process(tokens, tokens_pair = null) {
-    return { tokens, tokens_pair };
-  }
+var ByteLevel3 = class extends BuiltinPostProcessor {
 };
-var ByteLevel_default2 = ByteLevel2;
-var BertProcessing = class extends PostProcessor_default {
+var ByteLevel_default3 = ByteLevel3;
+function write_bert_template(output, cls, sep, variant) {
+  function special(type_id, token) {
+    output.special?.(type_id, token[0], output.with_ids ? token[1] : void 0);
+  }
+  special(0, cls);
+  output.sequence("A", 0);
+  special(0, sep);
+  if (output.pair) {
+    const roberta = variant === "RobertaProcessing";
+    if (roberta) special(0, sep);
+    const type_id = roberta ? 0 : 1;
+    output.sequence("B", type_id);
+    special(type_id, sep);
+  }
+}
+var BertProcessing = class extends BuiltinPostProcessor {
   /**
    * @param config The configuration for the post-processor.
    * @param config.cls The special tokens to add to the beginning of the input.
@@ -7331,32 +7692,13 @@ var BertProcessing = class extends PostProcessor_default {
     this.sep = config.sep;
     this.cls = config.cls;
   }
-  /**
-   * Adds the special tokens to the beginning and end of the input.
-   * @param tokens The input tokens.
-   * @param tokens_pair An optional second set of input tokens.
-   * @param add_special_tokens Whether to add the special tokens to the beginning and end of the input.
-   * @returns The post-processed tokens with the special tokens added to the beginning and end.
-   */
-  post_process(tokens, tokens_pair = null, add_special_tokens = true) {
-    if (add_special_tokens) {
-      tokens = merge_arrays([this.cls[0]], tokens, [this.sep[0]]);
-    }
-    let token_type_ids = new Array(tokens.length).fill(0);
-    if (tokens_pair) {
-      const middle = [];
-      const after = add_special_tokens ? [this.sep[0]] : [];
-      tokens = merge_arrays(tokens, middle, tokens_pair, after);
-      token_type_ids = merge_arrays(
-        token_type_ids,
-        new Array(tokens_pair.length + middle.length + after.length).fill(1)
-      );
-    }
-    return { tokens, token_type_ids };
+  /** @internal */
+  [template](output) {
+    write_bert_template(output, this.cls, this.sep, "BertProcessing");
   }
 };
 var BertProcessing_default = BertProcessing;
-var RobertaProcessing = class extends PostProcessor_default {
+var RobertaProcessing = class extends BuiltinPostProcessor {
   /**
    * @param config The configuration for the post-processor.
    * @param config.cls The special tokens to add to the beginning of the input.
@@ -7367,57 +7709,22 @@ var RobertaProcessing = class extends PostProcessor_default {
     this.sep = config.sep;
     this.cls = config.cls;
   }
-  /**
-   * Adds the special tokens to the beginning and end of the input.
-   * @param tokens The input tokens.
-   * @param tokens_pair An optional second set of input tokens.
-   * @param add_special_tokens Whether to add the special tokens to the beginning and end of the input.
-   * @returns The post-processed tokens with the special tokens added to the beginning and end.
-   */
-  post_process(tokens, tokens_pair, add_special_tokens = true) {
-    if (add_special_tokens) {
-      tokens = merge_arrays([this.cls[0]], tokens, [this.sep[0]]);
-    }
-    let token_type_ids = new Array(tokens.length).fill(0);
-    if (tokens_pair) {
-      const middle = add_special_tokens ? [this.sep[0]] : [];
-      const after = add_special_tokens ? [this.sep[0]] : [];
-      tokens = merge_arrays(tokens, middle, tokens_pair, after);
-      token_type_ids = merge_arrays(
-        token_type_ids,
-        new Array(tokens_pair.length + middle.length + after.length).fill(1)
-      );
-    }
-    return { tokens, token_type_ids };
+  /** @internal */
+  [template](output) {
+    write_bert_template(output, this.cls, this.sep, "RobertaProcessing");
   }
 };
 var RobertaProcessing_default = RobertaProcessing;
-var Sequence3 = class extends PostProcessor_default {
-  /**
-   * Creates a new instance of Sequence post-processor.
-   * @param config The configuration object.
-   */
+var Sequence3 = class extends BuiltinPostProcessor {
   constructor(config) {
     super(config);
-    this.processors = (config.processors ?? []).map((x) => create_post_processor_default(x));
+    this.processors = (config.processors ?? []).map(
+      (x) => create_post_processor_default(x)
+    );
   }
-  /**
-   * Post process the given tokens.
-   * @param tokens The list of tokens for the first sequence.
-   * @param tokens_pair The list of tokens for the second sequence (optional).
-   * @param add_special_tokens Whether to add the special tokens to the beginning and end of the input.
-   * @returns An object containing the post-processed tokens.
-   */
-  post_process(tokens, tokens_pair = null, add_special_tokens = true) {
-    let processed_tokens = { tokens, tokens_pair };
-    for (const processor of this.processors) {
-      processed_tokens = processor.post_process(
-        processed_tokens.tokens,
-        processed_tokens.tokens_pair,
-        add_special_tokens
-      );
-    }
-    return processed_tokens;
+  /** @internal */
+  [stages]() {
+    return this.processors;
   }
 };
 var Sequence_default3 = Sequence3;
@@ -7427,7 +7734,7 @@ function create_post_processor(config) {
     case "TemplateProcessing":
       return new TemplateProcessing_default(config);
     case "ByteLevel":
-      return new ByteLevel_default2(config);
+      return new ByteLevel_default3(config);
     case "BertProcessing":
       return new BertProcessing_default(config);
     case "RobertaProcessing":
@@ -7439,133 +7746,6 @@ function create_post_processor(config) {
   }
 }
 var create_post_processor_default = create_post_processor;
-var Decoder = class extends Callable_default {
-  /**
-   * Creates an instance of `Decoder`.
-   * @param config The configuration object.
-   **/
-  constructor(config) {
-    super();
-    this.config = config;
-    this.added_tokens = [];
-    this.end_of_word_suffix = null;
-    this.trim_offsets = "trim_offsets" in config ? config.trim_offsets : false;
-  }
-  /**
-   * Calls the `decode` method.
-   *
-   * @param tokens The list of tokens.
-   * @returns The decoded string.
-   */
-  _call(tokens) {
-    return this.decode(tokens);
-  }
-  /**
-   * Decodes a list of tokens.
-   * @param tokens The list of tokens.
-   * @returns The decoded string.
-   */
-  decode(tokens) {
-    return this.decode_chain(tokens).join("");
-  }
-};
-var Decoder_default = Decoder;
-var ByteLevel3 = class extends Decoder_default {
-  /**
-   * Create a `ByteLevelDecoder` object.
-   */
-  constructor(config) {
-    super(config);
-    this.byte_decoder = UNICODE_TO_BYTES;
-    this.text_decoder = new TextDecoder("utf-8", {
-      fatal: false,
-      // eslint-disable-next-line @typescript-eslint/naming-convention
-      ignoreBOM: true
-    });
-    this.end_of_word_suffix = null;
-  }
-  /**
-   * Convert an array of tokens to string by decoding each byte.
-   * @param tokens Array of tokens to be decoded.
-   * @returns The decoded string.
-   */
-  convert_tokens_to_string(tokens) {
-    const text = tokens.join("");
-    const byte_array = new Uint8Array(
-      [...text].map((c) => this.byte_decoder[c])
-    );
-    return this.text_decoder.decode(byte_array);
-  }
-  decode_chain(tokens) {
-    const sub_texts = [];
-    let current_sub_text = [];
-    for (const token of tokens) {
-      if (this.added_tokens.find((x) => x.content === token) !== void 0) {
-        if (current_sub_text.length > 0) {
-          sub_texts.push(this.convert_tokens_to_string(current_sub_text));
-          current_sub_text = [];
-        }
-        sub_texts.push(token);
-      } else {
-        current_sub_text.push(token);
-      }
-    }
-    if (current_sub_text.length > 0) {
-      sub_texts.push(this.convert_tokens_to_string(current_sub_text));
-    }
-    return sub_texts;
-  }
-};
-var ByteLevel_default3 = ByteLevel3;
-var WordPiece = class extends Decoder_default {
-  /**
-   * Creates a new instance of WordPieceDecoder.
-   * @param config The configuration object.
-   */
-  constructor(config) {
-    super(config);
-    this.cleanup = config.cleanup;
-  }
-  decode_chain(tokens) {
-    return tokens.map((token, i) => {
-      if (i !== 0) {
-        const prefix = this.config.prefix;
-        if (prefix && token.startsWith(prefix)) {
-          token = token.replace(prefix, "");
-        } else {
-          token = " " + token;
-        }
-      }
-      if (this.cleanup) {
-        token = clean_up_tokenization(token);
-      }
-      return token;
-    });
-  }
-};
-var WordPiece_default2 = WordPiece;
-var Metaspace2 = class extends Decoder_default {
-  /**
-   * Constructs a new MetaspaceDecoder object.
-   * @param config The configuration object for the MetaspaceDecoder.
-   */
-  constructor(config) {
-    super(config);
-    this.replacement = config.replacement ?? "▁";
-  }
-  decode_chain(tokens) {
-    const result = [];
-    for (let i = 0; i < tokens.length; ++i) {
-      let normalized = tokens[i].replaceAll(this.replacement, " ");
-      if (i == 0 && normalized.startsWith(" ")) {
-        normalized = normalized.substring(1);
-      }
-      result.push(normalized);
-    }
-    return result;
-  }
-};
-var Metaspace_default2 = Metaspace2;
 var BPE2 = class extends Decoder_default {
   constructor(config) {
     super(config);
@@ -7581,36 +7761,31 @@ var BPE_default2 = BPE2;
 var CTC = class extends Decoder_default {
   constructor(config) {
     super(config);
-    this.pad_token = config.pad_token ?? "";
-    this.word_delimiter_token = config.word_delimiter_token ?? "";
-    this.cleanup = config.cleanup;
+    this.pad_token = config.pad_token ?? "<pad>";
+    this.word_delimiter_token = config.word_delimiter_token ?? "|";
+    this.cleanup = config.cleanup ?? true;
   }
-  /**
-   * Converts a connectionist-temporal-classification (CTC) output tokens into a single string.
-   * @param tokens Array of tokens to be decoded.
-   * @returns The decoded string.
-   */
   convert_tokens_to_string(tokens) {
-    if (tokens.length === 0) return "";
-    const grouped_tokens = [tokens[0]];
-    for (let i = 1; i < tokens.length; ++i) {
-      if (tokens[i] !== grouped_tokens.at(-1)) {
-        grouped_tokens.push(tokens[i]);
-      }
-    }
-    const filtered_tokens = grouped_tokens.filter(
-      (token) => token !== this.pad_token
-    );
-    let text = filtered_tokens.join("");
-    if (this.cleanup) {
-      text = clean_up_tokenization(text).replaceAll(this.word_delimiter_token, " ").trim();
-    }
-    return text;
+    return decode_ctc(this, tokens).join("");
   }
   decode_chain(tokens) {
-    return [this.convert_tokens_to_string(tokens)];
+    const convert = this.convert_tokens_to_string;
+    return convert === builtin_converter ? decode_ctc(this, tokens) : [Reflect.apply(convert, this, [tokens])];
   }
 };
+var builtin_converter = CTC.prototype.convert_tokens_to_string;
+function decode_ctc(decoder, tokens) {
+  const { pad_token, word_delimiter_token, cleanup } = decoder;
+  const delimiter = word_delimiter_token === "" ? /(?:)/gu : word_delimiter_token;
+  const result = [];
+  for (let i = 0; i < tokens.length; ++i) {
+    if (i > 0 && tokens[i] === tokens[i - 1]) continue;
+    let token = tokens[i].replaceAll(pad_token, "");
+    if (cleanup) token = clean_up_wordpiece(token).replaceAll(delimiter, " ");
+    if (token) result.push(token);
+  }
+  return result;
+}
 var CTC_default = CTC;
 var Sequence4 = class extends Decoder_default {
   /**
@@ -7628,96 +7803,39 @@ var Sequence4 = class extends Decoder_default {
   }
 };
 var Sequence_default4 = Sequence4;
-var Replace3 = class extends Decoder_default {
-  /**
-   * @param config The configuration object for the decoder.
-   */
-  constructor(config) {
-    super(config);
-    this.pattern = create_pattern(this.config.pattern);
-  }
-  decode_chain(tokens) {
-    const content = this.config.content ?? "";
-    const pattern = this.pattern;
-    return pattern === null ? tokens : tokens.map((token) => token.replaceAll(pattern, content));
-  }
-};
-var Replace_default3 = Replace3;
-var Fuse = class extends Decoder_default {
-  decode_chain(tokens) {
-    return [tokens.join("")];
-  }
-};
-var Fuse_default = Fuse;
-var Strip2 = class extends Decoder_default {
-  constructor(config) {
-    super(config);
-    this.content = config.content ?? "";
-    this.start = config.start ?? 0;
-    this.stop = config.stop ?? 0;
-  }
-  decode_chain(tokens) {
-    return tokens.map((token) => {
-      let start_cut = 0;
-      for (let i = 0; i < this.start; ++i) {
-        if (token[i] === this.content) {
-          start_cut = i + 1;
-          continue;
-        } else {
-          break;
-        }
-      }
-      let stop_cut = token.length;
-      for (let i = 0; i < this.stop; ++i) {
-        const index = token.length - i - 1;
-        if (token[index] === this.content) {
-          stop_cut = index;
-          continue;
-        } else {
-          break;
-        }
-      }
-      return token.slice(start_cut, stop_cut);
-    });
-  }
-};
-var Strip_default2 = Strip2;
 var ByteFallback = class extends Decoder_default {
   constructor(config) {
     super(config);
-    this.text_decoder = new TextDecoder();
+    this.text_decoder = new TextDecoder("utf-8", {
+      fatal: true,
+      // eslint-disable-next-line @typescript-eslint/naming-convention
+      ignoreBOM: true
+    });
   }
   decode_chain(tokens) {
     const new_tokens = [];
-    let previous_byte_tokens = [];
+    let bytes = [];
+    const flush_bytes = () => {
+      if (bytes.length === 0) return;
+      try {
+        new_tokens.push(this.text_decoder.decode(Uint8Array.from(bytes)));
+      } catch {
+        for (let i = 0; i < bytes.length; ++i) {
+          new_tokens.push("�");
+        }
+      }
+      bytes = [];
+    };
     for (const token of tokens) {
-      let bytes = null;
-      if (token.length === 6 && token.startsWith("<0x") && token.endsWith(">")) {
-        const byte = parseInt(token.slice(3, 5), 16);
-        if (!isNaN(byte)) {
-          bytes = byte;
-        }
-      }
-      if (bytes !== null) {
-        previous_byte_tokens.push(bytes);
-      } else {
-        if (previous_byte_tokens.length > 0) {
-          const string = this.text_decoder.decode(
-            Uint8Array.from(previous_byte_tokens)
-          );
-          new_tokens.push(string);
-          previous_byte_tokens = [];
-        }
+      const byte = /^<0x[+0-9A-Fa-f][0-9A-Fa-f]>$/.test(token) ? parseInt(token.slice(3, 5), 16) : NaN;
+      if (isNaN(byte)) {
+        flush_bytes();
         new_tokens.push(token);
+      } else {
+        bytes.push(byte);
       }
     }
-    if (previous_byte_tokens.length > 0) {
-      const string = this.text_decoder.decode(
-        Uint8Array.from(previous_byte_tokens)
-      );
-      new_tokens.push(string);
-      previous_byte_tokens = [];
-    }
+    flush_bytes();
     return new_tokens;
   }
 };
@@ -7726,11 +7844,11 @@ function create_decoder(config) {
   if (config === null) return null;
   switch (config.type) {
     case "ByteLevel":
-      return new ByteLevel_default3(config);
+      return new ByteLevel_default(config);
     case "WordPiece":
-      return new WordPiece_default2(config);
+      return new WordPiece_default(config);
     case "Metaspace":
-      return new Metaspace_default2(config);
+      return new Metaspace_default(config);
     case "BPEDecoder":
       return new BPE_default2(config);
     case "CTC":
@@ -7738,11 +7856,11 @@ function create_decoder(config) {
     case "Sequence":
       return new Sequence_default4(config);
     case "Replace":
-      return new Replace_default3(config);
+      return new Replace_default(config);
     case "Fuse":
       return new Fuse_default(config);
     case "Strip":
-      return new Strip_default2(config);
+      return new Strip_default(config);
     case "ByteFallback":
       return new ByteFallback_default(config);
     default:
@@ -7750,8 +7868,10 @@ function create_decoder(config) {
   }
 }
 var create_decoder_default = create_decoder;
-var Tokenizer = class {
+var Tokenizer = class _Tokenizer {
   constructor(tokenizer, config) {
+    this.splitter_unnormalized = new DictionarySplitter_default();
+    this.splitter_normalized = new DictionarySplitter_default();
     const tokenizer_error = validate_object(tokenizer, "Tokenizer", [
       "model",
       "decoder",
@@ -7766,47 +7886,49 @@ var Tokenizer = class {
     if (config_error) {
       throw new Error(config_error);
     }
-    this.tokenizer = tokenizer;
+    const json = tokenizer;
     this.config = config;
-    this.normalizer = create_normalizer_default(this.tokenizer.normalizer);
-    this.pre_tokenizer = create_pre_tokenizer_default(this.tokenizer.pre_tokenizer);
-    this.model = create_tokenizer_model_default(this.tokenizer.model, this.config);
-    this.post_processor = create_post_processor_default(this.tokenizer.post_processor);
-    this.decoder = create_decoder_default(this.tokenizer.decoder);
-    this.special_tokens = [];
+    this.normalizer = create_normalizer_default(json.normalizer);
+    this.pre_tokenizer = create_pre_tokenizer_default(json.pre_tokenizer);
+    this.model = create_tokenizer_model_default(json.model, this.config);
+    this.configured_post_processor = create_post_processor_default(json.post_processor);
+    this.post_processor = this.configured_post_processor;
+    this.decoder = create_decoder_default(json.decoder);
     this.all_special_ids = [];
     this.added_tokens = [];
-    const unnormalized_contents = [];
-    const normalized_contents = [];
     this.added_tokens_map = /* @__PURE__ */ new Map();
-    for (const added_token of this.tokenizer.added_tokens) {
+    const additional_special_tokens = this.config.additional_special_tokens ?? [];
+    const registered_specials = additional_special_tokens.length ? /* @__PURE__ */ new Set() : void 0;
+    for (const added_token of json.added_tokens) {
       const token = new AddedToken_default(added_token);
       this.added_tokens.push(token);
-      this.model.tokens_to_ids.set(token.content, token.id);
-      this.model.vocab[token.id] = token.content;
+      register_added_token(this.model, token.content, token.id);
       if (token.special) {
-        this.special_tokens.push(token.content);
         this.all_special_ids.push(token.id);
+        registered_specials?.add(token.content);
       }
-      this.added_tokens_map.set(token.content, token);
-      if (token.normalized && this.normalizer !== null) {
-        const normalized_content = this.normalizer(token.content);
-        normalized_contents.push(normalized_content);
-        this.added_tokens_map.set(normalized_content, token);
-      } else {
-        unnormalized_contents.push(token.content);
+      if (!token.normalized) {
+        this.splitter_unnormalized.add(token.content, token);
+        this.added_tokens_map.set(token.content, token);
+        continue;
+      }
+      const text = this.normalizer?.(token.content) ?? token.content;
+      const match = this.splitter_normalized.add(text, token);
+      if (text !== token.content && !this.added_tokens_map.has(token.content)) {
+        this.added_tokens_map.set(token.content, token);
+      }
+      if (match && this.added_tokens_map.get(text)?.normalized !== false) {
+        this.added_tokens_map.set(text, match);
       }
     }
-    (this.config.additional_special_tokens ?? []).forEach((token) => {
-      if (!this.special_tokens.includes(token)) this.special_tokens.push(token);
-    });
+    this.config_only_special_tokens = additional_special_tokens.filter(
+      (token) => !registered_specials?.has(token)
+    );
     if (this.decoder) {
       this.decoder.added_tokens = this.added_tokens;
       this.decoder.end_of_word_suffix = this.model.end_of_word_suffix;
     }
-    this.splitter_unnormalized = new DictionarySplitter_default(unnormalized_contents);
-    this.splitter_normalized = new DictionarySplitter_default(normalized_contents);
-    this.remove_space = this.config.remove_space;
+    this.remove_space = this.config.remove_space === true && !this.normalizer && !this.pre_tokenizer;
     this.clean_up_tokenization_spaces = this.config.clean_up_tokenization_spaces ?? true;
     this.do_lowercase_and_remove_accent = this.config.do_lowercase_and_remove_accent ?? false;
   }
@@ -7814,46 +7936,108 @@ var Tokenizer = class {
   encode(text, {
     text_pair = null,
     add_special_tokens = true,
-    return_token_type_ids = null
+    return_token_type_ids = null,
+    truncation = false,
+    max_length = null
   } = {}) {
-    const { tokens, token_type_ids } = this.tokenize_helper(text, {
-      text_pair,
-      add_special_tokens
+    switch (truncation) {
+      case true:
+        truncation = "longest_first";
+        break;
+      case false:
+      case "longest_first":
+      case "only_first":
+      case "only_second":
+        break;
+      default:
+        throw new Error(
+          '`truncation` must be a boolean, "longest_first", "only_first", or "only_second".'
+        );
+    }
+    const occurrence = (text2, added) => ({
+      text: text2,
+      id: added ? added.id : model_token_id(this.model, text2) ?? this.model.unk_token_id
     });
-    const input_ids = tokens.map(
-      (t) => this.added_tokens_map.get(t)?.id ?? this.model.tokens_to_ids.get(t) ?? this.model.unk_token_id
+    let first = this.encode_text(text, occurrence);
+    let second = this.encode_text(text_pair, occurrence);
+    if (truncation) {
+      [first, second] = this.truncate(
+        first,
+        second,
+        truncation,
+        max_length,
+        add_special_tokens
+      );
+    }
+    const { tokens, tokens_pair, token_type_ids } = this.post_process(
+      first,
+      second,
+      add_special_tokens,
+      return_token_type_ids
     );
+    const all = tokens_pair == null ? tokens : tokens.concat(tokens_pair);
     const result = {
-      ids: input_ids,
-      tokens,
-      attention_mask: new Array(input_ids.length).fill(1)
+      ids: all.map((token) => token.id),
+      tokens: all.map((token) => token.text),
+      attention_mask: new Array(all.length).fill(1)
     };
-    if (return_token_type_ids && token_type_ids) {
-      result.token_type_ids = token_type_ids;
+    if (return_token_type_ids) {
+      result.token_type_ids = tokens_pair == null && token_type_ids ? token_type_ids : new Array(all.length).fill(0, 0, tokens.length).fill(1, tokens.length);
     }
     return result;
+  }
+  decode_tokens(ids, skip_special_tokens = false) {
+    const tokens = [];
+    for (const id of ids) {
+      let token_id = Number(id);
+      let token = this.model.vocab[token_id];
+      if (token == null) {
+        token = this.model.unk_token;
+        if (token == null) continue;
+        token_id = this.model.unk_token_id ?? this.model.tokens_to_ids.get(token);
+      }
+      if (skip_special_tokens && (this.all_special_ids.includes(token_id) || this.config_only_special_tokens.includes(token))) {
+        continue;
+      }
+      tokens.push(token);
+    }
+    return tokens;
   }
   decode(token_ids, options = {}) {
     if (!Array.isArray(token_ids) || token_ids.length === 0 || !is_integral_number(token_ids[0])) {
       throw Error("token_ids must be a non-empty array of integers.");
     }
-    let tokens = token_ids.map(
-      (i) => this.model.vocab[Number(i)] ?? this.model.unk_token
-    );
-    if (options.skip_special_tokens) {
-      tokens = tokens.filter((x) => !this.special_tokens.includes(x));
-    }
+    const tokens = this.decode_tokens(token_ids, options.skip_special_tokens);
     let decoded = this.decoder ? this.decoder(tokens) : tokens.join(" ");
-    if (this.decoder && this.decoder.end_of_word_suffix) {
-      decoded = decoded.replaceAll(this.decoder.end_of_word_suffix, " ");
-      if (options.skip_special_tokens) {
-        decoded = decoded.trim();
-      }
+    const suffix = this.decoder?.end_of_word_suffix;
+    if (suffix) decoded = decoded.replaceAll(suffix, " ");
+    const strip_ctc = this.decoder instanceof CTC_default && (this.config.tokenizer_class === "Wav2Vec2CTCTokenizer" || this.config.tokenizer_class === "Wav2Vec2Tokenizer");
+    if (strip_ctc || suffix && options.skip_special_tokens) {
+      decoded = decoded.slice(...python_strip_bounds(decoded));
     }
     if (options.clean_up_tokenization_spaces ?? this.clean_up_tokenization_spaces) {
       decoded = clean_up_tokenization(decoded);
     }
     return decoded;
+  }
+  /**
+   * Decode token IDs incrementally, or return null if decode() is overridden
+   * or the decoder is unsupported.
+   * Each step returns only text that future IDs cannot change. Concatenate the
+   * steps and finish() to get the same text as decode() with these options.
+   * @see https://github.com/huggingface/tokenizers/blob/1fcc90c8c029d32da4349496961976b03a6e063b/tokenizers/tk-encode/src/tokenizer/pipeline/mod.rs#L989-L1067
+   */
+  decode_stream({
+    skip_special_tokens = false,
+    clean_up_tokenization_spaces
+  } = {}) {
+    if (this.decode !== _Tokenizer.prototype.decode) return null;
+    return create_decode_stream(
+      this.decoder,
+      (ids) => this.decode_tokens(ids, skip_special_tokens),
+      clean_up_tokenization_spaces ?? this.clean_up_tokenization_spaces,
+      skip_special_tokens
+    );
   }
   /**
    * Converts a string into a sequence of tokens.
@@ -7862,73 +8046,126 @@ var Tokenizer = class {
    * @returns The list of tokens.
    */
   tokenize(text, { text_pair = null, add_special_tokens = false } = {}) {
-    return this.tokenize_helper(text, { text_pair, add_special_tokens }).tokens;
+    const as_text = (text2) => text2;
+    const input = {
+      tokens: this.encode_text(text, as_text),
+      tokens_pair: this.encode_text(text_pair, as_text)
+    };
+    const processor = this.post_processor;
+    const { tokens, tokens_pair } = processor ? process_encoding(
+      processor,
+      this.configured_post_processor,
+      input,
+      string_options(add_special_tokens, false, this)
+    ) : input;
+    return tokens_pair == null ? tokens : tokens.concat(tokens_pair);
   }
-  encode_text(text) {
-    if (text === null) {
-      return null;
+  apply_legacy_cleanup(text) {
+    if (this.remove_space) {
+      text = collapse_python_whitespace(text);
     }
-    const sections = this.splitter_unnormalized.split(text);
-    sections.forEach((section, i) => {
-      const added_token = this.added_tokens_map.get(section);
-      if (added_token) {
-        if (added_token.lstrip && i > 0) {
-          sections[i - 1] = sections[i - 1].trimEnd();
-        }
-        if (added_token.rstrip && i < sections.length - 1) {
-          sections[i + 1] = sections[i + 1].trimStart();
-        }
-      }
-    });
-    return sections.flatMap((processed_text, section_index) => {
-      if (processed_text.length === 0) {
-        return [];
-      }
-      if (this.added_tokens_map.has(processed_text)) {
-        return [processed_text];
-      }
-      if (this.remove_space === true) {
-        processed_text = processed_text.trim().split(/\s+/).join(" ");
-      }
-      if (this.do_lowercase_and_remove_accent) {
-        processed_text = lowercase_and_remove_accents(processed_text);
-      }
-      if (this.normalizer !== null) {
-        processed_text = this.normalizer(processed_text);
-      }
-      if (processed_text.length === 0) {
-        return [];
-      }
-      const subsections = this.splitter_normalized.split(processed_text);
-      subsections.forEach((subsection, j) => {
-        const added_token = this.added_tokens_map.get(subsection);
-        if (added_token) {
-          if (added_token.lstrip && j > 0) {
-            subsections[j - 1] = subsections[j - 1].trimEnd();
-          }
-          if (added_token.rstrip && j < subsections.length - 1) {
-            subsections[j + 1] = subsections[j + 1].trimStart();
-          }
-        }
-      });
-      return subsections.flatMap((subsection) => {
-        if (subsection.length === 0) {
-          return [];
-        }
-        if (this.added_tokens_map.has(subsection)) {
-          return [subsection];
-        }
-        const section_tokens = this.pre_tokenizer !== null ? this.pre_tokenizer(subsection, {
-          section_index
-        }) : [subsection];
-        return this.model(section_tokens);
-      });
-    });
+    return this.do_lowercase_and_remove_accent ? lowercase_and_remove_accents(text) : text;
   }
-  tokenize_helper(text, { text_pair = null, add_special_tokens = true }) {
-    const tokens1 = this.encode_text(text);
-    const tokens2 = this.encode_text(text_pair || null);
-    return this.post_processor ? this.post_processor(tokens1, tokens2, add_special_tokens) : { tokens: merge_arrays(tokens1 ?? [], tokens2 ?? []) };
+  encode_text(text, make_token) {
+    if (text === null) return null;
+    const raw = this.splitter_unnormalized.split(text);
+    const sections = raw.flatMap((section) => {
+      if (typeof section !== "string") return section;
+      const normalized = this.normalizer ? this.normalizer(this.apply_legacy_cleanup(section)) : section;
+      return this.splitter_normalized.split(normalized);
+    });
+    const tokens = [];
+    for (let i = 0; i < sections.length; ++i) {
+      const section = sections[i];
+      if (typeof section !== "string") {
+        tokens.push(make_token(section.text, section.token));
+        continue;
+      }
+      const piece = this.normalizer ? section : this.apply_legacy_cleanup(section);
+      if (!piece) continue;
+      const inputs = this.pre_tokenizer ? this.pre_tokenizer(piece, { section_index: i }) : [piece];
+      for (const text2 of this.model(inputs)) {
+        tokens.push(make_token(text2));
+      }
+    }
+    return tokens;
+  }
+  post_process(first, second, add_special_tokens, return_token_type_ids = false) {
+    const processor = this.post_processor;
+    const input = { tokens: first, tokens_pair: second };
+    if (!processor) return input;
+    return process_encoding(
+      processor,
+      this.configured_post_processor,
+      input,
+      new EncodingOptions(
+        add_special_tokens,
+        (token) => this.added_tokens_map.get(token)?.id ?? this.model.tokens_to_ids.get(token) ?? this.model.unk_token_id,
+        return_token_type_ids
+      )
+    );
+  }
+  /**
+   * Truncates the sequences before the post-processor adds its special tokens,
+   * reserving room for them. Ported from `truncate_pair` in Rust `tokenizers`
+   * (tokenizers/tk-encode/src/utils/truncation.rs), so the ids match the
+   * Python library's. Truncation is from the right.
+   */
+  truncate(tokens1, tokens2, strategy, max_length, add_special_tokens) {
+    if (!is_integral_number(max_length) || max_length < 0) {
+      throw new Error(
+        "`max_length` must be a non-negative integer when `truncation` is set."
+      );
+    }
+    const processor = this.post_processor;
+    let num_added = 0;
+    if (add_special_tokens && processor) {
+      const pair = tokens2 !== null;
+      num_added = count_special_tokens(
+        processor,
+        this.configured_post_processor,
+        pair
+      );
+      if (num_added === void 0) {
+        const empty = this.post_process([], pair ? [] : null, true);
+        num_added = empty.tokens.length + (empty.tokens_pair?.length ?? 0);
+      }
+    }
+    const budget = Math.max(0, max_length - num_added);
+    if (budget === 0) {
+      return [[], tokens2 === null ? null : []];
+    }
+    const length = tokens1.length + (tokens2?.length ?? 0);
+    if (length <= budget) {
+      return [tokens1, tokens2];
+    }
+    const num_removed = length - budget;
+    if (strategy === "longest_first") {
+      if (tokens2 === null) {
+        return [tokens1.slice(0, tokens1.length - num_removed), null];
+      }
+      let n1 = Math.min(tokens1.length, tokens2.length);
+      let n2 = n1 > budget ? n1 : Math.max(n1, budget - n1);
+      if (n1 + n2 > budget) {
+        n1 = Math.floor(budget / 2);
+        n2 = n1 + budget % 2;
+      }
+      if (tokens1.length > tokens2.length) {
+        [n1, n2] = [n2, n1];
+      }
+      return [tokens1.slice(0, n1), tokens2.slice(0, n2)];
+    }
+    if (strategy === "only_second" && tokens2 === null) {
+      throw new Error("Truncation error: second sequence not provided.");
+    }
+    const target = strategy === "only_first" ? tokens1 : tokens2;
+    if (target.length <= num_removed) {
+      throw new Error(
+        "Truncation error: sequence to truncate is too short to respect `max_length`."
+      );
+    }
+    const truncated = target.slice(0, target.length - num_removed);
+    return strategy === "only_first" ? [truncated, tokens2] : [tokens1, truncated];
   }
   /**
    * Converts a token string to its corresponding token ID.
@@ -7958,19 +8195,11 @@ var Tokenizer = class {
     return decoder;
   }
   /**
-   * Get the underlying vocabulary
-   * @param with_added_tokens Whether to include the added tokens
-   * @returns The vocabulary
+   * Return a copy of the vocabulary. Pass false to get the model's original
+   * IDs, including tokens that also appear in the added vocabulary.
    */
   get_vocab(with_added_tokens = true) {
-    const vocab = /* @__PURE__ */ new Map();
-    for (let i = 0; i < this.model.vocab.length; ++i) {
-      const token = this.model.vocab[i];
-      if (with_added_tokens || !this.added_tokens_map.has(token)) {
-        vocab.set(token, i);
-      }
-    }
-    return vocab;
+    return model_vocab(this.model, with_added_tokens);
   }
 };
 var Tokenizer_default = Tokenizer;
@@ -8045,14 +8274,20 @@ var Token = class {
     this.type = type;
   }
 };
-function isWord(char) {
-  return /\w/.test(char);
+function isWord(code) {
+  return code >= 97 && code <= 122 || // a-z
+  code >= 65 && code <= 90 || // A-Z
+  code >= 48 && code <= 57 || // 0-9
+  code === 95;
 }
-function isInteger(char) {
-  return /[0-9]/.test(char);
+function isInteger(code) {
+  return code >= 48 && code <= 57;
 }
-function isWhitespace(char) {
-  return /\s/.test(char);
+function isWhitespace(code) {
+  if (code <= 32) {
+    return code === 32 || code >= 9 && code <= 13;
+  }
+  return code > 127 && (code === 160 || code === 5760 || code >= 8192 && code <= 8202 || code === 8232 || code === 8233 || code === 8239 || code === 8287 || code === 12288 || code === 65279);
 }
 var ORDERED_MAPPING_TABLE = [
   // Control sequences
@@ -8092,6 +8327,10 @@ var ORDERED_MAPPING_TABLE = [
   // Assignment operator
   ["=", TOKEN_TYPES.Equals]
 ];
+var RULES_BY_FIRST_CHAR_CODE = [];
+for (const rule of ORDERED_MAPPING_TABLE) {
+  (RULES_BY_FIRST_CHAR_CODE[rule[0].charCodeAt(0)] ??= []).push(rule);
+}
 var ESCAPE_CHARACTERS = /* @__PURE__ */ new Map([
   ["n", "\n"],
   // New line
@@ -8112,48 +8351,83 @@ var ESCAPE_CHARACTERS = /* @__PURE__ */ new Map([
   ["\\", "\\"]
   // Backslash
 ]);
-function preprocess(template, options = {}) {
-  if (template.endsWith("\n")) {
-    template = template.slice(0, -1);
+function preprocess(template2, options = {}) {
+  if (template2.endsWith("\n")) {
+    template2 = template2.slice(0, -1);
   }
   if (options.lstrip_blocks) {
-    template = template.replace(/^[ \t]*({[#%-])/gm, "$1");
+    template2 = template2.replace(/^[ \t]*({[#%-])/gm, "$1");
   }
   if (options.trim_blocks) {
-    template = template.replace(/([#%-]})\n/g, "$1");
+    template2 = template2.replace(/([#%-]})\n/g, "$1");
   }
-  return template.replace(
-    /(\s*){%(-?)\s*(?:end)?generation\s*(-?)%}(\s*)/gs,
-    (_, before, lstrip, rstrip, after) => (lstrip ? "" : before) + (rstrip ? "" : after)
-  );
+  let result = "";
+  let lastIndex = 0;
+  for (const match of template2.matchAll(/{%(-?)\s*(?:end)?generation\s*(-?)%}(\s*)/gs)) {
+    const [fullMatch, lstrip, rstrip, after] = match;
+    let endIndex = match.index;
+    while (lstrip && endIndex > lastIndex && isWhitespace(template2.charCodeAt(endIndex - 1))) {
+      --endIndex;
+    }
+    result += template2.slice(lastIndex, endIndex) + (rstrip ? "" : after);
+    lastIndex = match.index + fullMatch.length;
+  }
+  return result + template2.slice(lastIndex);
 }
 function tokenize(source, options = {}) {
   const tokens = [];
   const src = preprocess(source, options);
+  const length = src.length;
   let cursorPosition = 0;
   let curlyBracketDepth = 0;
+  const names = /* @__PURE__ */ new Map();
   const consumeWhile = (predicate) => {
+    const start = cursorPosition;
+    while (predicate(src.charCodeAt(cursorPosition))) {
+      if (++cursorPosition >= length) {
+        throw new SyntaxError("Unexpected end of input");
+      }
+    }
+    return src.slice(start, cursorPosition);
+  };
+  const consumeString = (quote) => {
     let str = "";
-    while (predicate(src[cursorPosition])) {
-      if (src[cursorPosition] === "\\") {
-        ++cursorPosition;
-        if (cursorPosition >= src.length) {
-          throw new SyntaxError("Unexpected end of input");
+    let start = cursorPosition;
+    while (true) {
+      if (cursorPosition >= length) {
+        throw new SyntaxError("Unexpected end of input");
+      }
+      const char = src[cursorPosition];
+      if (char === quote) {
+        break;
+      }
+      ++cursorPosition;
+      if (char !== "\\") {
+        continue;
+      }
+      str += src.slice(start, cursorPosition - 1);
+      if (cursorPosition >= length) {
+        throw new SyntaxError("Unexpected end of input");
+      }
+      const escaped = src[cursorPosition++];
+      if (escaped === "x" || escaped === "u") {
+        const hexLength = escaped === "x" ? 2 : 4;
+        const hex = src.slice(cursorPosition, cursorPosition + hexLength);
+        if (hex.length !== hexLength || /[^0-9a-f]/i.test(hex)) {
+          throw new SyntaxError(`Invalid hexadecimal escape sequence: \\${escaped}${hex}`);
         }
-        const escaped = src[cursorPosition++];
+        str += String.fromCharCode(parseInt(hex, 16));
+        cursorPosition += hexLength;
+      } else {
         const unescaped = ESCAPE_CHARACTERS.get(escaped);
         if (unescaped === void 0) {
           throw new SyntaxError(`Unexpected escaped character: ${escaped}`);
         }
         str += unescaped;
-        continue;
       }
-      str += src[cursorPosition++];
-      if (cursorPosition >= src.length) {
-        throw new SyntaxError("Unexpected end of input");
-      }
+      start = cursorPosition;
     }
-    return str;
+    return str + src.slice(start, cursorPosition);
   };
   const stripTrailingWhitespace = () => {
     const lastToken = tokens.at(-1);
@@ -8165,84 +8439,98 @@ function tokenize(source, options = {}) {
     }
   };
   const skipLeadingWhitespace = () => {
-    while (cursorPosition < src.length && isWhitespace(src[cursorPosition])) {
+    while (cursorPosition < length && isWhitespace(src.charCodeAt(cursorPosition))) {
       ++cursorPosition;
     }
   };
   main:
-    while (cursorPosition < src.length) {
+    while (cursorPosition < length) {
       const lastTokenType = tokens.at(-1)?.type;
       if (lastTokenType === void 0 || lastTokenType === TOKEN_TYPES.CloseStatement || lastTokenType === TOKEN_TYPES.CloseExpression || lastTokenType === TOKEN_TYPES.Comment) {
-        let text = "";
-        while (cursorPosition < src.length && // Keep going until we hit the next Jinja statement or expression
-        !(src[cursorPosition] === "{" && (src[cursorPosition + 1] === "%" || src[cursorPosition + 1] === "{" || src[cursorPosition + 1] === "#"))) {
-          text += src[cursorPosition++];
+        let end = cursorPosition;
+        while (true) {
+          end = src.indexOf("{", end);
+          if (end === -1) {
+            end = length;
+            break;
+          }
+          const next = src[end + 1];
+          if (next === "%" || next === "{" || next === "#") {
+            break;
+          }
+          ++end;
         }
-        if (text.length > 0) {
-          tokens.push(new Token(text, TOKEN_TYPES.Text));
+        if (end > cursorPosition) {
+          tokens.push(new Token(src.slice(cursorPosition, end), TOKEN_TYPES.Text));
+          cursorPosition = end;
           continue;
         }
       }
-      if (src[cursorPosition] === "{" && src[cursorPosition + 1] === "#") {
-        cursorPosition += 2;
-        const stripBefore = src[cursorPosition] === "-";
-        if (stripBefore) {
-          ++cursorPosition;
-        }
-        let comment = "";
-        while (src[cursorPosition] !== "#" || src[cursorPosition + 1] !== "}") {
-          if (cursorPosition + 2 >= src.length) {
+      if (src[cursorPosition] === "{") {
+        const nextChar = src[cursorPosition + 1];
+        if (nextChar === "#") {
+          cursorPosition += 2;
+          const stripBefore = src[cursorPosition] === "-";
+          if (stripBefore) {
+            ++cursorPosition;
+          }
+          const end = src.indexOf("#}", cursorPosition);
+          if (end === -1) {
             throw new SyntaxError("Missing end of comment tag");
           }
-          comment += src[cursorPosition++];
+          let comment = src.slice(cursorPosition, end);
+          const stripAfter = comment.endsWith("-");
+          if (stripAfter) {
+            comment = comment.slice(0, -1);
+          }
+          if (stripBefore) {
+            stripTrailingWhitespace();
+          }
+          tokens.push(new Token(comment, TOKEN_TYPES.Comment));
+          cursorPosition = end + 2;
+          if (stripAfter) {
+            skipLeadingWhitespace();
+          }
+          continue;
         }
-        const stripAfter = comment.endsWith("-");
-        if (stripAfter) {
-          comment = comment.slice(0, -1);
+        if (src[cursorPosition + 2] === "-") {
+          if (nextChar === "%") {
+            stripTrailingWhitespace();
+            tokens.push(new Token("{%", TOKEN_TYPES.OpenStatement));
+            cursorPosition += 3;
+            continue;
+          }
+          if (nextChar === "{") {
+            stripTrailingWhitespace();
+            tokens.push(new Token("{{", TOKEN_TYPES.OpenExpression));
+            curlyBracketDepth = 0;
+            cursorPosition += 3;
+            continue;
+          }
         }
-        if (stripBefore) {
-          stripTrailingWhitespace();
-        }
-        tokens.push(new Token(comment, TOKEN_TYPES.Comment));
-        cursorPosition += 2;
-        if (stripAfter) {
-          skipLeadingWhitespace();
-        }
-        continue;
-      }
-      if (src.slice(cursorPosition, cursorPosition + 3) === "{%-") {
-        stripTrailingWhitespace();
-        tokens.push(new Token("{%", TOKEN_TYPES.OpenStatement));
-        cursorPosition += 3;
-        continue;
-      }
-      if (src.slice(cursorPosition, cursorPosition + 3) === "{{-") {
-        stripTrailingWhitespace();
-        tokens.push(new Token("{{", TOKEN_TYPES.OpenExpression));
-        curlyBracketDepth = 0;
-        cursorPosition += 3;
-        continue;
       }
       consumeWhile(isWhitespace);
-      if (src.slice(cursorPosition, cursorPosition + 3) === "-%}") {
-        tokens.push(new Token("%}", TOKEN_TYPES.CloseStatement));
-        cursorPosition += 3;
-        skipLeadingWhitespace();
-        continue;
-      }
-      if (src.slice(cursorPosition, cursorPosition + 3) === "-}}") {
-        tokens.push(new Token("}}", TOKEN_TYPES.CloseExpression));
-        cursorPosition += 3;
-        skipLeadingWhitespace();
-        continue;
-      }
       const char = src[cursorPosition];
+      if (char === "-" && src[cursorPosition + 2] === "}") {
+        const nextChar = src[cursorPosition + 1];
+        if (nextChar === "%") {
+          tokens.push(new Token("%}", TOKEN_TYPES.CloseStatement));
+          cursorPosition += 3;
+          skipLeadingWhitespace();
+          continue;
+        }
+        if (nextChar === "}") {
+          tokens.push(new Token("}}", TOKEN_TYPES.CloseExpression));
+          cursorPosition += 3;
+          skipLeadingWhitespace();
+          continue;
+        }
+      }
       if (char === "-" || char === "+") {
-        const lastTokenType2 = tokens.at(-1)?.type;
-        if (lastTokenType2 === TOKEN_TYPES.Text || lastTokenType2 === void 0) {
+        if (lastTokenType === TOKEN_TYPES.Text || lastTokenType === void 0) {
           throw new SyntaxError(`Unexpected character: ${char}`);
         }
-        switch (lastTokenType2) {
+        switch (lastTokenType) {
           case TOKEN_TYPES.Identifier:
           case TOKEN_TYPES.NumericLiteral:
           case TOKEN_TYPES.StringLiteral:
@@ -8252,7 +8540,7 @@ function tokenize(source, options = {}) {
           default: {
             ++cursorPosition;
             let num = consumeWhile(isInteger);
-            if (num.length > 0 && src[cursorPosition] === "." && isInteger(src[cursorPosition + 1])) {
+            if (num.length > 0 && src[cursorPosition] === "." && isInteger(src.charCodeAt(cursorPosition + 1))) {
               ++cursorPosition;
               const frac = consumeWhile(isInteger);
               num = `${num}.${frac}`;
@@ -8264,34 +8552,37 @@ function tokenize(source, options = {}) {
           }
         }
       }
-      for (const [seq, type] of ORDERED_MAPPING_TABLE) {
-        if (seq === "}}" && curlyBracketDepth > 0) {
-          continue;
-        }
-        const slice22 = src.slice(cursorPosition, cursorPosition + seq.length);
-        if (slice22 === seq) {
-          tokens.push(new Token(seq, type));
-          if (type === TOKEN_TYPES.OpenExpression) {
-            curlyBracketDepth = 0;
-          } else if (type === TOKEN_TYPES.OpenCurlyBracket) {
-            ++curlyBracketDepth;
-          } else if (type === TOKEN_TYPES.CloseCurlyBracket) {
-            --curlyBracketDepth;
+      const code = src.charCodeAt(cursorPosition);
+      const rules = RULES_BY_FIRST_CHAR_CODE[code];
+      if (rules !== void 0) {
+        for (const [seq, type] of rules) {
+          if (seq === "}}" && curlyBracketDepth > 0) {
+            continue;
           }
-          cursorPosition += seq.length;
-          continue main;
+          if (src.startsWith(seq, cursorPosition)) {
+            tokens.push(new Token(seq, type));
+            if (type === TOKEN_TYPES.OpenExpression) {
+              curlyBracketDepth = 0;
+            } else if (type === TOKEN_TYPES.OpenCurlyBracket) {
+              ++curlyBracketDepth;
+            } else if (type === TOKEN_TYPES.CloseCurlyBracket) {
+              --curlyBracketDepth;
+            }
+            cursorPosition += seq.length;
+            continue main;
+          }
         }
       }
       if (char === "'" || char === '"') {
         ++cursorPosition;
-        const str = consumeWhile((c) => c !== char);
+        const str = consumeString(char);
         tokens.push(new Token(str, TOKEN_TYPES.StringLiteral));
         ++cursorPosition;
         continue;
       }
-      if (isInteger(char)) {
+      if (isInteger(code)) {
         let num = consumeWhile(isInteger);
-        if (tokens.at(-1)?.type !== TOKEN_TYPES.Dot && src[cursorPosition] === "." && isInteger(src[cursorPosition + 1])) {
+        if (lastTokenType !== TOKEN_TYPES.Dot && src[cursorPosition] === "." && isInteger(src.charCodeAt(cursorPosition + 1))) {
           ++cursorPosition;
           const frac = consumeWhile(isInteger);
           num = `${num}.${frac}`;
@@ -8299,8 +8590,14 @@ function tokenize(source, options = {}) {
         tokens.push(new Token(num, TOKEN_TYPES.NumericLiteral));
         continue;
       }
-      if (isWord(char)) {
-        const word = consumeWhile(isWord);
+      if (isWord(code)) {
+        let word = consumeWhile(isWord);
+        const name = names.get(word);
+        if (name === void 0) {
+          names.set(word, word);
+        } else {
+          word = name;
+        }
         tokens.push(new Token(word, TOKEN_TYPES.Identifier));
         continue;
       }
@@ -9169,8 +9466,6 @@ var ContinueControl = class extends Error {
 };
 var EMPTY_BUILTINS = /* @__PURE__ */ new Map();
 var RuntimeValue = class {
-  type = "RuntimeValue";
-  value;
   /**
    * A collection of built-in functions for this type.
    */
@@ -9181,6 +9476,7 @@ var RuntimeValue = class {
    * Creates a new RuntimeValue.
    */
   constructor(value = void 0) {
+    this.type = "RuntimeValue";
     this.value = value;
   }
   /**
@@ -9196,10 +9492,16 @@ var RuntimeValue = class {
   }
 };
 var IntegerValue = class extends RuntimeValue {
-  type = "IntegerValue";
+  constructor(value) {
+    super(value);
+    this.type = "IntegerValue";
+  }
 };
 var FloatValue = class extends RuntimeValue {
-  type = "FloatValue";
+  constructor(value) {
+    super(value);
+    this.type = "FloatValue";
+  }
   toString() {
     if (Object.is(this.value, -0)) {
       return "-0.0";
@@ -9208,8 +9510,11 @@ var FloatValue = class extends RuntimeValue {
   }
 };
 var StringValue = class extends RuntimeValue {
-  type = "StringValue";
   _builtins;
+  constructor(value) {
+    super(value);
+    this.type = "StringValue";
+  }
   get builtins() {
     return this._builtins ??= /* @__PURE__ */ new Map([
       [
@@ -9318,7 +9623,7 @@ var StringValue = class extends RuntimeValue {
           if (sep instanceof NullValue) {
             const text = this.value.trimStart();
             for (const { 0: match, index } of text.matchAll(/\S+/g)) {
-              if (maxsplit.value !== -1 && result.length >= maxsplit.value && index !== void 0) {
+              if (maxsplit.value >= 0 && result.length >= maxsplit.value && index !== void 0) {
                 result.push(match + text.slice(index + match.length));
                 break;
               }
@@ -9329,7 +9634,7 @@ var StringValue = class extends RuntimeValue {
               throw new Error("empty separator");
             }
             result = this.value.split(sep.value);
-            if (maxsplit.value !== -1 && result.length > maxsplit.value) {
+            if (maxsplit.value >= 0 && result.length > maxsplit.value) {
               result.push(result.splice(maxsplit.value).join(sep.value));
             }
           }
@@ -9367,7 +9672,10 @@ var StringValue = class extends RuntimeValue {
   }
 };
 var BooleanValue = class extends RuntimeValue {
-  type = "BooleanValue";
+  constructor(value) {
+    super(value);
+    this.type = "BooleanValue";
+  }
 };
 var NON_ASCII_CHARS = /[\x7f-\uffff]/g;
 function makeAsciiSafe(str) {
@@ -9410,7 +9718,7 @@ function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
       const childrenPadding = basePadding + indentValue;
       if (input.type === "ArrayValue") {
         const core = input.value.map((x) => toJSON(x, options, depth + 1, convertUndefinedToNull));
-        return indent ? `[${childrenPadding}${core.join(`${itemSeparator}${childrenPadding}`)}${basePadding}]` : `[${core.join(itemSeparator)}]`;
+        return indent && core.length > 0 ? `[${childrenPadding}${core.join(`${itemSeparator}${childrenPadding}`)}${basePadding}]` : `[${core.join(itemSeparator)}]`;
       } else {
         let entries = Array.from(input.value.entries());
         if (sortKeys) {
@@ -9424,7 +9732,7 @@ function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
           const v = `${keyStr}${keySeparator}${toJSON(value, options, depth + 1, convertUndefinedToNull)}`;
           return indent ? `${childrenPadding}${v}` : v;
         });
-        return indent ? `{${core.join(itemSeparator)}${basePadding}}` : `{${core.join(itemSeparator)}}`;
+        return indent && core.length > 0 ? `{${core.join(itemSeparator)}${basePadding}}` : `{${core.join(itemSeparator)}}`;
       }
     }
     default:
@@ -9432,8 +9740,11 @@ function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
   }
 }
 var ObjectValue = class extends RuntimeValue {
-  type = "ObjectValue";
   _builtins;
+  constructor(value) {
+    super(value);
+    this.type = "ObjectValue";
+  }
   /**
    * NOTE: necessary to override since all JavaScript arrays are considered truthy,
    * while only non-empty Python arrays are consider truthy.
@@ -9512,18 +9823,60 @@ var ObjectValue = class extends RuntimeValue {
     return toJSON(this, {}, 0, false);
   }
 };
+var LoopValue = class extends ObjectValue {
+  constructor(iteration, length, previtem, nextitem) {
+    super();
+    this.iteration = iteration;
+    this.length = length;
+    this.previtem = previtem;
+    this.nextitem = nextitem;
+  }
+  createEntries() {
+    const i = this.iteration;
+    const length = this.length;
+    return /* @__PURE__ */ new Map([
+      ["index", new IntegerValue(i + 1)],
+      ["index0", new IntegerValue(i)],
+      ["revindex", new IntegerValue(length - i)],
+      ["revindex0", new IntegerValue(length - i - 1)],
+      ["first", new BooleanValue(i === 0)],
+      ["last", new BooleanValue(i === length - 1)],
+      ["length", new IntegerValue(length)],
+      ["previtem", this.previtem ?? new UndefinedValue()],
+      ["nextitem", this.nextitem ?? new UndefinedValue()]
+    ]);
+  }
+};
+Object.defineProperty(LoopValue.prototype, "value", {
+  get() {
+    return this.entries ??= this.createEntries();
+  },
+  set(entries) {
+    this.entries = entries;
+  },
+  configurable: true
+});
 var KeywordArgumentsValue = class extends ObjectValue {
-  type = "KeywordArgumentsValue";
+  constructor(value) {
+    super(value);
+    this.type = "KeywordArgumentsValue";
+  }
 };
 var NamespaceValue = class extends RuntimeValue {
-  type = "NamespaceValue";
+  constructor(value) {
+    super(value);
+    this.type = "NamespaceValue";
+  }
   toString() {
     return toJSON(this, {}, 0, false);
   }
 };
 var ArrayValue = class extends RuntimeValue {
-  type = "ArrayValue";
   _builtins;
+  constructor(value) {
+    super(value);
+    this.type = "ArrayValue";
+  }
   get builtins() {
     return this._builtins ??= /* @__PURE__ */ new Map([["length", new IntegerValue(this.value.length)]]);
   }
@@ -9543,16 +9896,28 @@ var ArrayValue = class extends RuntimeValue {
   }
 };
 var TupleValue = class extends ArrayValue {
-  type = "TupleValue";
+  constructor(value) {
+    super(value);
+    this.type = "TupleValue";
+  }
 };
 var FunctionValue = class extends RuntimeValue {
-  type = "FunctionValue";
+  constructor(value) {
+    super(value);
+    this.type = "FunctionValue";
+  }
 };
 var NullValue = class extends RuntimeValue {
-  type = "NullValue";
+  constructor(value) {
+    super(value);
+    this.type = "NullValue";
+  }
 };
 var UndefinedValue = class extends RuntimeValue {
-  type = "UndefinedValue";
+  constructor(value) {
+    super(value);
+    this.type = "UndefinedValue";
+  }
 };
 function normalizeNamespaceEntry(pair) {
   let values;
@@ -9570,6 +9935,39 @@ function normalizeNamespaceEntry(pair) {
   }
   return [key, value];
 }
+function namespaceBuiltin(args) {
+  const positional = args.slice();
+  let kwargs;
+  if (positional.at(-1) instanceof KeywordArgumentsValue) {
+    kwargs = positional.pop();
+  }
+  if (positional.length > 1) {
+    throw new Error(`namespace expected at most 1 argument, got ${positional.length}`);
+  }
+  const entries = /* @__PURE__ */ new Map();
+  if (positional.length === 1) {
+    const source = positional[0];
+    if (source instanceof ObjectValue) {
+      for (const [key, value] of source.value) {
+        entries.set(key, value);
+      }
+    } else if (source instanceof ArrayValue) {
+      for (const pair of source.value) {
+        const [key, value] = normalizeNamespaceEntry(pair);
+        entries.set(key.value, value);
+      }
+    } else {
+      throw new Error(`'${source.type}' object is not iterable`);
+    }
+  }
+  if (kwargs) {
+    for (const [key, value] of kwargs.value) {
+      entries.set(key, value);
+    }
+  }
+  return new NamespaceValue(entries);
+}
+var CALL_BLOCK_SCOPE = /* @__PURE__ */ Symbol("callBlockScope");
 var _Environment = class {
   constructor(parent) {
     this.parent = parent;
@@ -9577,43 +9975,10 @@ var _Environment = class {
   /**
    * The variables declared in this environment.
    */
-  variables = /* @__PURE__ */ new Map([
-    [
-      "namespace",
-      new FunctionValue((args) => {
-        const positional = args.slice();
-        let kwargs;
-        if (positional.at(-1) instanceof KeywordArgumentsValue) {
-          kwargs = positional.pop();
-        }
-        if (positional.length > 1) {
-          throw new Error(`namespace expected at most 1 argument, got ${positional.length}`);
-        }
-        const entries = /* @__PURE__ */ new Map();
-        if (positional.length === 1) {
-          const source = positional[0];
-          if (source instanceof ObjectValue) {
-            for (const [key, value] of source.value) {
-              entries.set(key, value);
-            }
-          } else if (source instanceof ArrayValue) {
-            for (const pair of source.value) {
-              const [key, value] = normalizeNamespaceEntry(pair);
-              entries.set(key.value, value);
-            }
-          } else {
-            throw new Error(`'${source.type}' object is not iterable`);
-          }
-        }
-        if (kwargs) {
-          for (const [key, value] of kwargs.value) {
-            entries.set(key, value);
-          }
-        }
-        return new NamespaceValue(entries);
-      })
-    ]
-  ]);
+  variables = (/* @__PURE__ */ new Map()).set(
+    "namespace",
+    new FunctionValue(namespaceBuiltin)
+  );
   tests = _Environment.TESTS;
   /**
    * Set the value of a variable in the current environment.
@@ -9644,7 +10009,7 @@ var _Environment = class {
   /**
    * Resolve the environment in which the variable is declared.
    * @param {string} name The name of the variable.
-   * @returns {Environment} The environment in which the variable is declared.
+   * @returns {Environment | undefined} The environment containing the variable, if declared.
    */
   resolve(name) {
     if (this.variables.has(name)) {
@@ -9653,11 +10018,11 @@ var _Environment = class {
     if (this.parent) {
       return this.parent.resolve(name);
     }
-    throw new Error(`Unknown variable: ${name}`);
+    return void 0;
   }
   lookupVariable(name) {
     try {
-      return this.resolve(name).variables.get(name) ?? new UndefinedValue();
+      return this.resolve(name)?.variables.get(name) ?? new UndefinedValue();
     } catch {
       return new UndefinedValue();
     }
@@ -9801,7 +10166,7 @@ function getParameterDescriptor(argument) {
   return { name: keywordArgument.key.value, defaultValue: keywordArgument.value };
 }
 function isSpecialMacroArgument(name) {
-  return name === "kwargs" || name === "varargs";
+  return name === "caller" || name === "kwargs" || name === "varargs";
 }
 function findAccessedSpecialMacroArguments(parameters, body) {
   const declared = /* @__PURE__ */ new Set();
@@ -9947,6 +10312,16 @@ function findAccessedSpecialMacroArguments(parameters, body) {
   visit(body);
   return accessed;
 }
+var ACCESSED_SPECIAL_ARGUMENTS = /* @__PURE__ */ new WeakMap();
+function getAccessedSpecialMacroArguments(node) {
+  let accessed = ACCESSED_SPECIAL_ARGUMENTS.get(node);
+  if (accessed === void 0) {
+    const parameters = node.type === "Macro" ? node.args : node.callerArgs ?? [];
+    accessed = findAccessedSpecialMacroArguments(parameters, node.body);
+    ACCESSED_SPECIAL_ARGUMENTS.set(node, accessed);
+  }
+  return accessed;
+}
 var Interpreter = class {
   global;
   constructor(env2) {
@@ -9962,48 +10337,29 @@ var Interpreter = class {
    * Evaluates expressions following the binary operation type.
    */
   evaluateBinaryExpression(node, environment) {
+    const operator = node.operator.value;
     const left = this.evaluate(node.left, environment);
-    switch (node.operator.value) {
+    switch (operator) {
       case "and":
         return left.__bool__().value ? this.evaluate(node.right, environment) : left;
       case "or":
         return left.__bool__().value ? left : this.evaluate(node.right, environment);
     }
     const right = this.evaluate(node.right, environment);
-    switch (node.operator.value) {
+    switch (operator) {
       case "==":
         return new BooleanValue(left.value == right.value);
       case "!=":
         return new BooleanValue(left.value != right.value);
     }
-    if (left instanceof UndefinedValue || right instanceof UndefinedValue) {
-      if (right instanceof UndefinedValue && ["in", "not in"].includes(node.operator.value)) {
-        return new BooleanValue(node.operator.value === "not in");
-      }
-      throw new Error(`Cannot perform operation ${node.operator.value} on undefined values`);
-    } else if (left instanceof NullValue || right instanceof NullValue) {
-      throw new Error("Cannot perform operation on null values");
-    } else if (node.operator.value === "~") {
-      return new StringValue(left.value.toString() + right.value.toString());
-    } else if (node.operator.value === "**" && isNumericLikeValue(left) && isNumericLikeValue(right)) {
-      const a = getNumericValue(left);
-      const b = getNumericValue(right);
-      if (a === 0 && b < 0) {
-        throw new Error("0.0 cannot be raised to a negative power");
-      }
-      const result = a ** b;
-      if (!Number.isFinite(result)) {
-        throw new Error("Exponentiation result is not a finite real number");
-      }
-      const isFloat = left instanceof FloatValue || right instanceof FloatValue || b < 0;
-      return isFloat ? new FloatValue(result) : new IntegerValue(result);
-    } else if ((left instanceof IntegerValue || left instanceof FloatValue) && (right instanceof IntegerValue || right instanceof FloatValue)) {
+    if ((left instanceof IntegerValue || left instanceof FloatValue) && (right instanceof IntegerValue || right instanceof FloatValue) && // These two operators are handled (for all operand types) below
+    operator !== "~" && operator !== "**") {
       const a = left.value, b = right.value;
-      switch (node.operator.value) {
+      switch (operator) {
         case "+":
         case "-":
         case "*": {
-          const res = node.operator.value === "+" ? a + b : node.operator.value === "-" ? a - b : a * b;
+          const res = operator === "+" ? a + b : operator === "-" ? a - b : a * b;
           const isFloat = left instanceof FloatValue || right instanceof FloatValue;
           return isFloat ? new FloatValue(res) : new IntegerValue(res);
         }
@@ -10028,14 +10384,40 @@ var Interpreter = class {
         case "<=":
           return new BooleanValue(a <= b);
       }
+    } else if (left instanceof UndefinedValue || right instanceof UndefinedValue) {
+      if (right instanceof UndefinedValue && ["in", "not in"].includes(operator)) {
+        return new BooleanValue(operator === "not in");
+      }
+      if (operator === "~" && !(left instanceof NullValue || right instanceof NullValue)) {
+        const lhs = left instanceof UndefinedValue ? "" : left.value.toString();
+        const rhs = right instanceof UndefinedValue ? "" : right.value.toString();
+        return new StringValue(lhs + rhs);
+      }
+      throw new Error(`Cannot perform operation ${operator} on undefined values`);
+    } else if (left instanceof NullValue || right instanceof NullValue) {
+      throw new Error("Cannot perform operation on null values");
+    } else if (operator === "~") {
+      return new StringValue(left.value.toString() + right.value.toString());
+    } else if (operator === "**" && isNumericLikeValue(left) && isNumericLikeValue(right)) {
+      const a = getNumericValue(left);
+      const b = getNumericValue(right);
+      if (a === 0 && b < 0) {
+        throw new Error("0.0 cannot be raised to a negative power");
+      }
+      const result = a ** b;
+      if (!Number.isFinite(result)) {
+        throw new Error("Exponentiation result is not a finite real number");
+      }
+      const isFloat = left instanceof FloatValue || right instanceof FloatValue || b < 0;
+      return isFloat ? new FloatValue(result) : new IntegerValue(result);
     } else if (left instanceof ArrayValue && right instanceof ArrayValue) {
-      switch (node.operator.value) {
+      switch (operator) {
         case "+":
           return new ArrayValue(left.value.concat(right.value));
       }
     } else if (right instanceof ArrayValue) {
       const member = right.value.find((x) => x.value === left.value) !== void 0;
-      switch (node.operator.value) {
+      switch (operator) {
         case "in":
           return new BooleanValue(member);
         case "not in":
@@ -10043,13 +10425,13 @@ var Interpreter = class {
       }
     }
     if (left instanceof StringValue || right instanceof StringValue) {
-      switch (node.operator.value) {
+      switch (operator) {
         case "+":
           return new StringValue(left.value.toString() + right.value.toString());
       }
     }
     if (left instanceof StringValue && right instanceof StringValue) {
-      switch (node.operator.value) {
+      switch (operator) {
         case "in":
           return new BooleanValue(right.value.includes(left.value));
         case "not in":
@@ -10057,14 +10439,35 @@ var Interpreter = class {
       }
     }
     if (left instanceof StringValue && right instanceof ObjectValue) {
-      switch (node.operator.value) {
+      switch (operator) {
         case "in":
           return new BooleanValue(right.value.has(left.value));
         case "not in":
           return new BooleanValue(!right.value.has(left.value));
       }
     }
-    throw new SyntaxError(`Unknown operator "${node.operator.value}" between ${left.type} and ${right.type}`);
+    throw new SyntaxError(`Unknown operator "${operator}" between ${left.type} and ${right.type}`);
+  }
+  /**
+   * Evaluates the arguments of a call in the calling convention of FunctionValue: the positional arguments,
+   * followed by a single KeywordArgumentsValue with all keyword arguments (if there are any).
+   */
+  evaluateCallArguments(args, environment) {
+    for (const argument of args) {
+      const type = argument.type;
+      if (type === "KeywordArgumentExpression" || type === "SpreadExpression" || type === "KeywordSpreadExpression") {
+        const [positionalArguments2, keywordArguments] = this.evaluateArguments(args, environment);
+        if (keywordArguments.size > 0) {
+          positionalArguments2.push(new KeywordArgumentsValue(keywordArguments));
+        }
+        return positionalArguments2;
+      }
+    }
+    const positionalArguments = new Array(args.length);
+    for (let i = 0; i < args.length; ++i) {
+      positionalArguments[i] = this.evaluate(args[i], environment);
+    }
+    return positionalArguments;
   }
   evaluateArguments(args, environment) {
     const positionalArguments = [];
@@ -10198,7 +10601,7 @@ var Interpreter = class {
           case "abs":
             return operand instanceof IntegerValue ? new IntegerValue(Math.abs(operand.value)) : new FloatValue(Math.abs(operand.value));
           case "int":
-            return new IntegerValue(Math.floor(operand.value));
+            return new IntegerValue(Math.trunc(operand.value) + 0);
           case "float":
             return new FloatValue(operand.value);
           case "string":
@@ -10304,7 +10707,7 @@ var Interpreter = class {
           const val = filterName === "int" ? parseInt(operand.value, 10) : parseFloat(operand.value);
           return isNaN(val) ? defaultValue : filterName === "int" ? new IntegerValue(val) : new FloatValue(val);
         } else if (operand instanceof IntegerValue || operand instanceof FloatValue) {
-          return operand;
+          return filterName === "int" ? new IntegerValue(Math.trunc(operand.value) + 0) : new FloatValue(operand.value);
         } else if (operand instanceof BooleanValue) {
           return filterName === "int" ? new IntegerValue(operand.value ? 1 : 0) : new FloatValue(operand.value ? 1 : 0);
         } else {
@@ -10408,13 +10811,13 @@ var Interpreter = class {
           case "indent": {
             const [args, kwargs] = this.evaluateArguments(filter.args, environment);
             const width = args.at(0) ?? kwargs.get("width") ?? new IntegerValue(4);
-            if (!(width instanceof IntegerValue)) {
-              throw new Error("width must be a number");
+            if (!(width instanceof IntegerValue || width instanceof StringValue)) {
+              throw new Error("width must be an integer or a string");
             }
             const first = args.at(1) ?? kwargs.get("first") ?? new BooleanValue(false);
             const blank = args.at(2) ?? kwargs.get("blank") ?? new BooleanValue(false);
             const lines = operand.value.split("\n");
-            const indent = " ".repeat(width.value);
+            const indent = width instanceof StringValue ? width.value : " ".repeat(Math.max(0, width.value));
             const indented = lines.map(
               (x, i) => !first.value && i === 0 || !blank.value && x.length === 0 ? x : indent + x
             );
@@ -10433,11 +10836,7 @@ var Interpreter = class {
       } else if (operand instanceof ObjectValue) {
         const builtin = operand.builtins.get(filterName);
         if (builtin && builtin instanceof FunctionValue) {
-          const [args, kwargs] = this.evaluateArguments(filter.args, environment);
-          if (kwargs.size > 0) {
-            args.push(new KeywordArgumentsValue(kwargs));
-          }
-          return builtin.value(args, environment);
+          return builtin.value(this.evaluateCallArguments(filter.args, environment), environment);
         }
         throw new Error(`Unknown ObjectValue filter: ${filterName}`);
       } else {
@@ -10482,7 +10881,7 @@ var Interpreter = class {
     const argument = this.evaluate(node.argument, environment);
     switch (node.operator.value) {
       case "not":
-        return new BooleanValue(!argument.value);
+        return new BooleanValue(!argument.__bool__().value);
       case "+":
       case "-": {
         const sign = node.operator.value === "-" ? -1 : 1;
@@ -10505,23 +10904,45 @@ var Interpreter = class {
     return this.evaluateBlock(program.body, environment);
   }
   evaluateBlock(statements, environment) {
+    return new StringValue(this.renderBlock(statements, environment));
+  }
+  /**
+   * Jinja templates always evaluate to a String, so we accumulate the result of each statement into a final string.
+   */
+  renderBlock(statements, environment) {
     let result = "";
-    for (const statement of statements) {
-      const lastEvaluated = this.evaluate(statement, environment);
-      if (lastEvaluated.type !== "NullValue" && lastEvaluated.type !== "UndefinedValue") {
-        result += lastEvaluated.toString();
+    for (let i = 0; i < statements.length; ++i) {
+      const statement = statements[i];
+      switch (statement.type) {
+        case "StringLiteral":
+          result += statement.value;
+          break;
+        case "If":
+          result += this.renderIf(statement, environment);
+          break;
+        case "For":
+          result += this.renderFor(statement, environment);
+          break;
+        case "Set":
+          this.executeSet(statement, environment);
+          break;
+        case "Comment":
+          break;
+        default: {
+          const evaluated = this.evaluate(statement, environment);
+          if (evaluated.type !== "NullValue" && evaluated.type !== "UndefinedValue") {
+            result += evaluated.toString();
+          }
+        }
       }
     }
-    return new StringValue(result);
+    return result;
   }
   evaluateIdentifier(node, environment) {
     return environment.lookupVariable(node.value);
   }
   evaluateCallExpression(expr, environment) {
-    const [args, kwargs] = this.evaluateArguments(expr.args, environment);
-    if (kwargs.size > 0) {
-      args.push(new KeywordArgumentsValue(kwargs));
-    }
+    const args = this.evaluateCallArguments(expr.args, environment);
     const fn2 = this.evaluate(expr.callee, environment);
     if (fn2.type !== "FunctionValue") {
       throw new Error(`Cannot call something that is not a function: got ${fn2.type}`);
@@ -10572,9 +10993,11 @@ var Interpreter = class {
       value = object.value.get(property.value) ?? (object instanceof ObjectValue ? object.builtins.get(property.value) : void 0);
     } else if (object instanceof ArrayValue || object instanceof StringValue) {
       if (property instanceof IntegerValue) {
-        value = object.value.at(property.value);
         if (object instanceof StringValue) {
-          value = new StringValue(object.value.at(property.value));
+          const character = object.value.at(property.value);
+          value = character === void 0 ? void 0 : new StringValue(character);
+        } else {
+          value = object.value.at(property.value);
         }
       } else if (property instanceof StringValue) {
         value = object.builtins.get(property.value);
@@ -10589,7 +11012,7 @@ var Interpreter = class {
     }
     return value instanceof RuntimeValue ? value : new UndefinedValue();
   }
-  evaluateSet(node, environment) {
+  executeSet(node, environment) {
     const rhs = node.value ? this.evaluate(node.value, environment) : this.evaluateBlock(node.body, environment);
     if (node.assignee.type === "Identifier") {
       const variableName = node.assignee.value;
@@ -10623,13 +11046,29 @@ var Interpreter = class {
     } else {
       throw new Error(`Invalid LHS inside assignment expression: ${JSON.stringify(node.assignee)}`);
     }
-    return new NullValue();
   }
-  evaluateIf(node, environment) {
+  renderIf(node, environment) {
     const test = this.evaluate(node.test, environment);
-    return this.evaluateBlock(test.__bool__().value ? node.body : node.alternate, environment);
+    return this.renderBlock(test.__bool__().value ? node.body : node.alternate, environment);
   }
-  evaluateFor(node, environment) {
+  /**
+   * Assign the current item of a for loop to its loop variable(s).
+   */
+  bindLoopVariable(loopvar, current, scope) {
+    if (loopvar.type === "Identifier") {
+      scope.setVariable(loopvar.value, current);
+    } else {
+      const targets = loopvar.value;
+      const values = current.value;
+      for (let j = 0; j < targets.length; ++j) {
+        if (targets[j].type !== "Identifier") {
+          throw new Error(`Cannot unpack non-identifier type: ${targets[j].type}`);
+        }
+        scope.setVariable(targets[j].value, values[j]);
+      }
+    }
+  }
+  renderFor(node, environment) {
     const scope = new Environment(environment);
     let test, iterable;
     if (node.iterable.type === "SelectExpression") {
@@ -10645,63 +11084,53 @@ var Interpreter = class {
     if (iterable instanceof ObjectValue) {
       iterable = iterable.keys();
     }
-    const items = [];
-    const scopeUpdateFunctions = [];
-    for (let i = 0; i < iterable.value.length; ++i) {
-      const loopScope = new Environment(scope);
-      const current = iterable.value[i];
-      let scopeUpdateFunction;
-      if (node.loopvar.type === "Identifier") {
-        scopeUpdateFunction = (scope2) => scope2.setVariable(node.loopvar.value, current);
-      } else if (node.loopvar.type === "TupleLiteral") {
-        const loopvar = node.loopvar;
-        if (current.type !== "ArrayValue") {
-          throw new Error(`Cannot unpack non-iterable type: ${current.type}`);
-        }
-        const c = current;
-        if (loopvar.value.length !== c.value.length) {
-          throw new Error(`Too ${loopvar.value.length > c.value.length ? "few" : "many"} items to unpack`);
-        }
-        scopeUpdateFunction = (scope2) => {
-          for (let j = 0; j < loopvar.value.length; ++j) {
-            if (loopvar.value[j].type !== "Identifier") {
-              throw new Error(`Cannot unpack non-identifier type: ${loopvar.value[j].type}`);
-            }
-            scope2.setVariable(loopvar.value[j].value, c.value[j]);
+    const loopvar = node.loopvar;
+    const candidates = iterable.value;
+    let items;
+    if (loopvar.type === "Identifier" && !test) {
+      items = candidates.slice();
+    } else {
+      items = [];
+      for (let i = 0; i < candidates.length; ++i) {
+        const current = candidates[i];
+        if (loopvar.type === "TupleLiteral") {
+          if (current.type !== "ArrayValue") {
+            throw new Error(`Cannot unpack non-iterable type: ${current.type}`);
           }
-        };
-      } else {
-        throw new Error(`Invalid loop variable(s): ${node.loopvar.type}`);
-      }
-      if (test) {
-        scopeUpdateFunction(loopScope);
-        const testValue = this.evaluate(test, loopScope);
-        if (!testValue.__bool__().value) {
-          continue;
+          const expected = loopvar.value.length;
+          const actual = current.value.length;
+          if (expected !== actual) {
+            throw new Error(`Too ${expected > actual ? "few" : "many"} items to unpack`);
+          }
+        } else if (loopvar.type !== "Identifier") {
+          throw new Error(`Invalid loop variable(s): ${loopvar.type}`);
         }
+        if (test) {
+          const loopScope = new Environment(scope);
+          this.bindLoopVariable(loopvar, current, loopScope);
+          const testValue = this.evaluate(test, loopScope);
+          if (!testValue.__bool__().value) {
+            continue;
+          }
+        }
+        items.push(current);
       }
-      items.push(current);
-      scopeUpdateFunctions.push(scopeUpdateFunction);
     }
     let result = "";
     let noIteration = true;
     for (let i = 0; i < items.length; ++i) {
-      const loop = /* @__PURE__ */ new Map([
-        ["index", new IntegerValue(i + 1)],
-        ["index0", new IntegerValue(i)],
-        ["revindex", new IntegerValue(items.length - i)],
-        ["revindex0", new IntegerValue(items.length - i - 1)],
-        ["first", new BooleanValue(i === 0)],
-        ["last", new BooleanValue(i === items.length - 1)],
-        ["length", new IntegerValue(items.length)],
-        ["previtem", i > 0 ? items[i - 1] : new UndefinedValue()],
-        ["nextitem", i < items.length - 1 ? items[i + 1] : new UndefinedValue()]
-      ]);
-      scope.setVariable("loop", new ObjectValue(loop));
-      scopeUpdateFunctions[i](scope);
+      scope.setVariable(
+        "loop",
+        new LoopValue(
+          i,
+          items.length,
+          i > 0 ? items[i - 1] : void 0,
+          i < items.length - 1 ? items[i + 1] : void 0
+        )
+      );
+      this.bindLoopVariable(loopvar, items[i], scope);
       try {
-        const evaluated = this.evaluateBlock(node.body, scope);
-        result += evaluated.value;
+        result += this.renderBlock(node.body, scope);
       } catch (err) {
         if (err instanceof ContinueControl) {
           continue;
@@ -10714,10 +11143,9 @@ var Interpreter = class {
       noIteration = false;
     }
     if (noIteration) {
-      const defaultEvaluated = this.evaluateBlock(node.defaultBlock, scope);
-      result += defaultEvaluated.value;
+      result += this.renderBlock(node.defaultBlock, scope);
     }
-    return new StringValue(result);
+    return result;
   }
   /**
    * Bind every parameter name and special argument before evaluating defaults,
@@ -10760,11 +11188,17 @@ var Interpreter = class {
    * See https://jinja.palletsprojects.com/en/3.1.x/templates/#macros for more information.
    */
   evaluateMacro(node, environment) {
-    const specialArguments = findAccessedSpecialMacroArguments(node.args, node.body);
+    const specialArguments = getAccessedSpecialMacroArguments(node);
     environment.setVariable(
       node.name.value,
-      new FunctionValue((args, scope) => {
-        const macroScope = new Environment(scope);
+      new FunctionValue((args, callSite) => {
+        let parent = environment;
+        if (specialArguments.has("caller")) {
+          const caller = callSite[CALL_BLOCK_SCOPE] ? callSite.variables.get("caller") : void 0;
+          parent = new Environment(environment);
+          parent.setVariable("caller", caller ?? new UndefinedValue());
+        }
+        const macroScope = new Environment(parent);
         this.bindMacroArguments(`'${node.name.value}'`, node.args, specialArguments, args, macroScope);
         return this.evaluateBlock(node.body, macroScope);
       })
@@ -10773,7 +11207,7 @@ var Interpreter = class {
   }
   evaluateCallStatement(node, environment) {
     const parameters = node.callerArgs ?? [];
-    const specialArguments = findAccessedSpecialMacroArguments(parameters, node.body);
+    const specialArguments = getAccessedSpecialMacroArguments(node);
     const callerFn = new FunctionValue((callerArguments) => {
       const callBlockEnv = new Environment(environment);
       this.bindMacroArguments("None", parameters, specialArguments, callerArguments, callBlockEnv);
@@ -10786,6 +11220,7 @@ var Interpreter = class {
       throw new Error(`Cannot call something that is not a function: got ${fn2.type}`);
     }
     const newEnv = new Environment(environment);
+    newEnv[CALL_BLOCK_SCOPE] = true;
     newEnv.setVariable("caller", callerFn);
     return fn2.value(macroArgs, newEnv);
   }
@@ -10798,28 +11233,28 @@ var Interpreter = class {
       return new UndefinedValue();
     }
     switch (statement.type) {
-      case "Program":
-        return this.evalProgram(statement, environment);
-      case "Set":
-        return this.evaluateSet(statement, environment);
-      case "If":
-        return this.evaluateIf(statement, environment);
-      case "For":
-        return this.evaluateFor(statement, environment);
-      case "Macro":
-        return this.evaluateMacro(statement, environment);
-      case "CallStatement":
-        return this.evaluateCallStatement(statement, environment);
-      case "Break":
-        throw new BreakControl();
-      case "Continue":
-        throw new ContinueControl();
+      case "Identifier":
+        return this.evaluateIdentifier(statement, environment);
       case "IntegerLiteral":
         return new IntegerValue(statement.value);
-      case "FloatLiteral":
-        return new FloatValue(statement.value);
+      case "BinaryExpression":
+        return this.evaluateBinaryExpression(statement, environment);
       case "StringLiteral":
         return new StringValue(statement.value);
+      case "MemberExpression":
+        return this.evaluateMemberExpression(statement, environment);
+      case "CallExpression":
+        return this.evaluateCallExpression(statement, environment);
+      case "FilterExpression":
+        return this.evaluateFilterExpression(statement, environment);
+      case "TestExpression":
+        return this.evaluateTestExpression(statement, environment);
+      case "Ternary":
+        return this.evaluateTernaryExpression(statement, environment);
+      case "UnaryExpression":
+        return this.evaluateUnaryExpression(statement, environment);
+      case "FloatLiteral":
+        return new FloatValue(statement.value);
       case "ArrayLiteral":
         return new ArrayValue(statement.value.map((x) => this.evaluate(x, environment)));
       case "TupleLiteral":
@@ -10835,28 +11270,29 @@ var Interpreter = class {
         }
         return new ObjectValue(mapping);
       }
-      case "Identifier":
-        return this.evaluateIdentifier(statement, environment);
-      case "CallExpression":
-        return this.evaluateCallExpression(statement, environment);
-      case "MemberExpression":
-        return this.evaluateMemberExpression(statement, environment);
-      case "UnaryExpression":
-        return this.evaluateUnaryExpression(statement, environment);
-      case "BinaryExpression":
-        return this.evaluateBinaryExpression(statement, environment);
-      case "FilterExpression":
-        return this.evaluateFilterExpression(statement, environment);
-      case "FilterStatement":
-        return this.evaluateFilterStatement(statement, environment);
-      case "TestExpression":
-        return this.evaluateTestExpression(statement, environment);
       case "SelectExpression":
         return this.evaluateSelectExpression(statement, environment);
-      case "Ternary":
-        return this.evaluateTernaryExpression(statement, environment);
+      case "If":
+        return new StringValue(this.renderIf(statement, environment));
+      case "Set":
+        this.executeSet(statement, environment);
+        return new NullValue();
+      case "For":
+        return new StringValue(this.renderFor(statement, environment));
+      case "Macro":
+        return this.evaluateMacro(statement, environment);
+      case "CallStatement":
+        return this.evaluateCallStatement(statement, environment);
+      case "FilterStatement":
+        return this.evaluateFilterStatement(statement, environment);
       case "Comment":
         return new NullValue();
+      case "Break":
+        throw new BreakControl();
+      case "Continue":
+        throw new ContinueControl();
+      case "Program":
+        return this.evalProgram(statement, environment);
       default:
         throw new SyntaxError(`Unknown node type: ${statement.type}`);
     }
@@ -11177,8 +11613,8 @@ var Template = class {
   /**
    * @param {string} template The template string
    */
-  constructor(template) {
-    const tokens = tokenize(template, {
+  constructor(template2) {
+    const tokens = tokenize(template2, {
       lstrip_blocks: true,
       trim_blocks: true
     });
@@ -11310,6 +11746,12 @@ var FileResponse = class _FileResponse {
     return JSON.parse(await this.text());
   }
 };
+var noop = () => {
+};
+var Readable = { fromWeb: noop };
+var noop2 = () => {
+};
+var pipeline = noop2;
 var Random = class {
   constructor(seed) {
     this._mt = new Uint32Array(624);
@@ -11337,7 +11779,7 @@ var Random = class {
         n = Date.now() >>> 0;
       }
     }
-    if (Number.isSafeInteger(n)) n = Math.abs(n);
+    if (Number.isInteger(n)) n = Math.abs(n);
     const mt = this._mt;
     const u = (a, b) => Math.imul(a, b) >>> 0, key = [];
     for (let v = n || 0; v > 0; v = Math.floor(v / 4294967296)) key.push(v & 4294967295);
@@ -11481,14 +11923,65 @@ var FileCache = class {
     this.path = path;
   }
   /**
+   * Translate cache identity to storage layout. Versioned keys are stored at the
+   * same path as unversioned ones, so the cache keeps the layout of the repo; the
+   * version lives in a marker file next to the cached file (no marker = version 0).
+   *
+   * Releases before versioning don't know about markers. If one shares this folder
+   * and deletes and re-downloads a versioned file, the old marker stays and the
+   * re-downloaded file counts as current. That case is rare, so it is accepted.
+   * @private
+   * @param {string} request
+   * @returns {{ filePath: string, markerPath: string, version: number }}
+   */
+  resolve(request) {
+    let version = 0;
+    const key = request.replace(/([?&])__transformersjs_cache_version=(\d+)(&?)/, (_, separator, value, next) => {
+      version = Number(value);
+      return next ? separator : "";
+    });
+    const filePath = node_path_default.join(this.path, key);
+    const relative = node_path_default.relative(this.path, filePath);
+    if (!relative || relative === ".." || relative.startsWith(`..${node_path_default.sep}`) || node_path_default.isAbsolute(relative)) {
+      throw new Error(`Cache key ${JSON.stringify(request)} resolves outside the cache directory.`);
+    }
+    const markerPath = node_path_default.join(
+      node_path_default.dirname(filePath),
+      `.${node_path_default.basename(filePath)}.transformersjs_cache_version`
+    );
+    return { filePath, markerPath, version };
+  }
+  /**
+   * Whether two logical keys alias the same physical entry (FileCache-only cleanup detail).
+   * @param {string} request
+   * @param {string} other
+   * @returns {boolean}
+   * @internal
+   */
+  isSameFile(request, other) {
+    return this.resolve(request).filePath === this.resolve(other).filePath;
+  }
+  /**
+   * @private
+   * @param {string} markerPath
+   * @returns {Promise<number>}
+   */
+  async readVersion(markerPath) {
+    try {
+      return Number(await node_fs_default.promises.readFile(markerPath, "utf8")) || 0;
+    } catch {
+      return 0;
+    }
+  }
+  /**
    * Checks whether the given request is in the cache.
    * @param {string} request
    * @returns {Promise<FileResponse | undefined>}
    */
   async match(request) {
-    let filePath = node_path_default.join(this.path, request);
+    const { filePath, markerPath, version } = this.resolve(request);
     let file = new FileResponse(filePath);
-    if (file.exists) {
+    if (file.exists && await this.readVersion(markerPath) === version) {
       return file;
     } else {
       return void 0;
@@ -11503,42 +11996,41 @@ var FileCache = class {
    * @returns {Promise<void>}
    */
   async put(request, response, progress_callback = void 0) {
-    const filePath = node_path_default.join(this.path, request);
+    const { filePath, markerPath, version } = this.resolve(request);
     const id = apis.IS_PROCESS_AVAILABLE ? process.pid : Date.now();
     const randomSuffix = rng._int32().toString(36);
     const tmpPath = filePath + `.tmp.${id}.${randomSuffix}`;
+    const markerTmpPath = markerPath + `.tmp.${id}.${randomSuffix}`;
+    let output;
     try {
       const contentLength = response.headers.get("Content-Length");
       const total = parseInt(contentLength ?? "0");
       let loaded = 0;
       await node_fs_default.promises.mkdir(node_path_default.dirname(filePath), { recursive: true });
-      const fileStream = node_fs_default.createWriteStream(tmpPath);
-      const reader = response.body.getReader();
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
-        }
-        await new Promise((resolve, reject) => {
-          fileStream.write(value, (err) => {
-            if (err) {
-              reject(err);
-              return;
-            }
-            resolve();
-          });
-        });
-        loaded += value.length;
-        const progress = total ? loaded / total * 100 : 0;
-        progress_callback?.({ progress, loaded, total });
-      }
-      await new Promise((resolve, reject) => {
-        fileStream.close((err) => err ? reject(err) : resolve());
-      });
+      await pipeline(
+        Readable.fromWeb(response.body),
+        async function* (source) {
+          for await (const value of source) {
+            yield value;
+            loaded += value.length;
+            const progress = total ? loaded / total * 100 : 0;
+            progress_callback?.({ progress, loaded, total });
+          }
+        },
+        output = node_fs_default.createWriteStream(tmpPath)
+      );
+      if (version) await node_fs_default.promises.writeFile(markerTmpPath, String(version), { flag: "wx" });
       await node_fs_default.promises.rename(tmpPath, filePath);
+      if (version) await node_fs_default.promises.rename(markerTmpPath, markerPath);
+      else await node_fs_default.promises.rm(markerPath, { force: true });
     } catch (error) {
+      if (output && !output.closed) await new Promise((resolve) => output.once("close", () => resolve()));
       try {
         await node_fs_default.promises.unlink(tmpPath);
+      } catch {
+      }
+      try {
+        await node_fs_default.promises.unlink(markerTmpPath);
       } catch {
       }
       throw error;
@@ -11550,9 +12042,12 @@ var FileCache = class {
    * @returns {Promise<boolean>} A Promise that resolves to `true` if the cache entry was deleted, `false` otherwise.
    */
   async delete(request) {
-    let filePath = node_path_default.join(this.path, request);
     try {
+      const { filePath, markerPath, version } = this.resolve(request);
+      if (!node_fs_default.existsSync(filePath)) return false;
+      if (await this.readVersion(markerPath) !== version) return false;
       await node_fs_default.promises.unlink(filePath);
+      await node_fs_default.promises.rm(markerPath, { force: true });
       return true;
     } catch (error) {
       return false;
@@ -11564,142 +12059,63 @@ var FileCache = class {
   // match(request: RequestInfo | URL, options?: CacheQueryOptions): Promise<Response | undefined>;
   // matchAll(request?: RequestInfo | URL, options?: CacheQueryOptions): Promise<ReadonlyArray<Response>>;
 };
-var ERROR_MAPPING = {
-  // 4xx errors (https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#client_error_responses)
-  400: "Bad request error occurred while trying to load file",
-  401: "Unauthorized access to file",
-  403: "Forbidden access to file",
-  404: "Could not locate file",
-  408: "Request timeout error occurred while trying to load file",
-  // 5xx errors (https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#server_error_responses)
-  500: "Internal server error error occurred while trying to load file",
-  502: "Bad gateway error occurred while trying to load file",
-  503: "Service unavailable error occurred while trying to load file",
-  504: "Gateway timeout error occurred while trying to load file"
-};
-var MAX_EXTERNAL_DATA_CHUNKS = 100;
-var REPO_ID_REGEX = /^(\b[\w\-.]+\b\/)?\b[\w\-.]{1,96}\b$/;
-function pathJoin(...parts) {
-  parts = parts.map((part, index) => {
-    if (index) {
-      part = part.replace(new RegExp("^/"), "");
-    }
-    if (index !== parts.length - 1) {
-      part = part.replace(new RegExp("/$"), "");
-    }
-    return part;
-  });
-  return parts.join("/");
-}
-function isValidUrl(string, protocols = null, validHosts = null) {
-  let url;
-  try {
-    url = new URL(string);
-  } catch (_) {
-    return false;
-  }
-  if (protocols && !protocols.includes(url.protocol)) {
-    return false;
-  }
-  if (validHosts && !validHosts.includes(url.hostname)) {
-    return false;
-  }
-  return true;
-}
-function isValidHfModelId(string) {
-  if (!REPO_ID_REGEX.test(string)) return false;
-  if (string.includes("..") || string.includes("--")) return false;
-  if (string.endsWith(".git") || string.endsWith(".ipynb")) return false;
-  return true;
-}
-function makePretrainedOptionsKey(model_id, options = {}, ...parts) {
-  return JSON.stringify([
-    model_id,
-    options.revision ?? "main",
-    options.cache_dir ?? null,
-    options.local_files_only ?? false,
-    ...parts
-  ]);
-}
-var ModelFileNotFoundError = class extends Error {
-  /**
-   * @param {string} message The error message.
-   * @param {Object} [options] Additional error information.
-   * @param {number|null} [options.status=null] The HTTP status code, when the failure came from a Hub response.
-   */
-  constructor(message, { status = null } = {}) {
-    super(message);
-    this.name = "ModelFileNotFoundError";
-    this.status = status;
-  }
-};
-var NOT_FOUND_STATUSES = /* @__PURE__ */ new Set([401, 403, 404]);
-function handleError(status, remoteURL, fatal) {
-  if (!fatal) {
-    return null;
-  }
-  const message = ERROR_MAPPING[status] ?? `Error (${status}) occurred while trying to load file`;
-  const fullMessage = `${message}: "${remoteURL}".`;
-  if (NOT_FOUND_STATUSES.has(status)) {
-    throw new ModelFileNotFoundError(fullMessage, { status });
-  }
-  throw Error(fullMessage);
-}
-async function readResponse(response, progress_callback, expectedSize) {
-  const contentLength = response.headers.get("Content-Length");
-  let total = contentLength ? parseInt(contentLength, 10) : expectedSize ?? 0;
-  if (contentLength === null && !expectedSize) {
-    logger.warn("Unable to determine content-length from response headers. Will expand buffer when needed.");
-  }
-  let buffer = new Uint8Array(total);
-  let loaded = 0;
-  const reader = response.body.getReader();
-  async function read() {
-    const { done, value } = await reader.read();
-    if (done) return;
-    const newLoaded = loaded + value.length;
-    if (newLoaded > total) {
-      total = newLoaded;
-      const newBuffer = new Uint8Array(total);
-      newBuffer.set(buffer);
-      buffer = newBuffer;
-    }
-    buffer.set(value, loaded);
-    loaded = newLoaded;
-    const progress = loaded / total * 100;
-    progress_callback({ progress, loaded, total });
-    return read();
-  }
-  await read();
-  return buffer;
-}
-function isBlobURL(url) {
-  return isValidUrl(url, ["blob:"]);
-}
-function toAbsoluteURL(url, { allowUnresolved = false } = {}) {
-  let baseURL;
-  if (typeof location !== "undefined" && location.href) {
-    baseURL = location.href;
-  } else if (typeof import.meta !== "undefined" && import.meta.url) {
-    baseURL = import.meta.url;
-  } else {
-    return url;
-  }
-  try {
-    return new URL(url, baseURL).href;
-  } catch (error) {
-    if (!allowUnresolved) {
-      throw error;
-    }
-    return url;
-  }
-}
 var HASH_ALGORITHM = "SHA-256";
 var HASH_CACHE_NAME = "experimental_transformers-hash-cache";
 var makeHashDescriptor = (value) => ({ algorithm: HASH_ALGORITHM, value });
-var CrossOriginStorage = class {
+var LISTING_TIMEOUT_MS = 4e3;
+var GIT_ID_PATTERN = /^[0-9a-f]{40}$/i;
+var SHA256_PATTERN = /^[0-9a-f]{64}$/i;
+var RECORD_PATTERN = /^([0-9a-f]{64})(?: ([0-9a-f]{40}))?$/i;
+var parseHubFile = (url) => {
+  try {
+    const { origin, pathname } = new URL(url);
+    const match = pathname.match(/^\/((?:[^/]+\/)?[^/]+)\/resolve\/([^/]+)\/(.+)$/);
+    if (!match) {
+      return null;
+    }
+    const [, repo, revision, path] = match;
+    return {
+      listing: `${origin}/api/models/${repo}/revision/${revision}?blobs=true`,
+      pinned: GIT_ID_PATTERN.test(decodeURIComponent(revision)),
+      path: path.split("/").map(decodeURIComponent).join("/")
+    };
+  } catch {
+    return null;
+  }
+};
+var validateListing = (value) => {
+  const { hashes, blobs } = value ?? {};
+  for (const [map, pattern] of [
+    [hashes, SHA256_PATTERN],
+    [blobs, GIT_ID_PATTERN]
+  ]) {
+    if (!map || typeof map !== "object" || Array.isArray(map)) return null;
+    if (!Object.values(map).every((id) => typeof id === "string" && pattern.test(id))) {
+      return null;
+    }
+  }
+  return { hashes, blobs };
+};
+var getOwn = (map, key) => Object.hasOwn(map, key) ? map[key] : void 0;
+var CrossOriginStorage = class _CrossOriginStorage {
+  /**
+   * Per listing URL: the listing an earlier visit stored, and this page's lookup. Shared by all
+   * instances. Only a failed lookup can be retried, once per distinct fetch implementation.
+   * @type {Map<string, { stored: Promise<RepoListing|null>, current: Promise<RepoListing|null>, attempted: WeakSet<Function>, failed: boolean }>}
+   */
+  static #listings = /* @__PURE__ */ new Map();
   /** @type {Promise<Cache> | null} */
   #hashCache = null;
+  /**
+   * @param {Object} [options]
+   * @param {(input: string | URL, init?: any) => Promise<any>} [options.fetch] Fetch implementation used for file listing lookups. Defaults to `env.fetch`.
+   * @param {boolean} [options.allowRemote=true] Whether file listings may be looked up on the Hub. When `false`
+   * (`local_files_only` or `env.allowRemoteModels=false`), only stored listings are used.
+   */
+  constructor(options = {}) {
+    this.fetch = options.fetch ?? env.fetch;
+    this.allowRemote = options.allowRemote ?? true;
+  }
   /**
    * Returns (and lazily opens) the hash cache, reusing the same promise across concurrent callers.
    * @returns {Promise<Cache>}
@@ -11710,9 +12126,11 @@ var CrossOriginStorage = class {
   };
   /**
    * Returns whether the `navigator.crossOriginStorage` API is available in the current environment.
+   * Checks for `getFileHandle()` itself, so that an implementation exposing
+   * `navigator.crossOriginStorage` without the method falls back to the next cache.
    * @returns {boolean}
    */
-  static isAvailable = () => typeof navigator !== "undefined" && "crossOriginStorage" in navigator;
+  static isAvailable = () => typeof navigator !== "undefined" && typeof navigator.crossOriginStorage?.getFileHandle === "function";
   /**
    * Looks up a cached response for the given URL by resolving its SHA-256 hash and requesting
    * the corresponding file handle from cross-origin storage.
@@ -11723,13 +12141,25 @@ var CrossOriginStorage = class {
    * @returns {Promise<Response|undefined>} The cached `Response`, or `undefined` if not found.
    */
   match = async (request) => {
-    const hashValue = await this._getFileHash(request);
-    if (!hashValue) {
-      return void 0;
-    }
+    const file = await this._resolveFile(request);
+    if (!file) return void 0;
     try {
-      const handle = await navigator.crossOriginStorage.requestFileHandle(makeHashDescriptor(hashValue));
+      let { hash, blobId } = file;
+      let verify = false;
+      if (!hash) {
+        const hashCache = await this._getHashCache();
+        const cached = await hashCache.match(request);
+        const record = (await cached?.text())?.toLowerCase().match(RECORD_PATTERN);
+        if (!record || blobId && record[2] && record[2] !== blobId) return void 0;
+        hash = record[1];
+        verify = !!blobId && !record[2];
+      }
+      const handle = await navigator.crossOriginStorage.getFileHandle(makeHashDescriptor(hash));
       const blob = await handle.getFile();
+      if (verify) {
+        if (await this._getGitBlobId(blob) !== blobId) return void 0;
+        await this._writeRecord(request, hash, blobId);
+      }
       return new Response(blob, {
         headers: {
           "Content-Length": String(blob.size)
@@ -11742,28 +12172,29 @@ var CrossOriginStorage = class {
   /**
    * Stores a response in cross-origin storage, keyed by its SHA-256 hash.
    *
-   * For LFS-backed URLs the hash is resolved cheaply via `_getFileHash` (which checks
-   * `HASH_CACHE_NAME` first, then falls back to fetching the Git LFS pointer file)
-   * without reading the response body a second time.
+   * For files in Git LFS, the hash comes from the repo's file listing, without reading the
+   * response body a second time. `put` waits for this page's lookup of the listing, so that a
+   * file downloaded after a change on its branch is not stored under the hash it had before.
    *
-   * For non-LFS resources the hash is unknown upfront.  In that case the body is consumed
+   * For other resources the hash is unknown upfront.  In that case the body is consumed
    * in the background: the stream is read to compute the content hash, the file is written
    * into cross-origin storage, and the computed hash is persisted to `HASH_CACHE_NAME`
    * so that future `match` calls can resolve the file without a network round-trip.
+   * Hub files require a current listing entry before they can be stored.
    *
    * Implements `CacheInterface.put`.
    *
-   * @param {string} request The URL of the resource (used as the hash-cache key).
+   * @param {string} request The URL of the resource.
    * @param {Response} response The response whose body will be written to the cache.
    * @returns {Promise<void>}
    */
   put = async (request, response) => {
-    const hashValue = await this._getFileHash(request);
-    if (hashValue) {
-      const blob = await response.blob();
-      await this._storeBlobInCOS(blob, hashValue);
+    const file = await this._resolveFile(request, true);
+    if (!file) return;
+    if (file.hash) {
+      await this._storeBlobInCOS(await response.blob(), file.hash);
     } else {
-      this._processAndStore(request, response.body);
+      this._processAndStore(request, response, file.blobId);
     }
   };
   /**
@@ -11774,7 +12205,7 @@ var CrossOriginStorage = class {
    * @returns {Promise<void>}
    */
   _storeBlobInCOS = async (blob, hashHex) => {
-    const handle = await navigator.crossOriginStorage.requestFileHandle(makeHashDescriptor(hashHex), {
+    const handle = await navigator.crossOriginStorage.getFileHandle(makeHashDescriptor(hashHex), {
       create: true,
       origins: "*"
     });
@@ -11783,7 +12214,7 @@ var CrossOriginStorage = class {
     await writableStream.close();
   };
   /**
-   * Background task for non-LFS resources: consumes `stream`, computes the SHA-256 hash
+   * Background task for non-LFS resources: consumes `response`, computes the SHA-256 hash
    * of the resulting blob, stores it in cross-origin storage, and persists the computed
    * hash to `HASH_CACHE_NAME` keyed by `request` so future `match` calls can resolve the
    * file without a network round-trip.
@@ -11791,34 +12222,42 @@ var CrossOriginStorage = class {
    * Called fire-and-forget from `put` — errors are swallowed so failures never surface to
    * the caller.
    *
-   * @param {string} request The original resource URL.
-   * @param {ReadableStream} stream The response body stream to consume.
+   * If `blobId` is given, nothing is stored unless the downloaded bytes have that Git blob ID: a
+   * branch can move between the listing lookup and the download, and a hash must never be filed
+   * under the blob ID of different contents.
+   *
+   * @param {string} request The exact cache URL.
+   * @param {Response} response The response to consume.
+   * @param {string} [blobId] The Git blob ID the listing gives for the file.
    * @returns {Promise<void>}
    */
-  _processAndStore = async (request, stream) => {
+  _processAndStore = async (request, response, blobId) => {
     try {
-      const chunks = [];
-      for await (const chunk2 of stream) {
-        chunks.push(chunk2);
-      }
-      const blob = new Blob(chunks);
+      const blob = await response.blob();
+      if (blobId && await this._getGitBlobId(blob) !== blobId) return;
       const hashHex = await this._getBlobHash(blob);
       await this._storeBlobInCOS(blob, hashHex);
-      try {
-        const hashCache = await this._getHashCache();
-        await hashCache.put(request, new Response(hashHex));
-      } catch {
-      }
+      await this._writeRecord(request, hashHex, blobId);
+    } catch {
+    }
+  };
+  /**
+   * @param {string} request
+   * @param {string} hash
+   * @param {string} [blobId]
+   */
+  _writeRecord = async (request, hash, blobId) => {
+    try {
+      const cache3 = await this._getHashCache();
+      await cache3.put(request, new Response(blobId ? `${hash} ${blobId}` : hash));
     } catch {
     }
   };
   /**
    * Deletes the cache entry for the given request.
    *
-   * Removes the hash entry from `HASH_CACHE_NAME`. Note: cross-origin storage itself does not
-   * expose a delete API, so only the local hash mapping is removed. For non-LFS URLs this
-   * permanently prevents `match` from resolving the file. For LFS-backed URLs, `match` will
-   * re-fetch the LFS pointer file on the next call and repopulate the hash cache automatically.
+   * Removes only the URL record. Shared bytes and revision listings remain available,
+   * so files in Git LFS can still be resolved through their listing.
    *
    * Implements `CacheInterface.delete`.
    *
@@ -11834,55 +12273,108 @@ var CrossOriginStorage = class {
     }
   };
   /**
-   * Resolves the SHA-256 hash for a given URL.
-   *
-   * Returns the cached hash immediately if one has been persisted to `HASH_CACHE_NAME`.
-   * Otherwise falls back to `_getLfsFileHash` to retrieve the hash from the Hugging Face
-   * LFS pointer file, persisting the result to `HASH_CACHE_NAME` for future lookups.
-   *
-   * Returns `null` if the hash cannot be determined (e.g. non-LFS URL with no cached entry).
+   * Resolve the listed identity. An empty object allows URL-only caching; null disables
+   * caching for an unlisted path or a Hub download without a current listing.
    *
    * @param {string} url The resource URL to resolve a hash for.
-   * @returns {Promise<string|null>} The hex-encoded SHA-256 hash, or `null` if unavailable.
+   * @param {boolean} [fresh=false] Whether to wait for this page's lookup of the listing.
+   * @returns {Promise<{ hash?: string, blobId?: string }|null>}
    */
-  _getFileHash = async (url) => {
+  _resolveFile = async (url, fresh = false) => {
+    const file = parseHubFile(url);
+    if (!file) return {};
+    const listing = await this._getListing(file, fresh);
+    if (!listing) return fresh ? null : {};
+    const hash = getOwn(listing.hashes, file.path);
+    if (hash) return { hash: hash.toLowerCase() };
+    const blobId = getOwn(listing.blobs, file.path);
+    return blobId ? { blobId: blobId.toLowerCase() } : null;
+  };
+  /**
+   * Returns the file listing of a Hugging Face file's repo revision.
+   *
+   * A listing an earlier visit stored in `HASH_CACHE_NAME` is used without waiting, so loading
+   * never blocks on the network and works offline. Unless the revision is a commit, the listing
+   * is looked up again in the background, so that a change on the branch
+   * reaches the next load. Only when no listing is stored does `match` wait for the lookup, up to
+   * `LISTING_TIMEOUT_MS`. Without remote access, only a stored listing is used.
+   *
+   * @param {HubFile} file
+   * @param {boolean} [fresh=false] Whether to wait for this page's lookup even if a listing is stored.
+   * @returns {Promise<RepoListing|null>} The listing, or `null` if none is stored and the lookup failed.
+   */
+  _getListing = async (file, fresh = false) => {
+    let entry = _CrossOriginStorage.#listings.get(file.listing);
+    if (!this.allowRemote) {
+      return await entry?.stored ?? this._readListing(file.listing);
+    }
+    if (!entry || entry.failed && !entry.attempted.has(this.fetch)) {
+      const stored = entry?.stored ?? this._readListing(file.listing);
+      const attempted = entry?.attempted ?? /* @__PURE__ */ new WeakSet();
+      attempted.add(this.fetch);
+      const current = stored.then((known) => known && file.pinned ? known : this._fetchListing(file.listing));
+      entry = { stored, current, attempted, failed: false };
+      _CrossOriginStorage.#listings.set(file.listing, entry);
+      current.then((listing) => {
+        entry.failed = !listing;
+      });
+    }
+    return !fresh && await entry.stored || entry.current;
+  };
+  /**
+   * Reads a listing stored in `HASH_CACHE_NAME`.
+   *
+   * @param {string} listingUrl
+   * @returns {Promise<RepoListing|null>}
+   */
+  _readListing = async (listingUrl) => {
     try {
       const hashCache = await this._getHashCache();
-      const cached = await hashCache.match(url);
-      if (cached) {
-        return cached.text();
-      }
-      const hash = await this._getLfsFileHash(url);
-      if (hash) {
-        await hashCache.put(url, new Response(hash));
-        return hash;
-      }
-      return null;
+      const cached = await hashCache.match(listingUrl);
+      return cached ? validateListing(await cached.json()) : null;
     } catch {
       return null;
     }
   };
   /**
-   * Attempts to retrieve the SHA-256 hash for a Hugging Face resource URL from its raw
-   * Git LFS pointer file.
+   * Fetches a listing from the Hub's revision API, which returns the SHA-256 of each file in Git LFS
+   * (`siblings[].lfs.sha256`) and the Git blob ID of every file (`siblings[].blobId`), and stores it
+   * in `HASH_CACHE_NAME`.
    *
-   * Only applicable to URLs containing `/resolve/` (i.e. Hugging Face resolved file URLs).
-   * The `/resolve/` segment is rewritten to `/raw/` to fetch the LFS pointer directly.
-   * Returns `null` for non-LFS URLs or when the network request fails.
-   *
-   * @see https://huggingface.co/docs/hub/en/storage-backends#xet
-   * @param {string} url The resolved Hugging Face URL of the resource.
-   * @returns {Promise<string|null>} The hex-encoded SHA-256 hash, or `null` if unavailable.
+   * @see https://huggingface.co/docs/hub/en/api#get-apimodelsrepoidrevisionrevision
+   * @param {string} listingUrl
+   * @returns {Promise<RepoListing|null>} The listing, or `null` if the request fails or times out.
    */
-  _getLfsFileHash = async (url) => {
-    if (!url.includes("/resolve/")) {
-      return null;
-    }
-    const rawUrl = url.replace("/resolve/", "/raw/");
+  _fetchListing = async (listingUrl) => {
     try {
-      const text = await fetch(rawUrl).then((r) => r.text());
-      const match = text.match(/^oid sha256:([0-9a-f]+)$/m);
-      return match ? match[1] : null;
+      const response = await this.fetch(listingUrl, { signal: AbortSignal.timeout(LISTING_TIMEOUT_MS) });
+      if (!response.ok) {
+        return null;
+      }
+      const { siblings } = await response.json();
+      if (!Array.isArray(siblings)) {
+        return null;
+      }
+      const listing = { hashes: /* @__PURE__ */ Object.create(null), blobs: /* @__PURE__ */ Object.create(null) };
+      for (const sibling of siblings) {
+        const { rfilename, blobId, lfs } = sibling ?? {};
+        if (typeof rfilename !== "string" || !rfilename) continue;
+        if (lfs !== void 0) {
+          if (typeof lfs?.sha256 !== "string" || !SHA256_PATTERN.test(lfs.sha256)) continue;
+          listing.hashes[rfilename] = lfs.sha256.toLowerCase();
+        } else if (typeof blobId === "string" && GIT_ID_PATTERN.test(blobId)) {
+          listing.blobs[rfilename] = blobId.toLowerCase();
+        }
+      }
+      if (siblings.length && !Object.keys(listing.hashes).length && !Object.keys(listing.blobs).length) {
+        return null;
+      }
+      try {
+        const hashCache = await this._getHashCache();
+        await hashCache.put(listingUrl, new Response(JSON.stringify(listing)));
+      } catch {
+      }
+      return listing;
     } catch {
       return null;
     }
@@ -11891,53 +12383,68 @@ var CrossOriginStorage = class {
    * Computes the SHA-256 hash of a `Blob`'s contents.
    *
    * @param {Blob} blob The blob to hash.
+   * @param {string} [algorithm] The Web Crypto digest algorithm. Defaults to SHA-256.
    * @returns {Promise<string>} The lowercase hex-encoded SHA-256 hash.
    */
-  _getBlobHash = async (blob) => {
+  _getBlobHash = async (blob, algorithm = HASH_ALGORITHM) => {
     const arrayBuffer = await blob.arrayBuffer();
-    const hashBuffer = await crypto.subtle.digest(HASH_ALGORITHM, arrayBuffer);
+    const hashBuffer = await crypto.subtle.digest(algorithm, arrayBuffer);
     const hashArray = Array.from(new Uint8Array(hashBuffer));
     return hashArray.map((byte) => byte.toString(16).padStart(2, "0")).join("");
   };
+  /**
+   * Computes the Git blob ID of a `Blob`'s contents: the SHA-1 of a `blob <size>` header, a NUL
+   * byte, and the contents.
+   *
+   * @param {Blob} blob The blob to identify.
+   * @returns {Promise<string>} The lowercase hex-encoded blob ID.
+   */
+  _getGitBlobId = (blob) => this._getBlobHash(new Blob([`blob ${blob.size}\0`, blob]), "SHA-1");
 };
 async function getCache(file_cache_dir = null) {
-  let cache2 = null;
-  if (env.useCustomCache) {
-    if (!env.customCache) {
+  return getCacheForEnvironment(env, file_cache_dir);
+}
+async function getCacheForEnvironment(settings, file_cache_dir = null, local_files_only = false) {
+  let cache3 = null;
+  if (settings.useCustomCache) {
+    if (!settings.customCache) {
       throw Error("`env.useCustomCache=true`, but `env.customCache` is not defined.");
     }
-    if (!env.customCache.match || !env.customCache.put) {
+    if (!settings.customCache.match || !settings.customCache.put) {
       throw new Error(
         "`env.customCache` must be an object which implements the `match` and `put` functions of the Web Cache API. For more information, see https://developer.mozilla.org/en-US/docs/Web/API/Cache"
       );
     }
-    cache2 = env.customCache;
+    cache3 = settings.customCache;
   }
-  if (!cache2 && env.experimental_useCrossOriginStorage && CrossOriginStorage.isAvailable()) {
-    cache2 = new CrossOriginStorage();
+  if (!cache3 && settings.experimental_useCrossOriginStorage && CrossOriginStorage.isAvailable()) {
+    cache3 = new CrossOriginStorage({
+      fetch: settings.fetch,
+      allowRemote: settings.allowRemoteModels && !local_files_only
+    });
   }
-  if (!cache2 && env.useBrowserCache) {
+  if (!cache3 && settings.useBrowserCache) {
     if (typeof caches === "undefined") {
       throw Error("Browser cache is not available in this environment.");
     }
     try {
-      cache2 = await caches.open(env.cacheKey);
+      cache3 = await caches.open(settings.cacheKey);
     } catch (e) {
       logger.warn("An error occurred while opening the browser cache:", e);
     }
   }
-  if (!cache2 && env.useFSCache) {
+  if (!cache3 && settings.useFSCache) {
     if (!apis.IS_FS_AVAILABLE) {
       throw Error("File System Cache is not available in this environment.");
     }
-    cache2 = new FileCache(file_cache_dir ?? env.cacheDir);
+    cache3 = new FileCache(file_cache_dir ?? settings.cacheDir);
   }
-  return cache2;
+  return cache3;
 }
-async function tryCache(cache2, ...names) {
+async function tryCache(cache3, ...names) {
   for (let name of names) {
     try {
-      let result = await cache2.match(name);
+      let result = await cache3.match(name);
       if (result) return result;
     } catch (e) {
       continue;
@@ -11945,6 +12452,183 @@ async function tryCache(cache2, ...names) {
   }
   return void 0;
 }
+var credentialIds = /* @__PURE__ */ new Map();
+var nextCredentialId = 1;
+function credentialFingerprint(token) {
+  if (token == null) return null;
+  let id = credentialIds.get(token);
+  if (id === void 0) {
+    id = nextCredentialId++;
+    credentialIds.set(token, id);
+  }
+  return id;
+}
+var ASSET_CACHE_VERSIONS = /* @__PURE__ */ new Map([["tokenizer_config.json", 1]]);
+var KEY_IGNORED_SETTINGS = /* @__PURE__ */ new Set(["version", "backends", "logLevel", "useWasmCache", "hfToken"]);
+var OBJECT_IDS = /* @__PURE__ */ new WeakMap();
+var nextObjectId = 0;
+function objectId(object) {
+  if (!object) return null;
+  if (!OBJECT_IDS.has(object)) OBJECT_IDS.set(object, ++nextObjectId);
+  return OBJECT_IDS.get(object);
+}
+function versionedKey(key, version) {
+  if (!version) return key;
+  const hashIndex = key.indexOf("#");
+  const url = hashIndex < 0 ? key : key.slice(0, hashIndex);
+  const hash = hashIndex < 0 ? "" : key.slice(hashIndex);
+  return `${url}${url.includes("?") ? "&" : "?"}__transformersjs_cache_version=${version}${hash}`;
+}
+var AssetLoadingContext = class {
+  /** @param {import('../hub.js').PretrainedOptions} [options] */
+  constructor(options = {}) {
+    this.settings = resolveEnv(options.env);
+    this.options = {
+      revision: options.revision ?? "main",
+      cache_dir: options.cache_dir ?? null,
+      local_files_only: options.local_files_only ?? false
+    };
+    this.userAgent = apis.IS_NODE_ENV ? `transformers.js/${this.settings.version}; is_ci/${!!define_process_env_default?.TESTING_REMOTELY};` : null;
+    this.token = apis.IS_NODE_ENV ? this.settings.hfToken : null;
+    this.tokenFingerprint = credentialFingerprint(this.token);
+    this.tokenOrigin = apis.IS_NODE_ENV ? ENV_TOKEN_ORIGIN.get(this.settings) ?? null : null;
+    this.cache = void 0;
+  }
+  getCache() {
+    return this.cache ??= getCacheForEnvironment(
+      this.settings,
+      this.options.cache_dir,
+      this.options.local_files_only
+    );
+  }
+  /** @param {URL|string} urlOrPath */
+  getHeaders(urlOrPath) {
+    const headers = new Headers();
+    if (this.userAgent) headers.set("User-Agent", this.userAgent);
+    if (this.token && this.isHubURL(urlOrPath)) {
+      headers.set("Authorization", `Bearer ${this.token}`);
+    }
+    return headers;
+  }
+  /**
+   * A custom Hub endpoint must match by origin, so the token isn't sent over a
+   * downgraded protocol or to another port.
+   * @param {URL|string} urlOrPath
+   */
+  isHubURL(urlOrPath) {
+    try {
+      const { protocol, origin } = new URL(urlOrPath);
+      if (protocol !== "https:" && protocol !== "http:") return false;
+      return origin === "https://huggingface.co" || origin === "https://hf.co" || origin === this.tokenOrigin;
+    } catch {
+      return false;
+    }
+  }
+  /**
+   * @param {URL|string} urlOrPath
+   * @param {RequestInit} [init]
+   * @returns {Promise<FileResponse|Response>}
+   */
+  async read(urlOrPath, init2 = {}) {
+    if (this.settings.useFS && !isValidUrl(urlOrPath, ["http:", "https:", "blob:"])) {
+      return new FileResponse(
+        urlOrPath instanceof URL ? urlOrPath.protocol === "file:" ? urlOrPath.pathname : urlOrPath.toString() : urlOrPath
+      );
+    }
+    const headers = this.getHeaders(urlOrPath);
+    new Headers(init2.headers).forEach((value, key) => headers.set(key, value));
+    return this.settings.fetch(urlOrPath, { ...init2, headers });
+  }
+  /**
+   * @param {string} path_or_repo_id
+   * @param {string} filename
+   * @param {import('../cache.js').CacheInterface|null} [cache]
+   */
+  resolve(path_or_repo_id, filename, cache3 = null) {
+    const { revision } = this.options;
+    for (const [name, value] of Object.entries({ revision, filename })) {
+      if (String(value).split(/[\\/]/).includes("..")) {
+        throw new Error(`Invalid ${name} ${JSON.stringify(value)}: ".." path segments are not allowed.`);
+      }
+    }
+    const requestURL = pathJoin(path_or_repo_id, filename);
+    const validModelId = isValidHfModelId(path_or_repo_id);
+    const localPath = validModelId ? pathJoin(this.settings.localModelPath, requestURL) : requestURL;
+    const remoteURL = pathJoin(
+      this.settings.remoteHost,
+      this.settings.remotePathTemplate.replaceAll("{model}", path_or_repo_id).replaceAll("{revision}", encodeURIComponent(revision)),
+      filename
+    );
+    const baseCacheKey = cache3 instanceof FileCache ? revision === "main" ? requestURL : pathJoin(path_or_repo_id, revision, filename) : remoteURL;
+    const version = ASSET_CACHE_VERSIONS.get(filename) ?? 0;
+    const localCacheKey = versionedKey(localPath, version);
+    const proposedCacheKey = versionedKey(baseCacheKey, version);
+    const cacheKeys = [.../* @__PURE__ */ new Set([localCacheKey, proposedCacheKey])];
+    const obsoleteCacheKeys = [];
+    for (let previous = 0; previous < version; ++previous) {
+      obsoleteCacheKeys.push(versionedKey(localPath, previous), versionedKey(baseCacheKey, previous));
+    }
+    return {
+      requestURL,
+      localPath,
+      remoteURL,
+      validModelId,
+      localCacheKey,
+      proposedCacheKey,
+      cacheKeys,
+      obsoleteCacheKeys: [...new Set(obsoleteCacheKeys)]
+    };
+  }
+  /**
+   * Return the matching key too: a local cache hit must not be mistaken for a
+   * remote-key hit when returning a filesystem path or removing an entry.
+   * @param {import('../cache.js').CacheInterface|null} cache
+   * @param {string[]} keys The resource's `cacheKeys`, or its `obsoleteCacheKeys` to find an outdated copy.
+   */
+  async match(cache3, keys) {
+    if (cache3) {
+      for (const key of keys) {
+        const response = await tryCache(cache3, key);
+        if (response !== void 0) return { key, response };
+      }
+    }
+    return void 0;
+  }
+  /**
+   * Best-effort cleanup only after a replacement was successfully stored.
+   * Custom caches need not implement deletion or enumerate their entries.
+   * @param {import('../cache.js').CacheInterface} cache
+   * @param {ReturnType<AssetLoadingContext['resolve']>} resource
+   * @param {string} storedKey
+   */
+  async cleanup(cache3, resource, storedKey) {
+    if (!cache3.delete || !resource.obsoleteCacheKeys.length || !await tryCache(cache3, storedKey)) return;
+    for (const key of resource.obsoleteCacheKeys) {
+      try {
+        if (cache3 instanceof FileCache && cache3.isSameFile(key, storedKey)) continue;
+        await cache3.delete(key);
+      } catch {
+      }
+    }
+  }
+  /** @param {string} modelId @param {...unknown} parts */
+  key(modelId, ...parts) {
+    const settings = Object.fromEntries(
+      Object.entries(this.settings).filter(([name]) => !KEY_IGNORED_SETTINGS.has(name)).map(([name, value]) => [
+        name,
+        value !== null && typeof value === "object" || typeof value === "function" ? objectId(value) : value
+      ])
+    );
+    return makePretrainedOptionsKey(
+      modelId,
+      this.options,
+      settings,
+      this.tokenFingerprint,
+      this.tokenOrigin,
+      ...parts
+    );
+  }
+};
 var LRUCache2 = class {
   /** @type {number} */
   #capacity;
@@ -12001,8 +12685,8 @@ var LRUCache2 = class {
     this.#cache.clear();
   }
 };
-var MAX_CACHE_SIZE = 100;
-var cache = new LRUCache2(MAX_CACHE_SIZE);
+var MAX_CACHE_SIZE2 = 100;
+var cache = new LRUCache2(MAX_CACHE_SIZE2);
 function memoizePromise(key, factory) {
   const cached = cache.get(key);
   if (cached !== void 0) {
@@ -12018,27 +12702,27 @@ function memoizePromise(key, factory) {
   cache.put(key, promise);
   return promise;
 }
-async function fetch_file_head(urlOrPath) {
+async function fetch_file_head(urlOrPath, context2) {
   if (!isValidUrl(urlOrPath, ["http:", "https:"])) {
     return null;
   }
-  const headers = getFetchHeaders(urlOrPath);
-  headers.set("Range", "bytes=0-0");
-  return env.fetch(urlOrPath, { method: "GET", headers, cache: "no-store" });
+  return (
+    /** @type {Response} */
+    await context2.read(urlOrPath, { method: "GET", headers: { Range: "bytes=0-0" }, cache: "no-store" })
+  );
 }
 function get_file_metadata(path_or_repo_id, filename, options = {}) {
-  const key = makePretrainedOptionsKey(path_or_repo_id, options, filename);
-  return memoizePromise(key, () => _get_file_metadata(path_or_repo_id, filename, options));
+  return get_file_metadata_with_context(path_or_repo_id, filename, new AssetLoadingContext(options));
 }
-async function _get_file_metadata(path_or_repo_id, filename, options) {
-  const cache2 = await getCache(options?.cache_dir);
-  const { localPath, remoteURL, proposedCacheKey, validModelId } = buildResourcePaths(
-    path_or_repo_id,
-    filename,
-    options,
-    cache2
-  );
-  const cachedResponse = await checkCachedResource(cache2, localPath, proposedCacheKey);
+function get_file_metadata_with_context(path_or_repo_id, filename, context2) {
+  const key = context2.key(path_or_repo_id, "metadata", filename);
+  return memoizePromise(key, () => _get_file_metadata(path_or_repo_id, filename, context2));
+}
+async function _get_file_metadata(path_or_repo_id, filename, context2) {
+  const cache3 = await context2.getCache();
+  const resource = context2.resolve(path_or_repo_id, filename, cache3);
+  const { localPath, remoteURL, validModelId } = resource;
+  const cachedResponse = (await context2.match(cache3, resource.cacheKeys))?.response;
   if (cachedResponse !== void 0 && typeof cachedResponse !== "string") {
     const size = cachedResponse.headers.get("content-length");
     const contentType = cachedResponse.headers.get("content-type");
@@ -12049,12 +12733,16 @@ async function _get_file_metadata(path_or_repo_id, filename, options) {
       fromCache: true
     };
   }
-  if (env.allowLocalModels) {
+  if (context2.settings.allowLocalModels) {
     const isURL = isValidUrl(localPath, ["http:", "https:"]);
     if (!isURL) {
       try {
-        const response = await getFile(localPath);
+        const response = await context2.read(localPath);
         if (typeof response !== "string" && response.status !== 404) {
+          if (response.status !== 200) {
+            const stale = await context2.match(cache3, resource.obsoleteCacheKeys);
+            if (stale) return { exists: true, fromCache: true };
+          }
           const size = response.headers.get("content-length");
           const contentType = response.headers.get("content-type");
           return {
@@ -12068,8 +12756,15 @@ async function _get_file_metadata(path_or_repo_id, filename, options) {
       }
     }
   }
-  if (env.allowRemoteModels && !options.local_files_only && validModelId) {
-    const rangeResponse = await fetch_file_head(remoteURL);
+  if (context2.settings.allowRemoteModels && !context2.options.local_files_only && validModelId) {
+    let rangeResponse;
+    try {
+      rangeResponse = await fetch_file_head(remoteURL, context2);
+    } catch (error) {
+      const stale2 = await context2.match(cache3, resource.obsoleteCacheKeys);
+      if (!stale2) throw error;
+      return { exists: true, fromCache: true };
+    }
     if (rangeResponse && rangeResponse.status >= 200 && rangeResponse.status < 300) {
       let size;
       const contentType = rangeResponse.headers.get("content-type");
@@ -12098,75 +12793,26 @@ async function _get_file_metadata(path_or_repo_id, filename, options) {
         fromCache: false
       };
     }
+    const stale = await context2.match(cache3, resource.obsoleteCacheKeys);
+    if (stale) return { exists: true, fromCache: true };
     if (rangeResponse && rangeResponse.status !== 404 && rangeResponse.status !== 416) {
       handleError(rangeResponse.status, remoteURL, true);
     }
   }
+  if (!validModelId || !context2.settings.allowRemoteModels || context2.options.local_files_only) {
+    const stale = await context2.match(cache3, resource.obsoleteCacheKeys);
+    if (stale) return { exists: true, fromCache: true };
+  }
   return { exists: false, fromCache: false };
 }
-async function getFile(urlOrPath) {
-  if (env.useFS && !isValidUrl(urlOrPath, ["http:", "https:", "blob:"])) {
-    return new FileResponse(
-      urlOrPath instanceof URL ? urlOrPath.protocol === "file:" ? urlOrPath.pathname : urlOrPath.toString() : urlOrPath
-    );
-  } else {
-    return env.fetch(urlOrPath, {
-      headers: getFetchHeaders(urlOrPath)
-    });
-  }
+async function getFile(urlOrPath, options = {}) {
+  return new AssetLoadingContext(options).read(urlOrPath);
 }
-function getFetchHeaders(urlOrPath) {
-  const isNode = typeof process !== "undefined" && process?.release?.name === "node";
-  const headers = new Headers();
-  if (isNode) {
-    const IS_CI = !!define_process_env_default?.TESTING_REMOTELY;
-    const version = env.version;
-    headers.set("User-Agent", `transformers.js/${version}; is_ci/${IS_CI};`);
-    const isHFURL = isValidUrl(urlOrPath, ["http:", "https:"], ["huggingface.co", "hf.co"]);
-    if (isHFURL) {
-      const token = define_process_env_default?.HF_TOKEN ?? define_process_env_default?.HF_ACCESS_TOKEN;
-      if (token) {
-        headers.set("Authorization", `Bearer ${token}`);
-      }
-    }
-  }
-  return headers;
-}
-function buildResourcePaths(path_or_repo_id, filename, options = {}, cache2 = null) {
-  const revision = options.revision ?? "main";
-  const requestURL = pathJoin(path_or_repo_id, filename);
-  const validModelId = isValidHfModelId(path_or_repo_id);
-  const localPath = validModelId ? pathJoin(env.localModelPath, requestURL) : requestURL;
-  const remoteURL = pathJoin(
-    env.remoteHost,
-    env.remotePathTemplate.replaceAll("{model}", path_or_repo_id).replaceAll("{revision}", encodeURIComponent(revision)),
-    filename
-  );
-  const proposedCacheKey = cache2 instanceof FileCache ? (
-    // Choose cache key for filesystem cache
-    // When using the main revision (default), we use the request URL as the cache key.
-    // If a specific revision is requested, we account for this in the cache key.
-    revision === "main" ? requestURL : pathJoin(path_or_repo_id, revision, filename)
-  ) : remoteURL;
-  return {
-    requestURL,
-    localPath,
-    remoteURL,
-    proposedCacheKey,
-    validModelId
-  };
-}
-async function checkCachedResource(cache2, localPath, proposedCacheKey) {
-  if (!cache2) {
-    return void 0;
-  }
-  return await tryCache(cache2, localPath, proposedCacheKey);
-}
-async function storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, response, result, options = {}) {
-  if (await cache2.match(cacheKey) !== void 0) {
+async function storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options = {}) {
+  if (await cache3.match(cacheKey) !== void 0) {
     return;
   }
-  if (typeof Cache !== "undefined" && cache2 instanceof Cache && !isValidUrl(toAbsoluteURL(cacheKey, { allowUnresolved: true }), ["http:", "https:"])) {
+  if (typeof Cache !== "undefined" && cache3 instanceof Cache && !isValidUrl(toAbsoluteURL(cacheKey, { allowUnresolved: true }), ["http:", "https:"])) {
     return;
   }
   if (!result) {
@@ -12176,7 +12822,7 @@ async function storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, 
       file: filename,
       ...data
     }) : void 0;
-    await cache2.put(
+    await cache3.put(
       cacheKey,
       /** @type {Response} */
       response,
@@ -12185,7 +12831,7 @@ async function storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, 
   } else if (typeof response !== "string") {
     const headers = new Headers(response.headers);
     headers.set("content-length", result.byteLength.toString());
-    await cache2.put(
+    await cache3.put(
       cacheKey,
       new Response(
         /** @type {any} */
@@ -12199,40 +12845,47 @@ async function storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, 
     });
   }
 }
-async function loadResourceFile(path_or_repo_id, filename, fatal = true, options = {}, return_path = false, cache2 = null) {
-  const { requestURL, localPath, remoteURL, proposedCacheKey, validModelId } = buildResourcePaths(
-    path_or_repo_id,
-    filename,
-    options,
-    cache2
-  );
+async function loadResourceFile(path_or_repo_id, filename, fatal, options, return_path, cache3, context2) {
+  const resource = context2.resolve(path_or_repo_id, filename, cache3);
+  const { requestURL, localPath, remoteURL, localCacheKey, proposedCacheKey, validModelId } = resource;
   let cacheKey;
   let toCacheResponse = false;
+  let servedStale = false;
+  let stale;
   let response;
-  response = await checkCachedResource(cache2, localPath, proposedCacheKey);
+  const cached = await context2.match(cache3, resource.cacheKeys);
+  response = cached?.response;
   const cacheHit = response !== void 0;
   if (cacheHit) {
-    cacheKey = proposedCacheKey;
+    cacheKey = cached.key;
   } else {
-    if (env.allowLocalModels) {
+    stale = await context2.match(cache3, resource.obsoleteCacheKeys);
+    const requestInit = stale ? { cache: "reload" } : void 0;
+    if (context2.settings.allowLocalModels) {
       const isURL = isValidUrl(requestURL, ["http:", "https:"]);
       if (!isURL) {
         try {
-          response = await getFile(localPath);
-          cacheKey = localPath;
+          response = await context2.read(localPath, requestInit);
+          cacheKey = localCacheKey;
         } catch (e) {
           logger.warn(`Unable to load from local path "${localPath}": "${e}"`);
         }
-      } else if (options.local_files_only) {
+        if (stale && typeof response !== "string" && response?.status !== 200 && (!validModelId || !context2.settings.allowRemoteModels || context2.options.local_files_only || response !== void 0 && response.status !== 404)) {
+          logger.warn(`Unable to refresh "${localPath}", using the previously cached copy.`);
+          response = stale.response;
+          cacheKey = stale.key;
+          servedStale = true;
+        }
+      } else if (context2.options.local_files_only) {
         throw new Error(`\`local_files_only=true\`, but attempted to load a remote file from: ${requestURL}.`);
-      } else if (!env.allowRemoteModels) {
+      } else if (!context2.settings.allowRemoteModels) {
         throw new Error(
           `\`env.allowRemoteModels=false\`, but attempted to load a remote file from: ${requestURL}.`
         );
       }
     }
     if (response === void 0 || typeof response !== "string" && response.status === 404) {
-      if (options.local_files_only || !env.allowRemoteModels) {
+      if (context2.options.local_files_only || !context2.settings.allowRemoteModels) {
         if (fatal) {
           throw new ModelFileNotFoundError(
             `\`local_files_only=true\` or \`env.allowRemoteModels=false\` and file was not found locally at "${localPath}".`
@@ -12246,16 +12899,36 @@ async function loadResourceFile(path_or_repo_id, filename, fatal = true, options
           `Local file missing at "${localPath}" and download aborted due to invalid model ID "${path_or_repo_id}".`
         );
       }
-      response = await getFile(remoteURL);
-      if (response.status !== 200) {
-        return handleError(response.status, remoteURL, fatal);
+      let remoteResponse;
+      try {
+        remoteResponse = await context2.read(remoteURL, requestInit);
+      } catch (e) {
+        if (!stale) throw e;
+        logger.warn(`Unable to refresh "${remoteURL}", using the previously cached copy: "${e}"`);
       }
-      cacheKey = proposedCacheKey;
+      if (remoteResponse && remoteResponse.status !== 200 && stale) {
+        logger.warn(
+          `Unable to refresh "${remoteURL}" (HTTP ${remoteResponse.status}), using the previously cached copy.`
+        );
+        remoteResponse = void 0;
+      }
+      if (remoteResponse) {
+        response = remoteResponse;
+        if (response.status !== 200) {
+          return handleError(response.status, remoteURL, fatal);
+        }
+        cacheKey = proposedCacheKey;
+      } else {
+        response = stale.response;
+        cacheKey = stale.key;
+        servedStale = true;
+      }
     }
-    toCacheResponse = cache2 && // 1. A caching system is available
+    toCacheResponse = cache3 && // 1. A caching system is available
     typeof Response !== "undefined" && // 2. `Response` is defined (i.e., we are in a browser-like environment)
     response instanceof Response && // 3. result is a `Response` object (i.e., not a `FileResponse`)
-    response.status === 200;
+    response.status === 200 && // 4. request was successful (status code 200)
+    !servedStale;
   }
   dispatchCallback(options.progress_callback, {
     status: "download",
@@ -12287,7 +12960,7 @@ async function loadResourceFile(path_or_repo_id, filename, fatal = true, options
           expectedSize = parseInt(contentLength, 10);
         } else {
           try {
-            const metadata = await get_file_metadata(path_or_repo_id, filename, options);
+            const metadata = await get_file_metadata_with_context(path_or_repo_id, filename, context2);
             if (metadata.size) {
               expectedSize = metadata.size;
             }
@@ -12315,7 +12988,8 @@ async function loadResourceFile(path_or_repo_id, filename, fatal = true, options
     // i.e., do not cache FileResponses (prevents duplication)
     toCacheResponse && cacheKey && typeof response !== "string"
   ) {
-    await storeCachedResource(path_or_repo_id, filename, cache2, cacheKey, response, result, options);
+    await storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options);
+    if (stale) await context2.cleanup(cache3, resource, cacheKey);
   }
   if (apis.IS_NODE_ENV && return_path && options.progress_callback && typeof response !== "string") {
     const size = parseInt(response.headers.get("content-length"), 10) || 0;
@@ -12342,7 +13016,7 @@ async function loadResourceFile(path_or_repo_id, filename, fatal = true, options
   if (response instanceof FileResponse) {
     return response.filePath;
   }
-  const cachedResponse = await cache2?.match(cacheKey);
+  const cachedResponse = await cache3?.match(cacheKey);
   if (cachedResponse instanceof FileResponse) {
     return cachedResponse.filePath;
   } else if (cachedResponse instanceof Response) {
@@ -12354,18 +13028,19 @@ async function loadResourceFile(path_or_repo_id, filename, fatal = true, options
 }
 var INFLIGHT_LOADS = /* @__PURE__ */ new Map();
 async function getModelFile(path_or_repo_id, filename, fatal = true, options = {}, return_path = false) {
-  if (!env.allowLocalModels) {
-    if (options.local_files_only) {
+  const context2 = new AssetLoadingContext(options);
+  if (!context2.settings.allowLocalModels) {
+    if (context2.options.local_files_only) {
       throw Error(
         "Invalid configuration detected: local models are disabled (`env.allowLocalModels=false`) but you have requested to only use local models (`local_files_only=true`)."
       );
-    } else if (!env.allowRemoteModels) {
+    } else if (!context2.settings.allowRemoteModels) {
       throw Error(
         "Invalid configuration detected: both local and remote models are disabled. Fix by setting `env.allowLocalModels` or `env.allowRemoteModels` to `true`."
       );
     }
   }
-  const key = makePretrainedOptionsKey(path_or_repo_id, options, filename, fatal, return_path);
+  const key = context2.key(path_or_repo_id, filename, fatal, return_path);
   const { progress_callback } = options;
   const loads = progress_callback instanceof DefaultProgressCallback ? progress_callback.loads : INFLIGHT_LOADS;
   let pending = loads.get(key);
@@ -12375,9 +13050,7 @@ async function getModelFile(path_or_repo_id, filename, fatal = true, options = {
       name: path_or_repo_id,
       file: filename
     });
-    pending = getCache(options.cache_dir).then(
-      (cache2) => loadResourceFile(path_or_repo_id, filename, fatal, options, return_path, cache2)
-    );
+    pending = context2.getCache().then((cache3) => loadResourceFile(path_or_repo_id, filename, fatal, options, return_path, cache3, context2));
     if (loads === INFLIGHT_LOADS) {
       pending = pending.finally(() => INFLIGHT_LOADS.delete(key));
     }
@@ -12462,9 +13135,15 @@ function permute_data(array, dims, axes) {
 }
 function softmax(arr) {
   const maxVal = max(arr)[0];
-  const exps = arr.map((x) => Math.exp(x - maxVal));
-  const sumExps = exps.reduce((acc, val) => acc + val, 0);
-  const softmaxArr = exps.map((x) => x / sumExps);
+  const softmaxArr = arr.slice();
+  let sumExps = 0;
+  for (let i = 0; i < softmaxArr.length; ++i) {
+    softmaxArr[i] = Math.exp(softmaxArr[i] - maxVal);
+    sumExps += softmaxArr[i];
+  }
+  for (let i = 0; i < softmaxArr.length; ++i) {
+    softmaxArr[i] = softmaxArr[i] / sumExps;
+  }
   return (
     /** @type {T} */
     softmaxArr
@@ -13156,11 +13835,11 @@ var uint16_to_float32 = /* @__PURE__ */ (function() {
 var onnx_node_default = {};
 async function loadAndCacheFile(url) {
   const fileName = url.split("/").pop();
-  let cache2;
+  let cache3;
   try {
-    cache2 = await getCache();
-    if (cache2) {
-      const result = await cache2.match(url);
+    cache3 = await getCache();
+    if (cache3) {
+      const result = await cache3.match(url);
       if (result) {
         return result;
       }
@@ -13172,9 +13851,9 @@ async function loadAndCacheFile(url) {
   if (!response.ok) {
     throw new Error(`Failed to fetch ${fileName}: ${response.status} ${response.statusText}`);
   }
-  if (cache2) {
+  if (cache3) {
     try {
-      await cache2.put(url, response.clone());
+      await cache3.put(url, response.clone());
     } catch (e) {
       logger.warn(`Failed to cache ${fileName}:`, e);
     }
@@ -13292,6 +13971,7 @@ function getSupportedDevices() {
   return [...supportedDevices];
 }
 var InferenceSession = ONNX.InferenceSession;
+var Tensor = ONNX.Tensor;
 function deviceToExecutionProviders(device = null) {
   if (!device) return defaultDevices;
   switch (device) {
@@ -13366,17 +14046,24 @@ async function createInferenceSession(buffer_or_path, session_options, session_c
     logSeverityLevel,
     ...session_options
   });
-  const session = await (apis.IS_WEB_ENV ? webInitChain = webInitChain.then(load) : load());
+  const session = await (apis.IS_WEB_ENV ? serializeOn(webInitChain, load, (next) => webInitChain = next) : load());
   session.config = session_config;
   return session;
+}
+function serializeOn(chain, fn2, setChain) {
+  const result = chain.then(fn2);
+  const noop3 = () => {
+  };
+  setChain(result.then(noop3, noop3));
+  return result;
 }
 var webInferenceChain = Promise.resolve();
 async function runInferenceSession(session, ortFeed) {
   const run = () => session.run(ortFeed);
-  return apis.IS_WEB_ENV ? webInferenceChain = webInferenceChain.then(run) : run();
+  return apis.IS_WEB_ENV ? serializeOn(webInferenceChain, run, (next) => webInferenceChain = next) : run();
 }
 function isONNXTensor(x) {
-  return x instanceof ONNX.Tensor;
+  return x instanceof Tensor;
 }
 var ONNX_ENV = ONNX?.env;
 function isONNXProxy() {
@@ -13425,9 +14112,9 @@ var wrap = async (session_bytes, session_options, names) => {
       );
       const outputs = await runInferenceSession(session, ortFeed);
       if (Array.isArray(names)) {
-        return names.map((n) => new Tensor22(outputs[n]));
+        return names.map((n) => new Tensor2(outputs[n]));
       } else {
-        return new Tensor22(outputs[
+        return new Tensor2(outputs[
           /** @type {string} */
           names
         ]);
@@ -14615,7 +15302,7 @@ var DataTypeMap = Object.freeze({
   uint4: Uint8Array,
   int4: Int8Array
 });
-var Tensor22 = class _Tensor {
+var Tensor2 = class _Tensor {
   /**
    * Dimensions of the tensor.
    * @type {number[]}
@@ -14660,14 +15347,14 @@ var Tensor22 = class _Tensor {
    * - `new Tensor(dataType, data, dims)`, e.g. `new Tensor('float32', new Float32Array([1, 2, 3]), [3])`.
    * - `new Tensor(ortTensor)`.
    *
-   * @param {[DataType, DataArray, number[]]|[ONNXTensor]} args
+   * @param {[DataType, DataArray, number[]]|[import('onnxruntime-common').Tensor]} args
    */
   constructor(...args) {
     if (isONNXTensor(args[0])) {
-      this.ort_tensor = /** @type {ONNXTensor} */
+      this.ort_tensor = /** @type {import('onnxruntime-common').Tensor} */
       args[0];
     } else {
-      this.ort_tensor = new Tensor2(
+      this.ort_tensor = new Tensor(
         /** @type {DataType} */
         args[0],
         // @ts-expect-error ts(2769) Type 'number' is not assignable to type 'bigint'.
@@ -15481,7 +16168,7 @@ function reshape(data, dimensions) {
 }
 function permute(tensor, axes) {
   const [permutedData, shape] = permute_data(tensor.data, tensor.dims, axes);
-  return new Tensor22(tensor.type, permutedData, shape);
+  return new Tensor2(tensor.type, permutedData, shape);
 }
 function interpolate(input, [out_height, out_width], mode = "bilinear", align_corners = false) {
   const in_channels = input.dims.at(-3) ?? 1;
@@ -15495,7 +16182,7 @@ function interpolate(input, [out_height, out_width], mode = "bilinear", align_co
     mode,
     align_corners
   );
-  return new Tensor22(input.type, output, [in_channels, out_height, out_width]);
+  return new Tensor2(input.type, output, [in_channels, out_height, out_width]);
 }
 async function interpolate_4d(input, { size = null, mode = "bilinear" } = {}) {
   if (input.dims.length !== 4) {
@@ -15524,7 +16211,7 @@ async function interpolate_4d(input, { size = null, mode = "bilinear" } = {}) {
   } else {
     throw new Error(`Unsupported mode: ${mode}`);
   }
-  const sizeTensor = new Tensor22("int64", new BigInt64Array(targetDims.map(BigInt)), [targetDims.length]);
+  const sizeTensor = new Tensor2("int64", new BigInt64Array(targetDims.map(BigInt)), [targetDims.length]);
   return await op({ x: input, s: sizeTensor });
 }
 async function matmul(a, b) {
@@ -15540,10 +16227,10 @@ async function topk(x, k) {
   }
   return await op({
     x,
-    k: new Tensor22("int64", [BigInt(k)], [1])
+    k: new Tensor2("int64", [BigInt(k)], [1])
   });
 }
-var arrayToIndexTensor = (array) => new Tensor22("int64", array, [array.length]);
+var arrayToIndexTensor = (array) => new Tensor2("int64", array, [array.length]);
 async function slice2(data, starts, ends, axes, steps) {
   const op = await TensorOpRegistry.slice;
   return await op({
@@ -15591,7 +16278,19 @@ function safeIndex(index, size, dimension = null, boundsCheck = true) {
   return index;
 }
 function cat(tensors, dim = 0) {
+  if (tensors.length === 0) {
+    throw new Error("Expected a non-empty list of tensors to concatenate.");
+  }
   dim = safeIndex(dim, tensors[0].dims.length);
+  const refDims = tensors[0].dims;
+  for (let t = 1; t < tensors.length; ++t) {
+    const dims = tensors[t].dims;
+    if (dims.length !== refDims.length || refDims.some((size, axis) => axis !== dim && dims[axis] !== size)) {
+      throw new Error(
+        `Tensor ${t} has shape [${dims}]; expected rank ${refDims.length} and sizes matching [${refDims}] except in dimension ${dim}.`
+      );
+    }
+  }
   const resultDims = tensors[0].dims.slice();
   resultDims[dim] = tensors.reduce((a, b) => a + b.dims[dim], 0);
   const resultSize = resultDims.reduce((a, b) => a * b, 1);
@@ -15625,7 +16324,7 @@ function cat(tensors, dim = 0) {
       currentDim += dims[dim];
     }
   }
-  return new Tensor22(resultType, result, resultDims);
+  return new Tensor2(resultType, result, resultDims);
 }
 function stack(tensors, dim = 0) {
   return cat(
@@ -15669,14 +16368,14 @@ function std_mean(input, dim = null, correction = 1, keepdim = false) {
     const sum = inputData.reduce((a, b) => a + b, 0);
     const mean2 = sum / inputData.length;
     const std = Math.sqrt(inputData.reduce((a, b) => a + (b - mean2) ** 2, 0) / (inputData.length - correction));
-    const meanTensor2 = new Tensor22(
+    const meanTensor2 = new Tensor2(
       input.type,
       [mean2],
       [
         /* scalar */
       ]
     );
-    const stdTensor2 = new Tensor22(
+    const stdTensor2 = new Tensor2(
       input.type,
       [std],
       [
@@ -15697,7 +16396,7 @@ function std_mean(input, dim = null, correction = 1, keepdim = false) {
   for (let i = 0; i < result.length; ++i) {
     result[i] = Math.sqrt(result[i] / (inputDims[dim] - correction));
   }
-  const stdTensor = new Tensor22(type, result, resultDims);
+  const stdTensor = new Tensor2(type, result, resultDims);
   return [stdTensor, meanTensor];
 }
 function mean(input, dim = null, keepdim = false) {
@@ -15708,7 +16407,7 @@ function mean(input, dim = null, keepdim = false) {
   );
   if (dim === null) {
     const val = inputData.reduce((a, b) => a + b, 0);
-    return new Tensor22(
+    return new Tensor2(
       input.type,
       [val / inputData.length],
       [
@@ -15723,7 +16422,7 @@ function mean(input, dim = null, keepdim = false) {
       result[i] /= inputDims[dim];
     }
   }
-  return new Tensor22(type, result, resultDims);
+  return new Tensor2(type, result, resultDims);
 }
 function dimsToStride(dims) {
   const stride = new Array(dims.length);
@@ -15735,7 +16434,7 @@ function dimsToStride(dims) {
 }
 function fullHelper(size, fill_value, dtype, cls) {
   const numElements = size.reduce((a, b) => a * b, 1);
-  return new Tensor22(dtype, new cls(numElements).fill(fill_value), size);
+  return new Tensor2(dtype, new cls(numElements).fill(fill_value), size);
 }
 function full(size, fill_value) {
   let dtype;
@@ -15771,24 +16470,1256 @@ function zeros_like(tensor) {
 }
 function randn(size) {
   const length = size.reduce((a, b) => a * b, 1);
-  return new Tensor22(
+  return new Tensor2(
     "float32",
     Float32Array.from({ length }, () => random.gauss()),
     size
   );
 }
-async function get_tokenizer_files(modelId) {
+async function get_tokenizer_files(modelId, options = {}) {
   if (!modelId) {
     throw new Error("modelId is required for get_tokenizer_files");
   }
-  const metadata = await get_file_metadata(modelId, "tokenizer_config.json", {});
+  const metadata = await get_file_metadata(modelId, "tokenizer_config.json", options);
   if (metadata.exists) {
     return ["tokenizer.json", "tokenizer_config.json"];
   }
   return [];
 }
+var UNICODE_WORD_CHARS2 = String.raw`\p{Alphabetic}\p{M}\p{Nd}\p{Pc}\p{Join_Control}`;
+var UNICODE_WORD_CLASS2 = `[${UNICODE_WORD_CHARS2}]`;
+var UNICODE_NON_WORD_CLASS2 = `[^${UNICODE_WORD_CHARS2}]`;
+var ANY_CODE_POINT2 = String.raw`[\s\S]`;
+var ESCAPE_REWRITES2 = /* @__PURE__ */ new Map([
+  ["w", UNICODE_WORD_CLASS2],
+  ["W", UNICODE_NON_WORD_CLASS2],
+  ["d", String.raw`\p{Nd}`],
+  ["D", String.raw`\P{Nd}`],
+  ["s", String.raw`\p{White_Space}`],
+  ["S", String.raw`\P{White_Space}`],
+  // JS has no Unicode-aware \b, so \b and \B use lookarounds, which engines get slightly wrong around astral
+  // characters: V8 can match \B between the halves of a surrogate pair, and JavaScriptCore's lookbehind
+  // misjudges astral word characters (e.g. CJK Extension B). Both only matter for unusual patterns.
+  [
+    "b",
+    `(?:(?<=${UNICODE_WORD_CLASS2})(?!${UNICODE_WORD_CLASS2})|(?<!${UNICODE_WORD_CLASS2})(?=${UNICODE_WORD_CLASS2}))`
+  ],
+  [
+    "B",
+    `(?:(?<=${UNICODE_WORD_CLASS2})(?=${UNICODE_WORD_CLASS2})|(?<!${UNICODE_WORD_CLASS2})(?!${UNICODE_WORD_CLASS2}))`
+  ],
+  // Native anchors (there is never an `m` flag), not lookarounds on [\s\S]: those can match between the
+  // halves of a surrogate pair in V8 and JavaScriptCore, splitting e.g. an emoji.
+  ["A", "^"],
+  ["Z", "$"],
+  ["a", String.raw`\x07`]
+]);
+var CLASS_ESCAPE_REWRITES2 = /* @__PURE__ */ new Map([
+  ["w", UNICODE_WORD_CHARS2],
+  ["d", String.raw`\p{Nd}`],
+  ["D", String.raw`\P{Nd}`],
+  ["s", String.raw`\p{White_Space}`],
+  ["S", String.raw`\P{White_Space}`],
+  ["b", String.raw`\x08`],
+  ["a", String.raw`\x07`]
+]);
+var CLASS_COMPLEMENT_ALTERNATIVES2 = /* @__PURE__ */ new Map([["W", UNICODE_NON_WORD_CLASS2]]);
+var NATIVE_ESCAPES = new Set("ntrfv0");
+var JS_SYNTAX_CHARS2 = "^$\\.*+?()[]{}|/";
+var HEX_LENGTHS = { x: 2, u: 4, U: 8 };
+var QUANTIFIER = /\{(\d*)(,?)(\d*)\}/y;
+var POSIX_CLASS = /\[:\^?[A-Za-z]+:\]/y;
+var GROUP = /\((?:\?(?:(:|=|!|<=|<!)|P?<(\w+)>|P=(\w+)\)))?/y;
+function rewrite_python_to_js(pattern, end_of_input = true) {
+  const leading = /^(?:\(\?[a-zA-Z]+\))*/.exec(pattern)[0];
+  let flags = "su";
+  for (const flag of new Set(leading.replace(/[(?)]/g, ""))) {
+    if (flag === "i") flags += flag;
+    else if (flag !== "s" && flag !== "u") throw new Error(`unsupported inline flag '${flag}'`);
+  }
+  const names = [];
+  let i = leading.length;
+  const literal = (character, in_class) => JS_SYNTAX_CHARS2.includes(character) || in_class && character === "-" ? `\\${character}` : character;
+  const next_character = () => {
+    const character = String.fromCodePoint(
+      /** @type {number} */
+      pattern.codePointAt(i)
+    );
+    i += character.length;
+    return character;
+  };
+  function escape(in_class) {
+    ++i;
+    if (i >= pattern.length) throw new Error("bad escape (end of pattern)");
+    const e = next_character();
+    if (!in_class && e === "Z" && !end_of_input) return "(?!)";
+    const replacement = (in_class ? CLASS_ESCAPE_REWRITES2 : ESCAPE_REWRITES2).get(e);
+    if (replacement !== void 0) return replacement;
+    if (NATIVE_ESCAPES.has(e)) return `\\${e}`;
+    if (e in HEX_LENGTHS) {
+      const hex = pattern.slice(i, i += HEX_LENGTHS[e]);
+      if (!/^[\da-fA-F]+$/.test(hex) || hex.length !== HEX_LENGTHS[e]) throw new Error(`bad escape \\${e}${hex}`);
+      return `\\u{${hex}}`;
+    }
+    if (/\d/.test(e)) {
+      return /\d/.test(pattern[i]) ? `\\${e}${pattern[i++]}` : `\\${e}`;
+    }
+    if (/[A-Za-z]/.test(e)) throw new Error(`bad escape \\${e}`);
+    return literal(e, in_class);
+  }
+  function character_class() {
+    ++i;
+    const negated = pattern[i] === "^";
+    if (negated) ++i;
+    let fragment = "";
+    const alternatives = [];
+    let tail = "";
+    if (pattern[i] === "]") {
+      fragment += "\\]";
+      tail = "scalar";
+      ++i;
+    }
+    while (pattern[i] !== "]") {
+      if (i >= pattern.length) throw new Error("unterminated character set");
+      POSIX_CLASS.lastIndex = i;
+      if (POSIX_CLASS.test(pattern)) throw new Error("POSIX character classes are not supported");
+      if (pattern[i] === "\\") {
+        const e = pattern[i + 1];
+        const complement = CLASS_COMPLEMENT_ALTERNATIVES2.get(e);
+        const set_valued = complement !== void 0 || e !== void 0 && "wWdDsS".includes(e);
+        if (complement !== void 0) {
+          alternatives.push(complement);
+          i += 2;
+        } else {
+          fragment += escape(true);
+        }
+        tail = tail === "range" ? "complete_range" : set_valued ? "set" : "scalar";
+      } else {
+        const character = next_character();
+        if (character === "-" && tail === "scalar" && pattern[i] !== "]" && !(pattern[i] === "\\" && "wWdDsS".includes(pattern[i + 1]))) {
+          fragment += "-";
+          tail = "range";
+        } else {
+          fragment += character === "[" || character === "-" || character === "^" ? `\\${character}` : character;
+          tail = tail === "range" ? "complete_range" : "scalar";
+        }
+      }
+    }
+    ++i;
+    if (alternatives.length === 0) return `[${negated ? "^" : ""}${fragment}]`;
+    if (fragment) alternatives.unshift(`[${fragment}]`);
+    const union = alternatives.join("|");
+    return `(?:(?${negated ? "!" : "="}(?:${union}))${ANY_CODE_POINT2})`;
+  }
+  function walk(depth) {
+    let source2 = "";
+    let partial2 = "";
+    const append = (text, partial_text = `(?:${text}|$)`) => {
+      source2 += text;
+      partial2 += partial_text;
+    };
+    while (i < pattern.length) {
+      const c = pattern[i];
+      if (c === "\\") {
+        append(escape(false));
+      } else if (c === "[") {
+        append(character_class());
+      } else if (c === "(") {
+        GROUP.lastIndex = i;
+        const [head, kind, name, reference] = (
+          /** @type {RegExpExecArray} */
+          GROUP.exec(pattern)
+        );
+        if (head === "(" && pattern[i + 1] === "?") {
+          throw new Error(`unsupported group syntax at position ${i}`);
+        }
+        i += head.length;
+        if (reference !== void 0) {
+          append(`\\k<${reference}>`);
+          continue;
+        }
+        if (name !== void 0) names.push(name);
+        const open = name !== void 0 ? `(?<${name}>` : head;
+        const [inner, inner_partial] = walk(depth + 1);
+        if (kind === "<=" || kind === "<!" || kind === "!") {
+          append(`${open}${inner})`, `${open}${inner})`);
+        } else if (kind === "=") {
+          append(`${open}${inner})`, `${open}${inner_partial})`);
+        } else {
+          append(`${open}${inner})`, `${open}${inner_partial}|$)`);
+        }
+      } else if (c === ")") {
+        if (depth === 0) throw new Error(`unbalanced parenthesis at position ${i}`);
+        ++i;
+        return [source2, partial2];
+      } else if (c === "*" || c === "+" || c === "?" || c === "{") {
+        let quantifier = c;
+        if (c === "{") {
+          QUANTIFIER.lastIndex = i;
+          const m = QUANTIFIER.exec(pattern);
+          if (!m || !m[1] && !m[2]) {
+            append("\\{");
+            ++i;
+            continue;
+          }
+          quantifier = `{${m[1] || "0"}${m[2]}${m[3]}}`;
+          i += m[0].length;
+        } else {
+          ++i;
+        }
+        if (pattern[i] === "+") throw new Error("possessive quantifiers are not supported");
+        if (pattern[i] === "?") {
+          quantifier += "?";
+          ++i;
+        }
+        source2 += quantifier;
+        partial2 += quantifier;
+      } else if (c === "|" || c === "^" || c === "$") {
+        ++i;
+        const text = c === "$" ? end_of_input ? String.raw`(?=\n?$)` : "(?!)" : c;
+        source2 += text;
+        partial2 += text;
+      } else if (c === ".") {
+        ++i;
+        append(".");
+      } else {
+        append(literal(next_character(), false));
+      }
+    }
+    if (depth > 0) throw new Error("missing ), unterminated subpattern");
+    return [source2, partial2];
+  }
+  const [source, partial] = walk(0);
+  return { source, partial, flags, names };
+}
+var cache2 = /* @__PURE__ */ new Map();
+function compile_pattern(pattern) {
+  let compiled = cache2.get(pattern);
+  if (!compiled) {
+    const { source, partial, flags, names } = rewrite_python_to_js(pattern);
+    compiled = {
+      regex: new RegExp(source, `${flags}g`),
+      sticky: new RegExp(source, `${flags}y`),
+      streaming: new RegExp(rewrite_python_to_js(pattern, false).source, `${flags}y`),
+      partial: new RegExp(partial, `${flags}g`),
+      names
+    };
+    cache2.set(pattern, compiled);
+  }
+  return compiled;
+}
+function search(pattern, text, position, partial = false) {
+  let match;
+  if (partial) {
+    pattern.partial.lastIndex = position;
+    const candidate = pattern.partial.exec(text);
+    if (candidate === null) return null;
+    pattern.sticky.lastIndex = candidate.index;
+    match = pattern.sticky.exec(text);
+    if (match === null || candidate[0].length > match[0].length) {
+      return { start: candidate.index, end: text.length, groups: {}, partial: true };
+    }
+  } else {
+    pattern.regex.lastIndex = position;
+    match = pattern.regex.exec(text);
+    pattern.regex.lastIndex = 0;
+    if (match === null) return null;
+  }
+  const groups = {};
+  for (const [key, value] of Object.entries(match.groups ?? {})) {
+    if (value !== void 0) groups[key] = value;
+  }
+  return { start: match.index, end: match.index + match[0].length, groups, partial: false };
+}
+function escape_pattern(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+var is_object = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
+var type_name = (value) => value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+var UNICODE_DIGIT = new RegExp("\\p{Nd}", "u");
+function ascii_digits(text) {
+  return text.replace(new RegExp("(?![0-9])\\p{Nd}", "gu"), (digit) => {
+    const code = (
+      /** @type {number} */
+      digit.codePointAt(0)
+    );
+    let zero = code;
+    while (UNICODE_DIGIT.test(String.fromCodePoint(zero - 1))) --zero;
+    return String((code - zero) % 10);
+  });
+}
+function to_int(text) {
+  const value = ascii_digits(text.trim());
+  if (!/^[+-]?\d+(?:_\d+)*$/.test(value)) throw new Error(`invalid literal for int(): ${JSON.stringify(text)}`);
+  const digits = value.replaceAll("_", "");
+  const number = Number(digits);
+  return Number.isSafeInteger(number) ? number : digits;
+}
+var DIGITS = String.raw`\d(?:_?\d)*`;
+var FLOAT = new RegExp(
+  String.raw`^[+-]?(?:(?:${DIGITS}(?:\.(?:${DIGITS})?)?|\.${DIGITS})(?:e[+-]?${DIGITS})?|inf(?:inity)?|nan)$`
+);
+function to_float(text) {
+  const value = ascii_digits(text.trim()).toLowerCase();
+  if (!FLOAT.test(value)) throw new Error(`could not convert string to float: ${JSON.stringify(text)}`);
+  return value.endsWith("nan") ? NaN : Number(value.replaceAll("_", "").replace(/inf(?:inity)?$/, "Infinity"));
+}
+function _text(text, args) {
+  return args.strip ?? true ? text.trim() : text;
+}
+function _int(text, args) {
+  return to_int(_text(text, args));
+}
+function _float(text, args) {
+  return to_float(_text(text, args));
+}
+function _bool(text, args) {
+  return ["true", "1"].includes(_text(text, args).toLowerCase());
+}
+var LAX_OPEN = "";
+var LAX_CLOSE = "";
+var NON_FINITE = { NaN: NaN, Infinity: Infinity, "-Infinity": -Infinity };
+var NON_FINITE_TOKEN = /-Infinity|Infinity|NaN/y;
+function _replace_non_finite(text) {
+  let out = "";
+  let replaced = false;
+  let previous;
+  for (let i = 0; i < text.length; ++i) {
+    const char = text[i];
+    if (char === '"') {
+      const start = i++;
+      while (i < text.length && text[i] !== '"') {
+        if (text[i] === "\\") ++i;
+        ++i;
+      }
+      if (i >= text.length) return null;
+      const quoted = text.slice(start, i + 1);
+      let next = i + 1;
+      while (/[ \t\r\n]/.test(text[next] ?? "")) ++next;
+      try {
+        out += text[next] === ":" ? quoted : JSON.stringify("s:" + JSON.parse(quoted));
+      } catch {
+        return null;
+      }
+      previous = '"';
+      continue;
+    }
+    NON_FINITE_TOKEN.lastIndex = i;
+    const match = NON_FINITE_TOKEN.exec(text);
+    if (match !== null) {
+      let next = i + match[0].length;
+      while (/[ \t\r\n]/.test(text[next] ?? "")) ++next;
+      const after = text[next];
+      if ((previous === void 0 || ":,[".includes(previous)) && (after === void 0 || ",]}".includes(after))) {
+        out += JSON.stringify("n:" + match[0]);
+        i += match[0].length - 1;
+        previous = "v";
+        replaced = true;
+        continue;
+      }
+    }
+    out += char;
+    if (!/[ \t\r\n]/.test(char)) previous = char;
+  }
+  return replaced ? out : null;
+}
+function _revive_non_finite(_key, value) {
+  if (typeof value === "string") {
+    if (value.startsWith("s:")) return value.slice(2);
+    const token = value.startsWith("n:") ? value.slice(2) : "";
+    if (Object.hasOwn(NON_FINITE, token)) return NON_FINITE[token];
+  }
+  return value;
+}
+function _quote_unsafe_integers(text) {
+  if (!/\d{16}/.test(text)) return text;
+  const tokens = /"|[^"{}[\],: \t\r\n]+/g;
+  let out = "", last = 0, match;
+  while ((match = tokens.exec(text)) !== null) {
+    const token = match[0];
+    if (token === '"') {
+      let i = tokens.lastIndex;
+      while (i < text.length) {
+        const ch = text[i++];
+        if (ch === '"') break;
+        if (ch === "\\") ++i;
+      }
+      tokens.lastIndex = i;
+      continue;
+    }
+    if (token.length < 16 || !/^-?[1-9]\d*$/.test(token) || Number.isSafeInteger(Number(token))) {
+      continue;
+    }
+    let end = tokens.lastIndex;
+    while (end < text.length && /[ \t\r\n]/.test(text[end])) ++end;
+    if (end === text.length || ",]}".includes(text[end])) {
+      out += text.slice(last, match.index) + '"' + token + '"';
+      last = tokens.lastIndex;
+    }
+  }
+  return last === 0 ? text : out + text.slice(last);
+}
+function _json(text, args) {
+  const string_delims = args.string_delims ?? [];
+  const unquoted_keys = args.unquoted_keys ?? false;
+  if (string_delims.length && (text.includes(LAX_OPEN) || text.includes(LAX_CLOSE))) {
+    throw new Error("json: input contains reserved sentinel characters (\\x01/\\x02); cannot parse safely.");
+  }
+  let working = text;
+  const captured = [];
+  for (const [open_d, close_d] of string_delims) {
+    const pattern = compile_pattern(`${escape_pattern(open_d)}(.*?)${escape_pattern(close_d)}`);
+    working = working.replace(pattern.regex, (_, value) => `${LAX_OPEN}${captured.push(value) - 1}${LAX_CLOSE}`);
+  }
+  if (unquoted_keys) {
+    working = working.replace(
+      compile_pattern(String.raw`"(?:\\.|[^"\\])*"|(?<=[{,])(\s*)(\w+)(\s*):`).regex,
+      (match, before, key, after) => key === void 0 ? match : `${before}"${key}"${after}:`
+    );
+  }
+  for (let i = 0; i < captured.length; ++i) {
+    working = working.replace(`${LAX_OPEN}${i}${LAX_CLOSE}`, () => JSON.stringify(captured[i]));
+  }
+  working = _quote_unsafe_integers(working);
+  try {
+    return JSON.parse(working);
+  } catch (error) {
+    const non_finite = _replace_non_finite(working);
+    if (non_finite !== null) {
+      try {
+        return JSON.parse(non_finite, _revive_non_finite);
+      } catch {
+      }
+    }
+    if (args.allow_non_json) return _text(text, args);
+    const transformed = working === text ? "" : `
+Transformed: ${JSON.stringify(working)}`;
+    throw new Error(
+      `json parser could not parse region as JSON.
+Content: ${JSON.stringify(text)}${transformed}
+Error: ${error.message}`
+    );
+  }
+}
+function _sub_parse(raw, value_parser) {
+  if (value_parser == null) return raw;
+  return parse_content(raw, value_parser.name ?? "text", value_parser.args ?? {});
+}
+function _xml_inline(text, args) {
+  const tag_pattern = args.tag_pattern;
+  if (tag_pattern == null) throw new Error("xml-inline: 'tag_pattern' content_arg is required");
+  const value_parser = args.value_parser;
+  const merge = args.merge_duplicates ?? false;
+  const out = /* @__PURE__ */ new Map();
+  const duplicates = /* @__PURE__ */ new Set();
+  for (const m of text.matchAll(compile_pattern(tag_pattern).regex)) {
+    const key = m.groups?.key;
+    if (key === void 0) {
+      throw new Error(`xml-inline: tag_pattern must have a named group 'key'. Pattern: ${tag_pattern}`);
+    }
+    const value = _sub_parse(m.groups.value ?? "", value_parser);
+    if (out.has(key) && merge) {
+      if (!duplicates.has(key)) {
+        out.set(key, [out.get(key)]);
+        duplicates.add(key);
+      }
+      out.get(key).push(value);
+    } else {
+      out.set(key, value);
+    }
+  }
+  return Object.fromEntries(out);
+}
+function _kv_lines(text, args) {
+  const line_sep = args.line_sep ?? "\n";
+  const kv_sep = args.kv_sep ?? ":";
+  const value_parser = args.value_parser;
+  const out = /* @__PURE__ */ new Map();
+  for (let line of text.split(line_sep)) {
+    line = _text(line, args);
+    const index = line.indexOf(kv_sep);
+    if (!line || index < 0) continue;
+    const k = _text(line.slice(0, index), args);
+    const v = _text(line.slice(index + kv_sep.length), args);
+    out.set(k, _sub_parse(v, value_parser));
+  }
+  return Object.fromEntries(out);
+}
+var CALL_NAME = /[A-Za-z_][A-Za-z0-9_]*(?:[-.][A-Za-z0-9_]+)*/y;
+var CALL_NUMBER = /-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?/y;
+var CALL_ESCAPES = { "\\": "\\", "'": "'", '"': '"', "/": "/", b: "\b", f: "\f", n: "\n", r: "\r", t: "	" };
+var CALL_MAX_DEPTH = 100;
+function _python_call_list(text) {
+  let pos = 0;
+  let depth = 0;
+  const fail = (message) => {
+    throw new Error(`python-call-list: ${message} at position ${pos}. Content: ${JSON.stringify(text)}`);
+  };
+  const nested = (parse2) => {
+    if (++depth > CALL_MAX_DEPTH) fail("lists and dicts may nest at most 100 levels");
+    const result = parse2();
+    --depth;
+    return result;
+  };
+  const at = (regex) => {
+    regex.lastIndex = pos;
+    return regex.exec(text);
+  };
+  const skip = () => {
+    while (/[ \t\n\r]/.test(text[pos] ?? "")) ++pos;
+  };
+  const take = (value2) => {
+    skip();
+    if (!text.startsWith(value2, pos)) fail(`expected ${JSON.stringify(value2)}`);
+    pos += value2.length;
+  };
+  const name = () => {
+    skip();
+    const match = at(CALL_NAME);
+    if (match === null) fail("expected ASCII name");
+    pos += match[0].length;
+    return match[0];
+  };
+  const string = () => {
+    skip();
+    const quote = text[pos];
+    if (quote !== "'" && quote !== '"') fail("dict keys must be quoted strings");
+    ++pos;
+    let out = "";
+    while (pos < text.length) {
+      const char = text[pos++];
+      if (char === quote) {
+        for (let i = 0; i < out.length; ++i) {
+          const code = out.charCodeAt(i);
+          if (code >= 55296 && code <= 56319) {
+            const low = out.charCodeAt(++i);
+            if (!(low >= 56320 && low <= 57343)) fail("lone surrogate in string");
+          } else if (code >= 56320 && code <= 57343) {
+            fail("lone surrogate in string");
+          }
+        }
+        return out;
+      }
+      if (char === "\n" || char === "\r") fail("raw LF and CR are not allowed in strings");
+      if (char !== "\\") {
+        out += char;
+        continue;
+      }
+      if (pos >= text.length) break;
+      const escaped = text[pos++];
+      if (Object.hasOwn(CALL_ESCAPES, escaped)) {
+        out += CALL_ESCAPES[escaped];
+      } else if (escaped === "u") {
+        const digits = text.slice(pos, pos + 4);
+        if (!/^[0-9a-fA-F]{4}$/.test(digits)) fail("invalid \\u escape");
+        out += String.fromCharCode(Number.parseInt(digits, 16));
+        pos += 4;
+      } else {
+        fail(`unknown escape \\${escaped}`);
+      }
+    }
+    fail("unterminated string");
+  };
+  const items = (close, item) => {
+    const values = [];
+    skip();
+    if (text[pos] === close) {
+      ++pos;
+      return values;
+    }
+    while (true) {
+      values.push(item());
+      skip();
+      if (text[pos] === close) {
+        ++pos;
+        return values;
+      }
+      take(",");
+      skip();
+      if (text[pos] === close) fail("trailing commas are not supported");
+    }
+  };
+  const mapping = () => nested(() => {
+    take("{");
+    const seen = /* @__PURE__ */ new Set();
+    const entries = items("}", () => {
+      const key = string();
+      if (seen.has(key)) fail(`dict key repeated: ${JSON.stringify(key)}`);
+      seen.add(key);
+      take(":");
+      return [key, value()];
+    });
+    return Object.fromEntries(entries);
+  });
+  const value = () => {
+    skip();
+    const char = text[pos];
+    if (char === "'" || char === '"') return string();
+    if (char === "[") {
+      return nested(() => {
+        ++pos;
+        return items("]", value);
+      });
+    }
+    if (char === "{") return mapping();
+    const number = at(CALL_NUMBER);
+    if (number !== null) {
+      pos += number[0].length;
+      const parsed = Number(number[0]);
+      if (!/[.eE]/.test(number[0]) && !Number.isSafeInteger(parsed)) fail("integer literal is out of range");
+      if (!Number.isFinite(parsed)) fail("number literal is out of range");
+      return parsed;
+    }
+    const id = name();
+    if (id === "True" || id === "true") return true;
+    if (id === "False" || id === "false") return false;
+    if (id === "None" || id === "null") return null;
+    fail(`unsupported value ${JSON.stringify(id)}`);
+  };
+  const call = () => {
+    const fn2 = name();
+    take("(");
+    const seen = /* @__PURE__ */ new Set();
+    const entries = items(")", () => {
+      skip();
+      const start = pos;
+      const match = at(CALL_NAME);
+      if (match !== null) {
+        pos += match[0].length;
+        skip();
+      }
+      if (match === null || text[pos] !== "=" || text[pos + 1] === "=") {
+        pos = start;
+        fail("positional arguments are not supported; only keyword arguments are supported");
+      }
+      pos = start;
+      const key = name();
+      if (seen.has(key)) fail(`keyword argument repeated: ${JSON.stringify(key)}`);
+      seen.add(key);
+      take("=");
+      return [key, value()];
+    });
+    return { name: fn2, arguments: Object.fromEntries(entries) };
+  };
+  take("[");
+  const calls = items("]", call);
+  skip();
+  if (pos !== text.length) fail("unexpected trailing content");
+  return calls;
+}
+var CONTENT_PARSERS = {
+  text: _text,
+  int: _int,
+  float: _float,
+  bool: _bool,
+  json: _json,
+  "xml-inline": _xml_inline,
+  "kv-lines": _kv_lines,
+  "python-call-list": _python_call_list
+};
+var STREAMABLE_PARSERS = /* @__PURE__ */ new Set(["text", "int", "float", "bool"]);
+function parse_content(text, name, args) {
+  if (!Object.hasOwn(CONTENT_PARSERS, name)) throw new Error(`Unknown content parser '${name}'`);
+  return CONTENT_PARSERS[name](text, args);
+}
+var PLACEHOLDER = compile_pattern(String.raw`\{(\w+(?:\.\w+)*)\}`);
+function full_placeholder(text) {
+  PLACEHOLDER.sticky.lastIndex = 0;
+  const m = PLACEHOLDER.sticky.exec(text);
+  return m !== null && m[0].length === text.length ? m[1] : null;
+}
+function _apply_transform(transform, scope) {
+  if (Array.isArray(transform)) return transform.map((v) => _apply_transform(v, scope));
+  if (is_object(transform)) {
+    return Object.fromEntries(Object.entries(transform).map(([k, v]) => [k, _apply_transform(v, scope)]));
+  }
+  if (typeof transform !== "string") return transform;
+  const path = full_placeholder(transform);
+  if (path === null) return transform;
+  const [root, ...keys] = path.split(".");
+  if (!Object.hasOwn(scope, root)) {
+    throw new Error(
+      `transform placeholder '{${path}}' is not defined. Available: ${JSON.stringify(Object.keys(scope).sort())}`
+    );
+  }
+  let value = scope[root];
+  for (const key of keys) {
+    if (!is_object(value)) {
+      throw new Error(`transform placeholder '{${path}}' cannot index into ${type_name(value)} at '${key}'`);
+    }
+    if (!Object.hasOwn(value, key)) {
+      throw new Error(
+        `transform placeholder '{${path}}' is missing key '${key}'. Available: ${JSON.stringify(Object.keys(value).sort())}`
+      );
+    }
+    value = value[key];
+  }
+  return value;
+}
+function validate_transform_strings(scope, transform) {
+  if (Array.isArray(transform) || is_object(transform)) {
+    for (const v of Object.values(transform)) validate_transform_strings(scope, v);
+    return;
+  }
+  if (typeof transform !== "string") return;
+  if (search(PLACEHOLDER, transform, 0) !== null && full_placeholder(transform) === null) {
+    throw new Error(
+      `${scope}: transform string ${JSON.stringify(transform)} mixes a {placeholder} with literal text. Use either a whole-string placeholder (e.g. "{content}") or a plain literal; string interpolation is not supported.`
+    );
+  }
+}
+function process_field(body, field, captures) {
+  const value = parse_content(body, field.content, field.content_args);
+  if (field.transform === null) return value;
+  if (field.transform_each) {
+    if (!Array.isArray(value)) {
+      throw new Error(
+        `Field '${field.name}': transform_each requires the parsed content to be a list, got ${type_name(value)}.`
+      );
+    }
+    return value.map((item) => {
+      if (!is_object(item)) {
+        throw new Error(
+          `Field '${field.name}': transform_each requires each list element to be a dict, got ${type_name(item)}.`
+        );
+      }
+      return _apply_transform(field.transform, { ...captures, ...item });
+    });
+  }
+  return _apply_transform(field.transform, { ...captures, content: value });
+}
+var TEMPLATE_KEYS = /* @__PURE__ */ new Set(["version", "defaults", "fields", "start_anchor", "start_anchor_pattern"]);
+var FIELD_KEYS = /* @__PURE__ */ new Set([
+  "open",
+  "open_pattern",
+  "close",
+  "close_pattern",
+  "content",
+  "content_args",
+  "repeats",
+  "join",
+  "optional",
+  "transform",
+  "transform_each"
+]);
+var unknown_keys = (object, allowed) => Object.keys(object).filter((key) => !allowed.has(key)).sort();
+function truncate_past_last_anchor(template2, text) {
+  let last_end = null;
+  for (const m of text.matchAll(template2.start_anchor.regex)) {
+    last_end = m.index + m[0].length;
+  }
+  if (last_end === null) {
+    const kind = template2.start_anchor.literals !== null ? "start_anchor" : "start_anchor_pattern";
+    logger.info(
+      `response_template defines ${kind} but the anchor was not found in the prefix; the parser will process the entire prefix instead.`
+    );
+    return text;
+  }
+  return text.slice(last_end);
+}
+function compile_anchor(scope, field, literal_key, pattern_key) {
+  if (Object.hasOwn(field, literal_key) && Object.hasOwn(field, pattern_key)) {
+    throw new Error(`${scope}: cannot specify both '${literal_key}' and '${pattern_key}'`);
+  }
+  if (Object.hasOwn(field, literal_key)) {
+    const raw = field[literal_key];
+    let literals;
+    if (typeof raw === "string") {
+      literals = [raw];
+    } else if (Array.isArray(raw)) {
+      if (raw.length === 0) throw new Error(`${scope}: '${literal_key}' list must contain at least one literal`);
+      if (!raw.every((s) => typeof s === "string")) {
+        throw new Error(`${scope}: '${literal_key}' list must contain only strings`);
+      }
+      literals = [...new Set(raw)];
+    } else {
+      throw new Error(`${scope}: '${literal_key}' must be a string or list of strings, got ${type_name(raw)}`);
+    }
+    if (literals.includes("")) throw new Error(`${scope}: '${literal_key}' literals cannot be empty strings`);
+    const ordered = [...literals].sort((a, b) => b.length - a.length);
+    const literal_can_extend = literals.some((a) => literals.some((b) => a !== b && a.startsWith(b)));
+    return { ...compile_pattern(ordered.map(escape_pattern).join("|")), literals, literal_can_extend };
+  }
+  if (Object.hasOwn(field, pattern_key)) {
+    if (typeof field[pattern_key] !== "string") {
+      throw new Error(`${scope}: '${pattern_key}' must be a string, got ${type_name(field[pattern_key])}`);
+    }
+    try {
+      return { ...compile_pattern(field[pattern_key]), literals: null, literal_can_extend: false };
+    } catch (e) {
+      throw new Error(`${scope}: invalid ${pattern_key} regex: ${e.message}`);
+    }
+  }
+  return null;
+}
+function validate_template_shape(spec) {
+  if (!is_object(spec)) throw new Error(`response_template must be an object, got ${type_name(spec)}`);
+  const version = spec.version ?? 1;
+  if (version !== 1) throw new Error(`Unsupported response_template version: ${version}`);
+  const unknown = unknown_keys(spec, TEMPLATE_KEYS);
+  if (unknown.length) throw new Error(`Unknown keys in response_template: ${JSON.stringify(unknown)}`);
+  if (!is_object(spec.defaults ?? {})) throw new Error("response_template.defaults must be an object");
+  const fields = spec.fields ?? {};
+  if (!is_object(fields) || Object.keys(fields).length === 0) {
+    throw new Error("response_template.fields must be a non-empty object");
+  }
+}
+function build_field(name, field) {
+  const scope = `Field '${name}'`;
+  if (!is_object(field)) throw new Error(`${scope} must be an object`);
+  const unknown = unknown_keys(field, FIELD_KEYS);
+  if (unknown.length) throw new Error(`${scope}: unknown keys ${JSON.stringify(unknown)}`);
+  const content = field.content ?? "text";
+  if (!Object.hasOwn(CONTENT_PARSERS, content)) {
+    throw new Error(
+      `${scope}: unknown content parser '${content}'. Available: ${JSON.stringify(Object.keys(CONTENT_PARSERS).sort())}`
+    );
+  }
+  const open = compile_anchor(scope, field, "open", "open_pattern");
+  const close = compile_anchor(scope, field, "close", "close_pattern");
+  const join = field.join ?? null;
+  if (join !== null && typeof join !== "string") {
+    throw new Error(`${scope}: 'join' must be a string, got ${type_name(join)}`);
+  }
+  if (join !== null && !field.repeats) throw new Error(`${scope}: 'join' requires 'repeats': true`);
+  const transform = field.transform ?? null;
+  const transform_each = field.transform_each ?? false;
+  if (typeof transform_each !== "boolean") {
+    throw new Error(`${scope}: transform_each must be a bool, got ${type_name(transform_each)}`);
+  }
+  if (transform_each && transform === null) {
+    throw new Error(`${scope}: transform_each is set but no transform was provided`);
+  }
+  if (transform !== null) {
+    validate_transform_strings(scope, transform);
+  } else {
+    const captured_names = [.../* @__PURE__ */ new Set([...open?.names ?? [], ...close?.names ?? []])].sort();
+    if (captured_names.length) {
+      throw new Error(
+        `${scope}: open_pattern/close_pattern declares named group(s) ${JSON.stringify(captured_names)}, but the field has no 'transform'. Named captures are only surfaced through a 'transform' template (where they appear alongside 'content'). Either add a 'transform' that uses the captures, or remove the named groups from the pattern.`
+      );
+    }
+  }
+  return {
+    name,
+    open,
+    close,
+    content,
+    content_args: field.content_args ?? {},
+    repeats: field.repeats ?? false,
+    join,
+    optional: field.optional ?? true,
+    transform,
+    transform_each
+  };
+}
+function load_response_template(spec) {
+  validate_template_shape(spec);
+  const fields = Object.fromEntries(Object.entries(spec.fields).map(([name, raw]) => [name, build_field(name, raw)]));
+  const implicit_fields = Object.values(fields).filter((field) => field.open === null).map((field) => field.name);
+  if (implicit_fields.length > 1) {
+    throw new Error(
+      `At most one field may omit 'open'/'open_pattern' (that field becomes the implicit-open / leftover sink). Found: ${implicit_fields.join(", ")}`
+    );
+  }
+  const start_anchor = compile_anchor("response_template", spec, "start_anchor", "start_anchor_pattern");
+  if (start_anchor === null) {
+    throw new Error("response_template must define 'start_anchor' or 'start_anchor_pattern'.");
+  }
+  return {
+    defaults: { ...spec.defaults ?? {} },
+    fields,
+    implicit: implicit_fields[0] ?? null,
+    start_anchor
+  };
+}
+function schema_types(schema) {
+  if (!is_object(schema)) return [];
+  const declared = schema.type;
+  const types = typeof declared === "string" ? [declared] : [];
+  if (Array.isArray(declared)) types.push(...declared.filter((t) => typeof t === "string"));
+  for (const union_name of ["anyOf", "oneOf"]) {
+    const choices = schema[union_name];
+    if (Array.isArray(choices)) for (const choice of choices) types.push(...schema_types(choice));
+  }
+  if (schema.nullable && !types.includes("null")) types.push("null");
+  return types;
+}
+function coerce(raw, types) {
+  for (const type_name2 of types) {
+    try {
+      if (type_name2 === "integer") {
+        let value2;
+        try {
+          value2 = to_int(raw);
+        } catch {
+          value2 = to_float(raw);
+        }
+        if (Number.isSafeInteger(value2)) return value2;
+        continue;
+      }
+      if (type_name2 === "number") {
+        const number = to_float(raw);
+        if (!Number.isFinite(number)) continue;
+        return number;
+      }
+      const value = raw.trim().toLowerCase();
+      if (type_name2 === "boolean" && ["true", "1", "false", "0"].includes(value)) {
+        return value === "true" || value === "1";
+      }
+      if (type_name2 === "null" && ["null", "None"].includes(raw.trim())) return null;
+      if (type_name2 === "object" || type_name2 === "array") {
+        const decoded = parse_content(raw, "json", {});
+        if (type_name2 === "object" ? is_object(decoded) : Array.isArray(decoded)) return decoded;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return raw;
+}
+function parse_response(text, response_template, options) {
+  const parser = new ResponseParser(response_template, options);
+  parser.feed(text);
+  return parser.finalize()[0];
+}
+var ResponseParser = class {
+  /**
+   * @param {Object} response_template The response template.
+   * @param {ResponseParserOptions} options Parsing options.
+   */
+  constructor(response_template, { prefix, tools = null } = (
+    /** @type {any} */
+    {}
+  )) {
+    this._spec = load_response_template(response_template);
+    if (typeof prefix !== "string") {
+      throw new Error(
+        '`ResponseParser`/`parse_response` requires `prefix` (the chat prompt sent to the model before generation), because chat templates often pre-write part of the assistant message (e.g. an opening `<think>` tag) that the parser must see to parse the output correctly. If the generation already contains the complete message, pass `prefix: ""` to opt out explicitly.'
+      );
+    }
+    this._tool_params = /* @__PURE__ */ new Map();
+    for (const tool of tools ?? []) {
+      const fn2 = is_object(tool) ? Object.hasOwn(tool, "function") ? tool.function : tool : null;
+      if (is_object(fn2) && typeof fn2.name === "string") {
+        const properties = is_object(fn2.parameters) ? fn2.parameters.properties : null;
+        this._tool_params.set(fn2.name, is_object(properties) ? properties : {});
+      }
+    }
+    this._buffer = "";
+    this._pos = 0;
+    this._output = Object.assign(/* @__PURE__ */ Object.create(null), structuredClone(this._spec.defaults));
+    this._implicit_name = this._spec.implicit;
+    this._current = this._implicit_name;
+    this._captures = {};
+    this._body = "";
+    this._opened = false;
+    this._finalized = false;
+    this.initial_events = [];
+    if (prefix) this._consume_prefix(prefix);
+  }
+  /**
+   * Loads the prefix (the chat prefill sent to the model), right-truncates it to the start of the
+   * assistant message (as determined by start_anchor) and then runs the remainder through the parser.
+   * Events produced while processing the prefix are stashed on `initial_events` so callers can replay
+   * them into a renderer before feeding model output.
+   * @param {string} prefix
+   * @private
+   */
+  _consume_prefix(prefix) {
+    const truncated = truncate_past_last_anchor(this._spec, prefix);
+    if (!truncated) return;
+    this._buffer = truncated;
+    this._process(this.initial_events, false);
+  }
+  /**
+   * Feeds more generated text into the parser, and returns any events that result
+   * (regions entered or left). Call this after each generation step.
+   * @param {string} text Newly generated text.
+   * @returns {ResponseEvent[]}
+   */
+  feed(text) {
+    if (this._finalized) throw new Error("ResponseParser already finalized");
+    if (text) this._buffer += text;
+    const events = [];
+    this._process(events, false);
+    return events;
+  }
+  /**
+   * Close the stream and return the final message together with any finalization events.
+   * This is necessary because some regions may only end at the end of the sequence, so you
+   * won't see the event telling you they're ready until the sequence is finalized.
+   * @returns {[Record<string, any>, ResponseEvent[]]}
+   */
+  finalize() {
+    if (this._finalized) throw new Error("ResponseParser already finalized");
+    const events = [];
+    this._process(events, true);
+    const missing = Object.values(this._spec.fields).filter((f) => !f.optional && !(f.name in this._output)).map((f) => f.name);
+    if (missing.length) {
+      throw new Error(`Required response_template fields missing from parsed output: ${JSON.stringify(missing)}`);
+    }
+    const defaults = this._spec.defaults;
+    this._output = Object.fromEntries(
+      Object.entries(this._output).filter(([k, v]) => Object.hasOwn(defaults, k) || !is_empty(v))
+    );
+    this._finalized = true;
+    return [this._output, events];
+  }
+  /**
+   * @param {ResponseEvent[]} events
+   * @param {boolean} eos
+   * @private
+   */
+  _process(events, eos) {
+    let position = -1;
+    const configurations = /* @__PURE__ */ new Set();
+    while (true) {
+      if (this._pos !== position) {
+        position = this._pos;
+        configurations.clear();
+      }
+      const configuration = JSON.stringify([this._current, this._opened]);
+      if (configurations.has(configuration)) {
+        throw new Error(
+          `ResponseParser detected a non-progress delimiter cycle at input position ${position}.`
+        );
+      }
+      configurations.add(configuration);
+      const watch = this._watchlist();
+      const [best, hold_start] = this._scan(watch, eos);
+      if (best !== null) {
+        const [kind, field, m] = best;
+        if (m.start > this._pos) this._accumulate(events, this._buffer.slice(this._pos, m.start));
+        this._pos = m.end;
+        if (kind === "open") {
+          this._close_current(events);
+          this._open_explicit(events, field, m);
+        } else {
+          const had_content = this._opened;
+          this._captures = { ...this._captures, ...m.groups };
+          this._close_current(events);
+          if (!had_content && m.start === m.end) break;
+        }
+        continue;
+      }
+      if (eos) {
+        if (this._pos < this._buffer.length) {
+          this._accumulate(events, this._buffer.slice(this._pos));
+          this._pos = this._buffer.length;
+        }
+        this._close_current(events);
+        break;
+      }
+      if (hold_start > this._pos) {
+        this._accumulate(events, this._buffer.slice(this._pos, hold_start));
+        this._pos = hold_start;
+      }
+      break;
+    }
+  }
+  /**
+   * Patterns we care about right now: the close of the currently-open
+   * explicit region, or -- if we're in the implicit/null region -- every
+   * explicit open plus the implicit's own close (if any).
+   * @returns {WatchItem[]}
+   * @private
+   */
+  _watchlist() {
+    if (this._current !== null && this._current !== this._implicit_name) {
+      const field = this._spec.fields[this._current];
+      return field.close !== null ? [["close", field]] : [];
+    }
+    const watch = [];
+    for (const field of Object.values(this._spec.fields)) {
+      if (field.open !== null) watch.push(["open", field]);
+    }
+    if (this._implicit_name !== null) {
+      const impl = this._spec.fields[this._implicit_name];
+      if (impl.close !== null) watch.push(["close", impl]);
+    }
+    return watch;
+  }
+  /**
+   * Single pass over the watched delimiters, using partial matching to decide -- per delimiter --
+   * whether it can be committed now or must be held. Returns `[best, hold_start]`:
+   *
+   * - `best` is the earliest-starting delimiter we can safely commit *now*
+   *   (longest on ties, opens before closes), or `null`.
+   * - `hold_start` is the leftmost buffer position occupied by a still-pending
+   *   match: a partial (incomplete) delimiter, or a complete one ending at the
+   *   buffer edge that more input could still grow. Text before it is safe to
+   *   emit; text from it onward must be held. It stays `this._buffer.length` when
+   *   nothing is pending, letting the caller flush the whole buffer.
+   *
+   * A complete match is committable only if it starts strictly before
+   * `hold_start` -- otherwise an earlier (or co-located) pending delimiter could
+   * turn out to be the real one. At EOS nothing can grow, so partial matching is
+   * skipped and every complete match is committable.
+   *
+   * (A partial search with no real match returns a zero-width partial match at the
+   * buffer end; that lands in the pending branch with `start === this._buffer.length`,
+   * a no-op for `hold_start`.)
+   * @param {WatchItem[]} watch
+   * @param {boolean} eos
+   * @returns {[Candidate|null, number]}
+   * @private
+   */
+  _scan(watch, eos) {
+    let best = null;
+    let hold_start = this._buffer.length;
+    for (const [kind, field] of watch) {
+      const anchor = (
+        /** @type {import('./response_templates.js').Anchor} */
+        kind === "open" ? field.open : field.close
+      );
+      const m = search(anchor, this._buffer, this._pos, !eos);
+      if (m === null) continue;
+      if (!eos && (m.partial || this._can_grow(anchor, m))) {
+        hold_start = Math.min(hold_start, m.start);
+        continue;
+      }
+      const candidate = [kind, field, m];
+      if (best === null || compare_candidates(candidate, best) < 0) best = candidate;
+    }
+    if (best !== null && best[2].start >= hold_start) best = null;
+    return [best, hold_start];
+  }
+  /**
+   * Whether a *complete* match ending at the current buffer edge could still
+   * change as more input arrives -- in which case we defer rather than commit. A
+   * match ending before the edge is final only if it does not depend on end-of-input
+   * assertions (e.g. `$` before a trailing newline). At the edge: zero-width matches are held until
+   * EOS; a fully-present literal that no other literal in its set extends cannot
+   * grow (the fast path that keeps literal delimiters zero-latency); anything
+   * else (regex delimiters, prefix-overlapping literal lists) might.
+   * @param {import('./response_templates.js').Anchor} anchor
+   * @param {import('./regex.js').Match} m
+   * @private
+   */
+  _can_grow(anchor, m) {
+    if (m.end !== this._buffer.length) {
+      anchor.streaming.lastIndex = m.start;
+      const stable = anchor.streaming.exec(this._buffer);
+      return stable === null || stable.index + stable[0].length !== m.end || Object.entries(stable.groups ?? {}).some(([name, value]) => m.groups[name] !== value);
+    }
+    if (m.start === m.end) return true;
+    return anchor.literals === null || anchor.literal_can_extend;
+  }
+  /**
+   * Route `text` into the currently active region. When the current
+   * region is the null sink (no implicit declared, no explicit open), we
+   * silently discard. Every routed chunk emits a `region_chunk` event so
+   * consumers can render live; `dirty: true` flags chunks from structured
+   * parsers (json, xml-inline, kv-lines, python-call-list) whose raw text
+   * will only be parsed into the final value on close.
+   * @param {ResponseEvent[]} events
+   * @param {string} text
+   * @private
+   */
+  _accumulate(events, text) {
+    if (!text || this._current === null) return;
+    const field = this._spec.fields[this._current];
+    if (!this._opened) {
+      events.push({ type: "region_open", field: this._current });
+      this._opened = true;
+    }
+    this._body += text;
+    const dirty = !STREAMABLE_PARSERS.has(field.content);
+    events.push({ type: "region_chunk", field: this._current, text, dirty });
+  }
+  /**
+   * @param {ResponseEvent[]} events
+   * @param {ResponseTemplateField} field
+   * @param {import('./regex.js').Match} m
+   * @private
+   */
+  _open_explicit(events, field, m) {
+    this._current = field.name;
+    this._captures = m.groups;
+    this._body = "";
+    this._opened = true;
+    events.push({ type: "region_open", field: field.name });
+  }
+  /**
+   * Close the current region and reset to the implicit/null region.
+   * Skipped (aside from the reset) when the current region never opened --
+   * avoids vacuous open/close pairs at every explicit boundary.
+   * @param {ResponseEvent[]} events
+   * @private
+   */
+  _close_current(events) {
+    if (this._current === null || !this._opened) {
+      this._reset_to_implicit();
+      return;
+    }
+    const name = this._current;
+    const field = this._spec.fields[name];
+    let value = process_field(this._body, field, this._captures);
+    if (this._tool_params.size) value = this._coerce_tool_calls(value);
+    if (field.join !== null) {
+      if (typeof value !== "string") {
+        throw new Error(
+          `Field '${field.name}': 'join' requires each match to parse to a string, got ${typeof value}.`
+        );
+      }
+      const previous = this._output[name];
+      this._output[name] = previous == null ? value : previous + field.join + value;
+    } else if (field.repeats) {
+      (this._output[name] ??= []).push(value);
+    } else if (typeof value !== "string" || value.trim() || !Object.hasOwn(this._output, name)) {
+      this._output[name] = value;
+    }
+    events.push({ type: "region_close", field: name, value });
+    this._reset_to_implicit();
+  }
+  /**
+   * Cast string tool-call arguments using the calling tool's JSON schema.
+   * @param {any} value A parsed region value.
+   * @returns {any}
+   * @private
+   */
+  _coerce_tool_calls(value) {
+    if (Array.isArray(value)) return value.map((item) => this._coerce_tool_calls(item));
+    const fn2 = is_object(value) ? value.function : null;
+    if (!is_object(fn2)) return value;
+    const { name, arguments: args } = fn2;
+    if (typeof name !== "string" || !is_object(args)) return value;
+    const properties = this._tool_params.get(name);
+    if (properties) {
+      for (const [key, argument] of Object.entries(args)) {
+        const types = Object.hasOwn(properties, key) ? schema_types(properties[key]) : [];
+        if (types.length === 0) continue;
+        if (typeof argument === "string") {
+          args[key] = coerce(argument, types);
+        } else if (Array.isArray(argument) && !types.includes("array")) {
+          args[key] = argument.map((item) => typeof item === "string" ? coerce(item, types) : item);
+        }
+      }
+    }
+    return value;
+  }
+  /** @private */
+  _reset_to_implicit() {
+    this._current = this._implicit_name;
+    this._captures = {};
+    this._body = "";
+    this._opened = false;
+  }
+};
+function compare_candidates([a_kind, a_field, a], [b_kind, b_field, b]) {
+  return a.start - b.start || b.end - b.start - (a.end - a.start) || (a_kind === "open" ? 0 : 1) - (b_kind === "open" ? 0 : 1) || (a_field.name < b_field.name ? -1 : a_field.name > b_field.name ? 1 : 0);
+}
+function is_empty(v) {
+  return v == null || (typeof v === "string" || Array.isArray(v)) && v.length === 0 || is_object(v) && Object.keys(v).length === 0;
+}
 async function loadTokenizer(pretrained_model_name_or_path, options) {
-  const tokenizerFiles = await get_tokenizer_files(pretrained_model_name_or_path);
+  const tokenizerFiles = await get_tokenizer_files(pretrained_model_name_or_path, options);
+  if (tokenizerFiles.length === 0) {
+    throw new ModelFileNotFoundError(
+      `Tokenizer files are unavailable for "${pretrained_model_name_or_path}": tokenizer_config.json was not found in the available local/cache/Hub sources.`
+    );
+  }
   return await Promise.all(
     tokenizerFiles.map((file) => getModelJSON(pretrained_model_name_or_path, file, true, options))
   );
@@ -15826,6 +17757,12 @@ function padHelper(item, length, value_fn, side) {
     const padData = new Array(diff).fill(value);
     item[key] = side === "right" ? mergeArrays(item[key], padData) : mergeArrays(padData, item[key]);
   }
+}
+function aliasReasoningFields(conversation) {
+  return conversation.map((message) => {
+    const reasoning = message.reasoning_content ?? message.thinking ?? message.reasoning;
+    return reasoning === void 0 || reasoning === null ? message : { thinking: reasoning, ...message, reasoning_content: reasoning };
+  });
 }
 function truncateHelper(item, length) {
   for (const key of Object.keys(item)) {
@@ -15869,7 +17806,12 @@ Callable {
     super();
     this._tokenizerJSON = tokenizerJSON;
     this._tokenizerConfig = tokenizerConfig;
-    this._tokenizer = new Tokenizer_default(tokenizerJSON, tokenizerConfig);
+    const { model: model2, decoder } = tokenizerJSON;
+    const skip_clean_up = model2?.merges && decoder && !model2.end_of_word_suffix;
+    this._tokenizer = new Tokenizer_default(
+      tokenizerJSON,
+      skip_clean_up ? { ...tokenizerConfig, clean_up_tokenization_spaces: false } : tokenizerConfig
+    );
     this.config = tokenizerConfig;
     this.padding_side = tokenizerConfig.padding_side ?? this.padding_side;
     this.mask_token = getTokenFromConfig(tokenizerConfig, "mask_token");
@@ -15887,13 +17829,24 @@ Callable {
     this.chat_template = tokenizerConfig.chat_template ?? null;
     if (Array.isArray(this.chat_template)) {
       const chat_template = /* @__PURE__ */ Object.create(null);
-      for (const { name, template } of this.chat_template) {
-        if (typeof name !== "string" || typeof template !== "string") {
+      for (const { name, template: template2 } of this.chat_template) {
+        if (typeof name !== "string" || typeof template2 !== "string") {
           throw new Error('Chat template must be a list of objects with "name" and "template" properties');
         }
-        chat_template[name] = template;
+        chat_template[name] = template2;
       }
       this.chat_template = chat_template;
+    }
+    this.response_template = tokenizerConfig.response_template ?? null;
+    if (this.response_template !== null) {
+      try {
+        load_response_template(this.response_template);
+      } catch (error) {
+        logger.warn(
+          `The tokenizer's response_template is invalid; response parsing is disabled for this tokenizer. ${error}`
+        );
+        this.response_template = null;
+      }
     }
     this._compiled_template_cache = /* @__PURE__ */ new Map();
     const special_tokens = getSpecialTokens(this._tokenizer);
@@ -15909,13 +17862,21 @@ Callable {
    * @throws {Error} Throws an error if the tokenizer.json or tokenizer_config.json files are not found in the `pretrained_model_name_or_path`.
    * @returns {Promise<PreTrainedTokenizer>} A new instance of the `PreTrainedTokenizer` class.
    */
-  static async from_pretrained(pretrained_model_name_or_path, { progress_callback = null, config = null, cache_dir = null, local_files_only = false, revision = "main" } = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, {
+    progress_callback = null,
+    config = null,
+    cache_dir = null,
+    local_files_only = false,
+    revision = "main",
+    env: sessionEnv = {}
+  } = {}) {
     const info = await loadTokenizer(pretrained_model_name_or_path, {
       progress_callback,
       config,
       cache_dir,
       local_files_only,
-      revision
+      revision,
+      env: sessionEnv
     });
     return new this(...info);
   }
@@ -16052,7 +18013,7 @@ Callable {
       }
       const dims = [encodedTokens.length, encodedTokens[0].input_ids.length];
       for (const key of Object.keys(encodedTokens[0])) {
-        result[key] = new Tensor22(
+        result[key] = new Tensor2(
           "int64",
           BigInt64Array.from(encodedTokens.flatMap((x) => x[key]).map(BigInt)),
           dims
@@ -16092,7 +18053,7 @@ Callable {
    * @param {boolean} [options.add_special_tokens=true] Whether or not to add the special tokens associated with the corresponding model.
    * @param {boolean|null} [options.return_token_type_ids=null] Whether to return token_type_ids.
    * @returns {{input_ids: number[], attention_mask: number[], token_type_ids?: number[]}} An object containing the encoded text.
-   * @private
+   * @protected
    */
   _encode_plus(text, { text_pair = null, add_special_tokens = true, return_token_type_ids = null } = {}) {
     const { ids, attention_mask, token_type_ids } = this._tokenizer.encode(text, {
@@ -16136,12 +18097,12 @@ Callable {
   }
   /**
    * Decode a batch of tokenized sequences.
-   * @param {number[][]|Tensor} batch List/Tensor of tokenized input sequences.
+   * @param {number[][]|bigint[][]|Tensor} batch List/Tensor of tokenized input sequences.
    * @param {Object} decode_args (Optional) Object with decoding arguments.
    * @returns {string[]} List of decoded sequences.
    */
   batch_decode(batch, decode_args = {}) {
-    if (batch instanceof Tensor22) {
+    if (batch instanceof Tensor2) {
       batch = batch.tolist();
     }
     return batch.map((x) => this.decode(x, decode_args));
@@ -16152,13 +18113,14 @@ Callable {
    * @param {number[]|bigint[]|Tensor} token_ids List/Tensor of token IDs to decode.
    * @param {Object} [decode_args={}]
    * @param {boolean} [decode_args.skip_special_tokens=false] If true, special tokens are removed from the output string.
-   * @param {boolean} [decode_args.clean_up_tokenization_spaces=true] If true, spaces before punctuation and abbreviated forms are removed.
+   * @param {boolean|null} [decode_args.clean_up_tokenization_spaces=null] If true, spaces before punctuation and abbreviated forms are removed.
+   * If null, BPE tokenizers whose tokens contain their own spaces (e.g. GPT-2 and Llama) are not cleaned up, and other tokenizers use the value in their config (defaulting to `true`).
    *
    * @returns {string} The decoded string.
    * @throws {Error} If `token_ids` is not a non-empty array of integers.
    */
   decode(token_ids, decode_args = {}) {
-    if (token_ids instanceof Tensor22) {
+    if (token_ids instanceof Tensor2) {
       token_ids = prepareTensorForDecode(token_ids);
     }
     if (!Array.isArray(token_ids) || token_ids.length === 0 || !isIntegralNumber(token_ids[0])) {
@@ -16167,12 +18129,186 @@ Callable {
     return this.decode_single(token_ids, decode_args);
   }
   /**
+   * Converts an output string created by generating text from a model into a parsed message object.
+   * This method is intended for use with chat models, and will read the tokenizer's `response_template`
+   * to control parsing, unless a `response_template` option is passed directly.
+   *
+   * Accepts either a single sequence or a batch. A single sequence (a string, or a 1D sequence of token
+   * ids) returns a single parsed message; a batch (an array of strings, an array of token-id sequences,
+   * or a 2D tensor) returns an array of parsed messages, one per item.
+   *
+   * In `json` and `int` regions, integer literals outside JavaScript's safe integer range are returned
+   * as exact strings. Safe integers, decimals, and exponent forms such as `1e20` remain numbers in JSON.
+   * Tool arguments declared solely as `integer` also keep out-of-range integers as strings. If the
+   * schema instead casts an argument to `number` (including via `["integer", "number"]`), both bare
+   * and quoted integers are converted to JavaScript numbers and can lose precision.
+   *
+   * `python-call-list` rejects out-of-range integer literals. These regions (e.g. `[get_weather(city='Paris', days=2)]`) are parsed with a
+   * strict grammar of keyword-argument calls, without evaluating them; anything else is an error for the region.
+   *
+   * **Example:** Parse a generated response.
+   *
+   * ```javascript
+   * const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, tokenize: false });
+   * // ... generate, then decode the new tokens with `skip_special_tokens: false`
+   * const message = tokenizer.parse_response(generated_text, { prefix: prompt });
+   * // { role: 'assistant', reasoning_content: '...', content: '...' }
+   * ```
+   *
+   * @template {string|string[]|number[]|bigint[]|number[][]|bigint[][]|Tensor} T
+   * @param {T} response The output generated by the model, as decoded text or token ids. This should
+   * contain only model output, not any preceding prompt text (that goes in `prefix`).
+   * @param {Object} options
+   * @param {string|string[]|number[]|bigint[]|number[][]|bigint[][]|Tensor} options.prefix The prompt that came before
+   * generation. This is necessary because many chat templates pre-write part of the message, so we need to
+   * see the prompt to parse correctly. For a batched `response`, pass either a single prefix (broadcast to
+   * every item) or one prefix per item. Pass an empty string to opt out.
+   * @param {Object|null} [options.response_template=null] A response template that indicates the expected
+   * output format and how parsing should be performed. Defaults to the tokenizer's `response_template`.
+   * @param {Object[]|null} [options.tools=null] Tools available to the model, in the same format as
+   * `apply_chat_template` accepts. When passed, tool-call arguments are cast using the calling tool's
+   * JSON schema: `"7"` becomes `7` for an integer parameter but stays `"7"` for a string one.
+   * @returns {T extends string|number[]|bigint[] ? Record<string, any> : T extends Tensor ? Record<string, any>|Record<string, any>[] : Record<string, any>[]}
+   * A parsed message for a single sequence, or an array of parsed messages for a batch.
+   */
+  parse_response(response, { response_template = null, prefix, tools = null } = (
+    /** @type {any} */
+    {}
+  )) {
+    const template2 = response_template ?? this.response_template;
+    if (template2 == null) {
+      throw new Error("This tokenizer does not have a `response_template` for parsing chat responses!");
+    }
+    if (prefix == null) {
+      throw new Error(
+        "`parse_response` requires `prefix` (the prompt that came before generation), because chat templates often pre-write part of the assistant message (e.g. an opening `<think>` tag) that the parser must see to parse correctly. If you're sure you don't need the prefix, you can pass an empty string or array."
+      );
+    }
+    const [responses, batched] = this._decode_sequences(response);
+    const [prefixes, prefix_batched] = Array.isArray(prefix) && prefix.length === 0 ? [[""], false] : this._decode_sequences(prefix);
+    if (prefix_batched && prefixes.length !== responses.length) {
+      throw new Error(
+        `Got ${responses.length} response(s) but ${prefixes.length} prefix(es); \`prefix\` must be a single sequence (broadcast to every response), or one prefix per response.`
+      );
+    }
+    const parsed = responses.map(
+      (text, i) => parse_response(text, template2, { prefix: prefixes[prefix_batched ? i : 0], tools })
+    );
+    return (
+      /** @type {any} */
+      batched ? parsed : parsed[0]
+    );
+  }
+  /**
+   * Return a stateful {@link ResponseParser} for incrementally parsing a streamed response. Uses the
+   * tokenizer's `response_template` unless overridden.
+   *
+   * `prefix` (a string, token ids, or 1D tensor) is required: the parser is initialized in the state
+   * implied by the chat-prompt context (right-truncated past the template's `start_anchor`), so generated
+   * chunks passed to `parser.feed()` are classified correctly even when the chat template emitted
+   * assistant-turn content (e.g., `<think>\n`) that the model continues from. If the stream truly starts
+   * from a clean assistant turn, pass `prefix: ""` to opt out.
+   *
+   * The parser emits three event types: `{ type: 'region_open', field }` when a field such as
+   * `reasoning_content` or `content` starts, `{ type: 'region_chunk', field, text, dirty }` for text written
+   * to the open field (`dirty` marks raw text of structured fields, which is only parsed on close), and
+   * `{ type: 'region_close', field, value }` with the field's parsed value.
+   *
+   * **Example:** Stream the regions of a generated response.
+   *
+   * ```javascript
+   * const prompt = tokenizer.apply_chat_template(messages, { add_generation_prompt: true, tokenize: false });
+   * const parser = tokenizer.get_response_parser({ prefix: prompt });
+   * const handle = (event) => {
+   *     if (event.type === 'region_open') console.log(`[${event.field}]`);
+   *     else if (event.type === 'region_chunk') process.stdout.write(event.text);
+   *     else console.log(`\n[/${event.field}]`, event.value); // 'region_close'
+   * };
+   * // Regions the chat template already opened (e.g., a prefilled `<think>`).
+   * parser.initial_events.forEach(handle);
+   * // Feed decoded text chunks as they are generated, keeping special tokens.
+   * for (const chunk of generated_text_chunks) parser.feed(chunk).forEach(handle);
+   * const [message, final_events] = parser.finalize();
+   * final_events.forEach(handle);
+   * // message: { role: 'assistant', reasoning_content: '...', content: '...' }
+   * ```
+   *
+   * @param {Object} options
+   * @param {string|number[]|bigint[]|Tensor} options.prefix The prompt that came before generation.
+   * @param {Object|null} [options.response_template=null] Template override. Defaults to the tokenizer's `response_template`.
+   * @param {Object[]|null} [options.tools=null] Tools available to the model, in the same format as
+   * `apply_chat_template` accepts. When set, tool-call arguments are cast using the calling tool's JSON
+   * schema as each region closes, so streaming `region_close` events carry typed arguments.
+   * @returns {ResponseParser}
+   */
+  get_response_parser({ response_template = null, prefix, tools = null } = (
+    /** @type {any} */
+    {}
+  )) {
+    const template2 = response_template ?? this.response_template;
+    if (template2 == null) {
+      throw new Error(
+        "This tokenizer does not have a `response_template` set; cannot create a response event stream."
+      );
+    }
+    if (prefix != null && typeof prefix !== "string") {
+      const [texts, batched] = Array.isArray(prefix) && prefix.length === 0 ? [[""], false] : this._decode_sequences(prefix);
+      if (batched) {
+        throw new Error(
+          "`prefix` must be a single sequence (string, token ids, or 1D tensor) for `get_response_parser`."
+        );
+      }
+      prefix = texts[0];
+    }
+    return new ResponseParser(template2, { prefix: (
+      /** @type {string} */
+      prefix
+    ), tools });
+  }
+  /**
+   * Normalize generated text or token ids, as a single sequence or a batch, to decoded strings.
+   * @param {string|string[]|number[]|bigint[]|number[][]|bigint[][]|Tensor} sequences
+   * @returns {[string[], boolean]} The decoded strings, and whether the input was a batch.
+   * @private
+   */
+  _decode_sequences(sequences) {
+    if (typeof sequences === "string") return [[sequences], false];
+    if (sequences instanceof Tensor2 && sequences.dims.length === 1 && sequences.size === 0) return [[""], false];
+    if (Array.isArray(sequences) && (sequences.length === 0 || typeof sequences[0] === "string")) {
+      return [
+        /** @type {string[]} */
+        sequences,
+        true
+      ];
+    }
+    if (sequences instanceof Tensor2 ? sequences.dims.length > 1 : Array.isArray(sequences[0])) {
+      return [
+        this.batch_decode(
+          /** @type {number[][]|bigint[][]|Tensor} */
+          sequences,
+          {
+            clean_up_tokenization_spaces: false
+          }
+        ),
+        true
+      ];
+    }
+    return [
+      [this.decode(
+        /** @type {number[]|bigint[]} */
+        sequences,
+        { clean_up_tokenization_spaces: false }
+      )],
+      false
+    ];
+  }
+  /**
    * Decode a single list of token ids to a string.
    * @param {number[]|bigint[]} token_ids List of token ids to decode
    * @param {Object} decode_args Optional arguments for decoding
    * @param {boolean} [decode_args.skip_special_tokens=false] Whether to skip special tokens during decoding
    * @param {boolean|null} [decode_args.clean_up_tokenization_spaces=null] Whether to clean up tokenization spaces during decoding.
-   * If null, the value is set to `this.decoder.cleanup` if it exists, falling back to `this.clean_up_tokenization_spaces` if it exists, falling back to `true`.
+   * If null, the tokenizer's default is used (see `decode`).
    * @returns {string} The decoded string
    */
   decode_single(token_ids, { skip_special_tokens = false, clean_up_tokenization_spaces = null }) {
@@ -16227,7 +18363,7 @@ Callable {
     return chat_template;
   }
   /**
-   * Converts a list of message objects with `"role"` and `"content"` keys to a list of token
+   * Converts a list of message objects with a `"role"` key and optional content to a list of token
    * ids. This method is intended for use with chat models, and will read the tokenizer's chat_template attribute to
    * determine the format and control tokens to use when converting.
    *
@@ -16253,8 +18389,7 @@ Callable {
    * // [1, 733, 16289, 28793, 22557, 28725, 910, 460, 368, 28804, 733, 28748, 16289, 28793, 28737, 28742, 28719, 2548, 1598, 28723, 1602, 541, 315, 1316, 368, 3154, 28804, 2, 28705, 733, 16289, 28793, 315, 28742, 28715, 737, 298, 1347, 805, 910, 10706, 5752, 1077, 3791, 28808, 733, 28748, 16289, 28793]
    * ```
    *
-   * @param {Message[]} conversation A list of message objects with `"role"` and `"content"` keys,
-   * representing the chat history so far.
+   * @param {Message[]} conversation A list of message objects representing the chat history so far.
    * @template {boolean} [TTokenize=true]
    * @template {boolean} [TReturnTensor=true]
    * @template {boolean} [TReturnDict=true]
@@ -16306,7 +18441,7 @@ Callable {
       }
     }
     const rendered = compiledTemplate.render({
-      messages: conversation,
+      messages: aliasReasoningFields(conversation),
       add_generation_prompt,
       tools,
       documents,
@@ -16416,6 +18551,7 @@ __export(tokenizers_exports, {
   SqueezeBertTokenizer: () => SqueezeBertTokenizer,
   T5Tokenizer: () => T5Tokenizer,
   TokenizersBackend: () => PreTrainedTokenizer,
+  VersorMTTokenizer: () => VersorMTTokenizer,
   VitsTokenizer: () => VitsTokenizer,
   Wav2Vec2CTCTokenizer: () => Wav2Vec2CTCTokenizer,
   WhisperTokenizer: () => WhisperTokenizer,
@@ -16504,34 +18640,57 @@ var MarianTokenizer = class extends PreTrainedTokenizer {
    */
   constructor(tokenizerJSON, tokenizerConfig) {
     super(tokenizerJSON, tokenizerConfig);
-    this.languageRegex = /^(>>\w+<<)\s*/g;
+    this.languageRegex = /^(>>\w+<<)\s*/;
     this.supported_language_codes = Array.from(this.get_vocab().keys()).filter((x) => this.languageRegex.test(x));
     logger.warn(
       'WARNING: `MarianTokenizer` is not yet supported by Hugging Face\'s "fast" tokenizers library. Therefore, you may experience slightly inaccurate results.'
     );
   }
   /**
-   * Encodes a single text. Overriding this method is necessary since the language codes
-   * must be removed before encoding with sentencepiece model.
-   * @see https://github.com/huggingface/transformers/blob/12d51db243a00726a548a43cc333390ebae731e3/src/transformers/models/marian/tokenization_marian.py#L204-L213
+   * Splits the language code (e.g., `>>fr<<`) off the start of the text, since it
+   * must be removed before encoding with the sentencepiece model.
+   * @see https://github.com/huggingface/transformers/blob/v4.57.1/src/transformers/models/marian/tokenization_marian.py#L185-L196
    *
-   * @param {string|null} text The text to encode.
-   * @returns {string[]|null} The encoded tokens.
+   * @param {string} text The text to split.
+   * @returns {[string|null, string]} The language code (or `null` if the text does not start with one) and the remaining text.
+   * @private
    */
-  _encode_text(text) {
-    if (text === null) return null;
-    const [matchInfo, ...remainder] = text.trim().split(this.languageRegex);
-    if (remainder.length === 0) {
-      return super._encode_text(matchInfo);
-    } else if (remainder.length === 2) {
-      const [language, text2] = remainder;
-      if (!this.supported_language_codes.includes(language)) {
-        logger.warn(
-          `Unsupported language code "${language}" detected, which may lead to unexpected behavior. Should be one of: ${JSON.stringify(this.supported_language_codes)}`
-        );
-      }
-      return mergeArrays([language], super._encode_text(text2));
+  _split_language_code(text) {
+    const match = text.match(this.languageRegex);
+    if (match === null) {
+      return [null, text];
     }
+    const language = match[1];
+    if (!this.supported_language_codes.includes(language)) {
+      logger.warn(
+        `Unsupported language code "${language}" detected, which may lead to unexpected behavior. Should be one of: ${JSON.stringify(this.supported_language_codes)}`
+      );
+    }
+    return [language, text.slice(match[0].length)];
+  }
+  /**
+   * @type {PreTrainedTokenizer['_encode_plus']}
+   * @protected
+   */
+  _encode_plus(text, options) {
+    const [language, remainder] = this._split_language_code(text);
+    const encoded = super._encode_plus(remainder, options);
+    if (language !== null) {
+      encoded.input_ids.unshift(this.convert_tokens_to_ids(language) ?? this.unk_token_id);
+      encoded.attention_mask.unshift(1);
+      encoded.token_type_ids?.unshift(0);
+    }
+    return encoded;
+  }
+  /** @type {PreTrainedTokenizer['encode']} */
+  encode(text, options) {
+    return this._encode_plus(text, options).input_ids;
+  }
+  /** @type {PreTrainedTokenizer['tokenize']} */
+  tokenize(text, options) {
+    const [language, remainder] = this._split_language_code(text);
+    const tokens = super.tokenize(remainder, options);
+    return language === null ? tokens : mergeArrays([language], tokens);
   }
 };
 var MBartTokenizer = class extends PreTrainedTokenizer {
@@ -16596,6 +18755,34 @@ var SqueezeBertTokenizer = class extends PreTrainedTokenizer {
   return_token_type_ids = true;
 };
 var T5Tokenizer = class extends PreTrainedTokenizer {
+};
+var VersorMTTokenizer = class extends PreTrainedTokenizer {
+  constructor(tokenizerJSON, tokenizerConfig) {
+    super(tokenizerJSON, tokenizerConfig);
+    this.language_codes = tokenizerConfig.languages;
+  }
+  /**
+   * Helper function to build translation inputs for a `VersorMTTokenizer`.
+   * @param {string|string[]} raw_inputs The text to tokenize.
+   * @param {Object} tokenizer_options Options to be sent to the tokenizer
+   * @param {Object} generate_kwargs Generation options.
+   * @returns {Object} Object to be passed to the model.
+   */
+  _build_translation_inputs(raw_inputs, tokenizer_options, generate_kwargs) {
+    const { src_lang, tgt_lang } = generate_kwargs;
+    const languages = [src_lang, tgt_lang].map((x) => this.language_codes.indexOf(x));
+    if (languages.includes(-1) || src_lang === tgt_lang) {
+      throw new Error(
+        `\`src_lang\` ("${src_lang}") and \`tgt_lang\` ("${tgt_lang}") must be two different languages from: {${this.language_codes.join(", ")}}`
+      );
+    }
+    const max_new_tokens = this.model_max_length - 1;
+    generate_kwargs.max_new_tokens = Math.min(generate_kwargs.max_new_tokens ?? max_new_tokens, max_new_tokens);
+    return {
+      ...this._call(raw_inputs, tokenizer_options),
+      languages: new Tensor2("int64", languages.map(BigInt), [2])
+    };
+  }
 };
 var VitsDecoder = class extends Decoder_default {
   /** @type {Decoder['decode_chain']} */
@@ -16754,7 +18941,7 @@ function whisper_language_to_code(language) {
   return language_code;
 }
 var PUNCTUATION_REGEX2 = "\\p{P}\\u0021-\\u002F\\u003A-\\u0040\\u005B-\\u0060\\u007B-\\u007E";
-var PUNCTUATION_ONLY_REGEX = new RegExp(`^[${PUNCTUATION_REGEX2}]+$`, "gu");
+var PUNCTUATION_ONLY_REGEX = new RegExp(`^[${PUNCTUATION_REGEX2}]+$`, "u");
 var TIMESTAMP_MERGE_TOLERANCE = 0.1;
 var WhisperTokenizer = class extends PreTrainedTokenizer {
   get timestamp_begin() {
@@ -16882,7 +19069,7 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
             let end_time;
             if (i + 1 < token_timestamps.length) {
               end_time = round(token_timestamps[i + 1] + time_offset, 2);
-              const decoded_text = this.decode([token]);
+              const decoded_text = this.decode([token]).trim();
               if (PUNCTUATION_ONLY_REGEX.test(decoded_text)) {
                 end_time = round(Math.min(start_time + time_precision, end_time), 2);
               }
@@ -17060,7 +19247,7 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
   decode(token_ids, decode_args) {
     let text;
     if (decode_args?.decode_with_timestamps) {
-      if (token_ids instanceof Tensor22) {
+      if (token_ids instanceof Tensor2) {
         token_ids = prepareTensorForDecode(token_ids);
       }
       text = this.decodeWithTimestamps(token_ids, decode_args);
@@ -17088,7 +19275,7 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
         outputs[outputs.length - 1].push(token);
       }
     }
-    outputs = outputs.map((s) => typeof s === "string" ? s : super.decode(s, decode_args));
+    outputs = outputs.filter((s) => s.length > 0).map((s) => typeof s === "string" ? s : super.decode(s, decode_args));
     return outputs.join("");
   }
   /**
@@ -17236,13 +19423,21 @@ var AutoTokenizer = class {
    *
    * @returns {Promise<PreTrainedTokenizer>} The loaded tokenizer.
    */
-  static async from_pretrained(pretrained_model_name_or_path, { progress_callback = null, config = null, cache_dir = null, local_files_only = false, revision = "main" } = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, {
+    progress_callback = null,
+    config = null,
+    cache_dir = null,
+    local_files_only = false,
+    revision = "main",
+    env: sessionEnv = {}
+  } = {}) {
     const [tokenizerJSON, tokenizerConfig] = await loadTokenizer(pretrained_model_name_or_path, {
       progress_callback,
       config,
       cache_dir,
       local_files_only,
-      revision
+      revision,
+      env: sessionEnv
     });
     const tokenizerName = tokenizerConfig.tokenizer_class?.replace(/Fast$/, "") ?? "PreTrainedTokenizer";
     let cls = tokenizers_exports[tokenizerName];
@@ -17335,6 +19530,17 @@ var Processor = class extends Callable {
     return this.tokenizer.decode(...args);
   }
   /**
+   * Parse generated assistant text via the underlying tokenizer.
+   * @param {Parameters<PreTrainedTokenizer['parse_response']>} args
+   * @returns {ReturnType<PreTrainedTokenizer['parse_response']>}
+   */
+  parse_response(...args) {
+    if (!this.tokenizer) {
+      throw new Error("Unable to parse response without a tokenizer.");
+    }
+    return this.tokenizer.parse_response(...args);
+  }
+  /**
    * Calls the feature_extractor function with the given input.
    * @param {any} input The input to extract features from.
    * @param {...any} args Additional arguments.
@@ -17382,6 +19588,7 @@ var processors_exports = {};
 __export(processors_exports, {
   ChatterboxProcessor: () => ChatterboxProcessor,
   CohereAsrProcessor: () => CohereAsrProcessor,
+  CohereAsrV2Processor: () => CohereAsrV2Processor,
   EmbeddingGemma2Processor: () => EmbeddingGemma2Processor,
   EmbeddingGemma2VideoProcessor: () => EmbeddingGemma2VideoProcessor,
   Florence2Processor: () => Florence2Processor,
@@ -17402,6 +19609,7 @@ __export(processors_exports, {
   PaliGemmaProcessor: () => PaliGemmaProcessor,
   Phi3VProcessor: () => Phi3VProcessor,
   PixtralProcessor: () => PixtralProcessor,
+  PocketTTSProcessor: () => PocketTTSProcessor,
   Processor: () => Processor,
   PyAnnoteProcessor: () => PyAnnoteProcessor,
   Qwen2VLProcessor: () => Qwen2VLProcessor,
@@ -17480,9 +19688,6 @@ __export(feature_extractors_exports, {
   WeSpeakerFeatureExtractor: () => WeSpeakerFeatureExtractor,
   WhisperFeatureExtractor: () => WhisperFeatureExtractor
 });
-var noop2 = () => {
-};
-var pipeline = noop2;
 async function saveBlob(path, blob) {
   if (apis.IS_BROWSER_ENV) {
     if (apis.IS_WEBWORKER_ENV) {
@@ -17792,8 +19997,8 @@ async function spectrogram(waveform, window2, frame_length, hop_length, {
   const num_mel_filters = mel_filters.length;
   let mel_spec = await matmul(
     // TODO: Make `mel_filters` a Tensor during initialization
-    new Tensor22("float32", mel_filters.flat(), [num_mel_filters, num_frequency_bins]),
-    new Tensor22("float32", transposedMagnitudeData, [num_frequency_bins, d1Max])
+    new Tensor2("float32", mel_filters.flat(), [num_mel_filters, num_frequency_bins]),
+    new Tensor2("float32", transposedMagnitudeData, [num_frequency_bins, d1Max])
   );
   if (transpose) {
     mel_spec = mel_spec.transpose(1, 0);
@@ -17990,7 +20195,7 @@ var EncodecFeatureExtractor = class extends FeatureExtractor {
       audio.length / num_channels
     ];
     return {
-      input_values: new Tensor22("float32", audio, shape)
+      input_values: new Tensor2("float32", audio, shape)
     };
   }
 };
@@ -18011,7 +20216,7 @@ var ChatterboxFeatureExtractor = class extends FeatureExtractor {
       /* num_samples */
     ];
     return {
-      input_values: new Tensor22("float32", audio, shape)
+      input_values: new Tensor2("float32", audio, shape)
     };
   }
 };
@@ -18270,7 +20475,7 @@ var ParakeetFeatureExtractor = class extends FeatureExtractor {
     mask_data.fill(1n, 0, features_length);
     return {
       input_features: features.unsqueeze_(0),
-      attention_mask: new Tensor22("int64", mask_data, [1, num_frames])
+      attention_mask: new Tensor2("int64", mask_data, [1, num_frames])
     };
   }
 };
@@ -18513,7 +20718,7 @@ var Gemma4AudioFeatureExtractor = class extends Gemma3nAudioFeatureExtractor {
         feat_data.fill(0, i * num_features, (i + 1) * num_features);
       }
     }
-    result.input_features_mask = new Tensor22("bool", frame_mask, [1, num_frames]);
+    result.input_features_mask = new Tensor2("bool", frame_mask, [1, num_frames]);
     return result;
   }
 };
@@ -18582,7 +20787,7 @@ var MoonshineFeatureExtractor = class extends FeatureExtractor {
       /* num_samples */
     ];
     return {
-      input_values: new Tensor22("float32", audio, shape)
+      input_values: new Tensor2("float32", audio, shape)
     };
   }
 };
@@ -18604,7 +20809,7 @@ var PyAnnoteFeatureExtractor = class extends FeatureExtractor {
       /* num_samples */
     ];
     return {
-      input_values: new Tensor22("float32", audio, shape)
+      input_values: new Tensor2("float32", audio, shape)
     };
   }
   /**
@@ -18760,9 +20965,9 @@ var SeamlessM4TFeatureExtractor = class extends FeatureExtractor {
         padded_data.set(data);
         padded_data.fill(this.config.padding_value, data.length);
         const numPaddedFrames = num_frames2 + pad_size;
-        features = new Tensor22(features.type, padded_data, [numPaddedFrames, num_channels2]);
+        features = new Tensor2(features.type, padded_data, [numPaddedFrames, num_channels2]);
         if (return_attention_mask) {
-          padded_attention_mask = new Tensor22("int64", new BigInt64Array(numPaddedFrames), [
+          padded_attention_mask = new Tensor2("int64", new BigInt64Array(numPaddedFrames), [
             1,
             numPaddedFrames
           ]);
@@ -18789,7 +20994,7 @@ var SeamlessM4TFeatureExtractor = class extends FeatureExtractor {
       } else {
         attention_mask_data.fill(1n);
       }
-      result.attention_mask = new Tensor22("int64", attention_mask_data, [1, reshapedNumFrames]);
+      result.attention_mask = new Tensor2("int64", attention_mask_data, [1, reshapedNumFrames]);
     }
     return result;
   }
@@ -18825,8 +21030,8 @@ var Wav2Vec2FeatureExtractor = class extends FeatureExtractor {
     }
     const shape = [1, input_values.length];
     return {
-      input_values: new Tensor22("float32", input_values, shape),
-      attention_mask: new Tensor22("int64", new BigInt64Array(input_values.length).fill(1n), shape)
+      input_values: new Tensor2("float32", input_values, shape),
+      attention_mask: new Tensor2("int64", new BigInt64Array(input_values.length).fill(1n), shape)
     };
   }
 };
@@ -19130,6 +21335,223 @@ var CohereAsrProcessor = class extends Processor {
    */
   async _call(audio) {
     return await this.feature_extractor(audio);
+  }
+};
+var WORD_START_TOKEN = "▁";
+function has_no_spaces(text, language) {
+  if (language !== null) return language === "ja" || language === "zh";
+  const letters = text.match(new RegExp("\\p{L}", "gu")) ?? [];
+  const cj_letters = text.match(new RegExp("(?=\\p{L})[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}]", "gu")) ?? [];
+  return 2 * cj_letters.length > letters.length;
+}
+function forced_align(log_probs, labels, blank_id, repeats) {
+  const [, num_frames, vocab_size] = log_probs.dims;
+  const data = log_probs.to("float32").data;
+  const length = num_frames * repeats;
+  const num_states = 2 * labels.length + 1;
+  const scores = new Float32Array(num_states).fill(-Infinity);
+  scores[0] = 0;
+  const steps = new Uint8Array(length * num_states);
+  for (let t = 0; t < length; ++t) {
+    const offset = Math.floor(t / repeats) * vocab_size;
+    for (let s = num_states - 1; s >= 0; --s) {
+      const is_label = s % 2 === 1;
+      const id = is_label ? labels[s >> 1] : blank_id;
+      let step = s > 0 && scores[s - 1] > scores[s] ? 1 : 0;
+      if (is_label && s > 1 && id !== labels[(s >> 1) - 1] && scores[s - 2] > scores[s - step]) {
+        step = 2;
+      }
+      scores[s] = scores[s - step] + data[offset + id];
+      steps[t * num_states + s] = step;
+    }
+  }
+  const spans = labels.map(() => [0, 0]);
+  let state2 = scores[num_states - 1] > scores[num_states - 2] ? num_states - 1 : num_states - 2;
+  for (let t = length - 1; t >= 0; --t) {
+    if (state2 % 2 === 1) {
+      const span = spans[state2 >> 1];
+      span[0] = t;
+      span[1] ||= t + 1;
+    }
+    state2 -= steps[t * num_states + state2];
+  }
+  return spans;
+}
+function place_word_boundaries(logits, anchors, { window: window2, penalty, min_duration }) {
+  const num_frames = logits.dims[1];
+  const data = logits.to("float32").data;
+  const best = [];
+  const last_index = (i, position2) => {
+    const { low, scores } = best[i];
+    const gap = i % 2 === 0 ? min_duration : 0;
+    return Math.min(position2 - gap - low, scores.length - 1);
+  };
+  for (const [i, anchor] of anchors.entries()) {
+    const low = Math.max(0, Math.floor(anchor - window2));
+    const high = Math.min(num_frames, Math.ceil(anchor + window2));
+    const scores = [];
+    const positions = [];
+    for (let position2 = low; position2 <= high; ++position2) {
+      const x = data[2 * Math.min(position2, num_frames - 1) + i % 2];
+      const log_sigmoid = Math.min(x, 0) - Math.log1p(Math.exp(-Math.abs(x)));
+      const previous = i === 0 ? 0 : best[i - 1].scores[last_index(i - 1, position2)] ?? -Infinity;
+      const score = previous + log_sigmoid - penalty * Math.abs(position2 - anchor);
+      const is_best = scores.length === 0 || score >= scores.at(-1);
+      scores.push(is_best ? score : scores.at(-1));
+      positions.push(is_best ? position2 : positions.at(-1));
+    }
+    if (!(scores.at(-1) > -Infinity)) return null;
+    best.push({ low, scores, positions });
+  }
+  const boundaries = [];
+  let position = Infinity;
+  for (let i = anchors.length - 1; i >= 0; --i) {
+    position = best[i].positions[last_index(i, position)];
+    boundaries.unshift(position);
+  }
+  return boundaries;
+}
+var CohereAsrV2Processor = class extends CohereAsrProcessor {
+  /** @type {typeof CohereAsrProcessor.from_pretrained} */
+  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+    const [processor, tokenizerJSON, tokenizerConfig] = await Promise.all([
+      super.from_pretrained(pretrained_model_name_or_path, options),
+      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer.json", true, options),
+      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer_config.json", true, options)
+    ]);
+    processor.components.alignment_tokenizer = new PreTrainedTokenizer(tokenizerJSON, tokenizerConfig);
+    return processor;
+  }
+  /**
+   * The tokenizer of the word timestamp (CTC) head.
+   * @returns {PreTrainedTokenizer}
+   */
+  get alignment_tokenizer() {
+    return (
+      /** @type {PreTrainedTokenizer} */
+      this.components.alignment_tokenizer
+    );
+  }
+  /**
+   * Build the decoder prompt.
+   * @param {string|null} [language=null] Language code, or `null` to let the model detect the language.
+   * @param {'verbatim'|'clean'|null} [transcript_mode=null] Whether to keep (`'verbatim'`, the default)
+   * or remove (`'clean'`) disfluencies such as fillers and repetitions.
+   * @returns {number[]} Token IDs for the decoder prompt.
+   */
+  get_decoder_prompt_ids(language = null, transcript_mode = null) {
+    const { prompt_template, prompt_slots } = this.config;
+    const options = { language, transcript_mode };
+    const tokens = prompt_template.map(
+      (token) => token.replace(/\{(\w+)\}/, (_, name) => {
+        const slot = prompt_slots[name];
+        const value = options[name] ?? slot.default;
+        if (value === null) return slot.auto;
+        if (!slot.values.includes(value)) {
+          throw new Error(`Unsupported ${name}: "${value}". Expected one of: ${slot.values.join(", ")}.`);
+        }
+        return value;
+      })
+    );
+    return (
+      /** @type {number[]} */
+      this.tokenizer.convert_tokens_to_ids(tokens)
+    );
+  }
+  /**
+   * Join chunk texts back together, using the appropriate separator for the language.
+   * @param {string[]} texts Decoded texts, one per chunk.
+   * @param {string|null} [language=null] Language code, or `null` to infer the separator from the text.
+   * @returns {string} The joined text.
+   */
+  static join_chunks(texts, language = null) {
+    return texts.map((text) => text.trim()).filter(Boolean).join(has_no_spaces(texts.join(""), language) ? "" : " ");
+  }
+  /**
+   * Prepare the inputs to transcribe audio of up to `max_audio_clip_s` seconds.
+   * @param {Float32Array|Float64Array} audio The audio waveform.
+   * @param {{ language?: string|null, transcript_mode?: 'verbatim'|'clean'|null }} [options] See `get_decoder_prompt_ids`.
+   * @returns {Promise<{ input_features: Tensor, decoder_input_ids: Tensor }>}
+   */
+  async _call(audio, { language = null, transcript_mode = null } = {}) {
+    const { input_features, attention_mask } = await super._call(audio);
+    const prompt = this.get_decoder_prompt_ids(language, transcript_mode);
+    return {
+      // The model has no attention mask, so remove the padding.
+      input_features: input_features.slice(null, [0, Number(attention_mask.sum().item())]),
+      decoder_input_ids: new Tensor2("int64", prompt, [1, prompt.length])
+    };
+  }
+  /**
+   * Split text into the words to time or, for languages written without spaces, into tokens.
+   * @param {string} text
+   * @param {string|null} language
+   * @returns {string[]}
+   * @private
+   */
+  _split_words(text, language) {
+    const { normalizer, decoder } = this.tokenizer._tokenizer;
+    if (!has_no_spaces(text, language)) {
+      const normalized = normalizer?.(text) ?? text.replaceAll(" ", WORD_START_TOKEN);
+      return normalized.split(WORD_START_TOKEN);
+    }
+    const words = [];
+    let pending = [];
+    for (const token of this.tokenizer.tokenize(text)) {
+      pending.push(token);
+      const word = decoder(pending);
+      if (word.endsWith("�")) continue;
+      words.push(word);
+      pending = [];
+    }
+    return words;
+  }
+  /**
+   * Time each word of a transcript by aligning it with the outputs of the model's alignment heads.
+   * @param {string} text The transcript, either generated or given.
+   * @param {import('./modeling_cohere_asr_v2.js').CohereAsrV2AlignmentLogits} alignment_logits
+   * Returned by `model.generate` with `return_alignment_logits: true`.
+   * @param {string|null} [language=null] Language code. Chinese and Japanese are timed token by token.
+   * @returns {WordTimestamps}
+   */
+  align_word_timestamps(text, { word_timestamp_logits, word_boundary_logits }, language = null) {
+    const blank_id = this.alignment_tokenizer.convert_tokens_to_ids(WORD_START_TOKEN);
+    const words = this._split_words(text, language).map((text2) => ({
+      text: text2,
+      labels: this.alignment_tokenizer.encode(text2, { add_special_tokens: false }).filter((id) => id !== blank_id)
+    })).filter(({ labels: labels2 }) => labels2.length > 0);
+    const labels = words.flatMap(({ labels: labels2 }) => labels2);
+    if (labels.length === 0) return { chunks: [], alignment_error: null };
+    const num_frames = word_timestamp_logits.dims[1];
+    const min_frames = labels.length + labels.filter((id, i) => id === labels[i - 1]).length;
+    const split = num_frames >= min_frames ? 1 : 2;
+    if (num_frames * split < min_frames) {
+      return { chunks: [], alignment_error: `The audio is too short for ${labels.length} CTC labels.` };
+    }
+    const frame_size = this.config.subsampling_factor / split;
+    const spans = forced_align(word_timestamp_logits, labels, blank_id, split);
+    let index = 0;
+    const anchors = words.flatMap(({ labels: labels2 }) => {
+      const start = spans[index][0];
+      index += labels2.length;
+      return [start * frame_size, spans[index - 1][1] * frame_size];
+    });
+    const boundaries = place_word_boundaries(word_boundary_logits, anchors, {
+      window: this.config.word_boundary_window_frames,
+      penalty: this.config.word_boundary_penalty,
+      min_duration: this.config.word_boundary_min_duration_frames
+    });
+    const { hop_length, sampling_rate } = this.feature_extractor.config;
+    const num_spectrogram_frames = word_boundary_logits.dims[1];
+    const to_seconds = (frame) => round(Math.min(frame, num_spectrogram_frames) * hop_length / sampling_rate, 2);
+    const positions = boundaries ?? anchors;
+    return {
+      chunks: words.map(({ text: text2 }, i) => ({
+        text: text2,
+        timestamp: [to_seconds(positions[2 * i]), to_seconds(positions[2 * i + 1])]
+      })),
+      alignment_error: boundaries ? null : "The words are too close together to refine their boundaries."
+    };
   }
 };
 var sharp_default = {};
@@ -19552,14 +21974,14 @@ var RawImage = class _RawImage {
       let destX = 0;
       let destY = 0;
       if (width_offset >= 0) {
-        sourceX = width_offset;
+        sourceX = Math.floor(width_offset);
       } else {
-        destX = -width_offset;
+        destX = Math.floor(-width_offset);
       }
       if (height_offset >= 0) {
-        sourceY = height_offset;
+        sourceY = Math.floor(height_offset);
       } else {
-        destY = -height_offset;
+        destY = Math.floor(-height_offset);
       }
       ctx.drawImage(canvas, sourceX, sourceY, crop_width, crop_height, destX, destY, crop_width, crop_height);
       const resizedImage = new _RawImage(
@@ -19628,7 +22050,7 @@ var RawImage = class _RawImage {
     return await canvas.convertToBlob({ type, quality });
   }
   toTensor(channel_format = "CHW") {
-    let tensor = new Tensor22("uint8", new Uint8Array(this.data), [this.height, this.width, this.channels]);
+    let tensor = new Tensor2("uint8", new Uint8Array(this.data), [this.height, this.width, this.channels]);
     if (channel_format === "HWC") ;
     else if (channel_format === "CHW") {
       tensor = tensor.permute(2, 0, 1);
@@ -19805,8 +22227,8 @@ function patchify(hwc_data, H, W, C, patch_size, max_patches, pooling_kernel_siz
     }
   }
   return {
-    patches: new Tensor22("float32", patch_data, [max_patches, patch_dim]),
-    positions: new Tensor22("int64", pos_data, [max_patches, 2]),
+    patches: new Tensor2("float32", patch_data, [max_patches, patch_dim]),
+    positions: new Tensor2("int64", pos_data, [max_patches, 2]),
     num_soft_tokens: Math.floor(num_patches / pooling_kernel_size ** 2)
   };
 }
@@ -20117,8 +22539,8 @@ var EmbeddingGemma2Processor = class extends Gemma4Processor {
       input_features_mask.set(x.input_features_mask.data, i * num_frames);
     });
     return {
-      input_features: new Tensor22("float32", input_features, [clips.length, num_frames, feature_size]),
-      input_features_mask: new Tensor22("bool", input_features_mask, [clips.length, num_frames]),
+      input_features: new Tensor2("float32", input_features, [clips.length, num_frames, feature_size]),
+      input_features_mask: new Tensor2("bool", input_features_mask, [clips.length, num_frames]),
       // The audio encoder keeps every 4th frame (two stride-2 convolutions)
       num_soft_tokens_per_audio: outputs.map(({ input_features_mask: { data } }) => {
         let num_tokens = 0;
@@ -20213,8 +22635,9 @@ function post_process_semantic_segmentation(outputs, target_sizes = null) {
       data = interpolate(data, target_size, "bilinear", false);
     }
     const [height, width] = target_size ?? data.dims.slice(-2);
-    const segmentation = new Tensor22("int32", new Int32Array(height * width), [height, width]);
-    const buffer = data[0].data;
+    const segmentation = new Tensor2("int32", new Int32Array(height * width), [height, width]);
+    const first = data[0].data;
+    const buffer = target_size === null ? first.slice() : first;
     const segmentation_data = segmentation.data;
     for (let j = 1; j < data.dims[0]; ++j) {
       const row = data[j].data;
@@ -20279,7 +22702,7 @@ function check_segment_validity(mask_labels, mask_probs, k, mask_threshold = 0.5
 }
 function compute_segments(mask_probs, pred_scores, pred_labels, mask_threshold, overlap_mask_area_threshold, label_ids_to_fuse = null, target_size = null) {
   const [height, width] = target_size ?? mask_probs[0].dims;
-  const segmentation = new Tensor22("int32", new Int32Array(height * width), [height, width]);
+  const segmentation = new Tensor2("int32", new Int32Array(height * width), [height, width]);
   const segments = [];
   if (target_size !== null) {
     for (let i = 0; i < mask_probs.length; ++i) {
@@ -20376,7 +22799,7 @@ function post_process_panoptic_segmentation(outputs, threshold = 0.5, mask_thres
     );
     if (pred_labels_item.length === 0) {
       let [height, width] = target_size ?? mask_logits.dims.slice(-2);
-      let segmentation2 = new Tensor22("int32", new Int32Array(height * width).fill(-1), [height, width]);
+      let segmentation2 = new Tensor2("int32", new Int32Array(height * width).fill(-1), [height, width]);
       toReturn.push({
         segmentation: segmentation2,
         segments_info: []
@@ -20592,7 +23015,11 @@ var ImageProcessor = class extends Callable {
       const shortResizeFactor = shortest_edge === void 0 ? 1 : Math.max(shortest_edge / srcWidth, shortest_edge / srcHeight);
       const newWidth = srcWidth * shortResizeFactor;
       const newHeight = srcHeight * shortResizeFactor;
-      const longResizeFactor = longest_edge === void 0 ? 1 : Math.min(longest_edge / newWidth, longest_edge / newHeight);
+      const longResizeFactor = longest_edge === void 0 ? 1 : Math.min(
+        shortest_edge === void 0 ? Infinity : 1,
+        longest_edge / newWidth,
+        longest_edge / newHeight
+      );
       let finalWidth = Math.floor(Number((newWidth * longResizeFactor).toFixed(2)));
       let finalHeight = Math.floor(Number((newHeight * longResizeFactor).toFixed(2)));
       if (this.size_divisibility !== void 0) {
@@ -20730,7 +23157,7 @@ var ImageProcessor = class extends Callable {
         pixelData[i + 2] = temp;
       }
     }
-    const pixel_values = new Tensor22("float32", pixelData, imgDims).permute(2, 0, 1);
+    const pixel_values = new Tensor2("float32", pixelData, imgDims).permute(2, 0, 1);
     return {
       original_size: [srcHeight, srcWidth],
       reshaped_input_size,
@@ -21008,7 +23435,7 @@ var Qwen2VLImageProcessor = class extends ImageProcessor {
       merge_size,
       patch_size
     ).permute(0, 3, 6, 4, 7, 2, 1, 5, 8).view(grid_t * grid_h * grid_w, channel * temporal_patch_size * patch_size * patch_size);
-    const image_grid_thw = new Tensor22("int64", [grid_t, grid_h, grid_w], [1, 3]);
+    const image_grid_thw = new Tensor2("int64", [grid_t, grid_h, grid_w], [1, 3]);
     return {
       pixel_values: flatten_patches,
       image_grid_thw,
@@ -21310,7 +23737,7 @@ function convert_image_to_patches(images, patch_size) {
       }
     }
   }
-  return new Tensor22("float32", result, [B, ph * pw, patch_dim]);
+  return new Tensor2("float32", result, [B, ph * pw, patch_dim]);
 }
 function pad_along_first_dim(patches, target_length) {
   const [, len2, dim] = patches.dims;
@@ -21323,9 +23750,9 @@ function pad_along_first_dim(patches, target_length) {
       /** @type {Float32Array} */
       patches.data
     );
-    padded = new Tensor22("float32", padded_data, [1, target_length, dim]);
+    padded = new Tensor2("float32", padded_data, [1, target_length, dim]);
   }
-  return { padded, mask: new Tensor22("int64", mask_data, [target_length]) };
+  return { padded, mask: new Tensor2("int64", mask_data, [target_length]) };
 }
 var Lfm2VlImageProcessor = class extends ImageProcessor {
   constructor(config) {
@@ -21461,7 +23888,7 @@ var Lfm2VlImageProcessor = class extends ImageProcessor {
     const result = {
       pixel_values: cat(all_pixel_values, 0),
       pixel_attention_mask: stack(all_pixel_masks, 0),
-      spatial_shapes: new Tensor22("int64", BigInt64Array.from(all_spatial_shapes.flat(), BigInt), [
+      spatial_shapes: new Tensor2("int64", BigInt64Array.from(all_spatial_shapes.flat(), BigInt), [
         all_spatial_shapes.length,
         2
       ])
@@ -21652,7 +24079,7 @@ var Phi3VImageProcessor = class extends ImageProcessor {
     }
     const pixel_values = stack(all_pixel_values, 0);
     const sizes = reshaped_input_sizes.map((x) => x.map((y) => IMAGE_SIZE * ceil(y / IMAGE_SIZE)));
-    const image_sizes = new Tensor22("int64", sizes.flat(), [num_images, 2]);
+    const image_sizes = new Tensor2("int64", sizes.flat(), [num_images, 2]);
     const num_img_tokens = sizes.map(
       ([height, width]) => this.calc_num_image_tokens_from_image_size(width, height)
     );
@@ -21725,7 +24152,7 @@ var SamImageProcessor = class extends ImageProcessor {
         }
       }
     }
-    return new Tensor22("float32", Float32Array.from(input_points.flat(Infinity)), shape);
+    return new Tensor2("float32", Float32Array.from(input_points.flat(Infinity)), shape);
   }
   /**
    *
@@ -21746,7 +24173,7 @@ var SamImageProcessor = class extends ImageProcessor {
     if (shape.some((x, i) => x !== input_points.dims[i])) {
       throw Error(`The first ${shape.length} dimensions of 'input_points' and 'input_labels' must be the same.`);
     }
-    return new Tensor22("int64", input_labels.flat(Infinity).map(BigInt), shape);
+    return new Tensor2("int64", input_labels.flat(Infinity).map(BigInt), shape);
   }
   /**
    * @param {any[]} images The URL(s) of the image(s) to extract features from.
@@ -21829,7 +24256,7 @@ var SamImageProcessor = class extends ImageProcessor {
             binarizedMaskData[i2] = 1;
           }
         }
-        interpolated_mask = new Tensor22("bool", binarizedMaskData, interpolated_mask.dims);
+        interpolated_mask = new Tensor2("bool", binarizedMaskData, interpolated_mask.dims);
       }
       output_masks.push(interpolated_mask);
     }
@@ -22331,7 +24758,7 @@ var GraniteSpeechProcessor = class extends Processor {
       audio_inputs["input_features"] = input_features;
       const audio_embed_size = this._get_num_audio_features(audio.length);
       const mask_data = new Uint8Array(audio_embed_size).fill(1);
-      audio_inputs["input_features_mask"] = new Tensor22("bool", mask_data, [1, audio_embed_size]);
+      audio_inputs["input_features_mask"] = new Tensor2("bool", mask_data, [1, audio_embed_size]);
       const audio_token = this.config.audio_token ?? "<|audio|>";
       if (!text.includes(audio_token)) {
         throw new Error(`The input text does not contain the audio token ${audio_token}.`);
@@ -22545,7 +24972,7 @@ var VLChatProcessor = class extends Processor {
       add_generation_prompt: true,
       chat_template
     });
-    const encode = (text) => tokenizer.encode(text, { add_special_tokens: false });
+    const encode2 = (text) => tokenizer.encode(text, { add_special_tokens: false });
     const parts = (
       /** @type {string} */
       result.split(this.image_tag)
@@ -22561,11 +24988,11 @@ var VLChatProcessor = class extends Processor {
       this.image_start_tag,
       this.image_end_tag
     ]);
-    let input_ids = encode(parts[0]);
+    let input_ids = encode2(parts[0]);
     let images_seq_mask = new Array(input_ids.length).fill(false);
     for (let i = 1; i < parts.length; ++i) {
       const placeholder_image_tokens = new Array(this.num_image_tokens).fill(image_placeholder_tag_id);
-      const tokens = encode(parts[i]);
+      const tokens = encode2(parts[i]);
       input_ids = mergeArrays(
         input_ids,
         [image_start_tag_id],
@@ -22584,10 +25011,10 @@ var VLChatProcessor = class extends Processor {
     }
     const dims = [1, input_ids.length];
     const final = {
-      input_ids: new Tensor22("int64", input_ids, dims),
-      attention_mask: new Tensor22("int64", new Array(input_ids.length).fill(1), dims),
-      images_seq_mask: new Tensor22("bool", images_seq_mask, dims),
-      images_emb_mask: new Tensor22("bool", new Array(num_images * this.num_image_tokens).fill(true), [
+      input_ids: new Tensor2("int64", input_ids, dims),
+      attention_mask: new Tensor2("int64", new Array(input_ids.length).fill(1), dims),
+      images_seq_mask: new Tensor2("bool", images_seq_mask, dims),
+      images_emb_mask: new Tensor2("bool", new Array(num_images * this.num_image_tokens).fill(true), [
         1,
         num_images,
         this.num_image_tokens
@@ -23016,6 +25443,126 @@ var PixtralProcessor = class extends Processor {
     };
   }
 };
+var AUDIO_PROMPT_TOKEN = "<|audio_prompt|>";
+var AUDIO_BOS_TOKEN = "<|audio_bos|>";
+var AUDIO_LATENT_TOKEN = "<|audio_latent|>";
+function encode(tokenizer, text) {
+  return tokenizer.tokenize(text).flatMap((piece) => {
+    const id = tokenizer.convert_tokens_to_ids(piece);
+    if (id != null) return [id];
+    const bytes = tokenizer.convert_tokens_to_ids(
+      Array.from(new TextEncoder().encode(piece), (b) => `<0x${b.toString(16).toUpperCase().padStart(2, "0")}>`)
+    );
+    return bytes.every((id2) => id2 != null) ? bytes : [tokenizer.unk_token_id];
+  });
+}
+var PocketTTSProcessor = class extends Processor {
+  static uses_processor_config = true;
+  static tokenizer_class = AutoTokenizer;
+  /**
+   * Create a processor from parsed config and its tokenizer.
+   * @param {Object} config Processor configuration.
+   * @param {Record<string, Object>} components The loaded tokenizer.
+   * @param {string|null} chat_template Optional chat template loaded from the model repo.
+   */
+  constructor(config, components, chat_template) {
+    super(config, components, chat_template);
+    const boundary_ids = (pieces) => new Set(
+      /** @type {number[]} */
+      this.tokenizer.convert_tokens_to_ids(pieces).filter(
+        (id) => Number.isInteger(id) && id !== this.tokenizer.unk_token_id
+      )
+    );
+    this.sentence_end_ids = boundary_ids([".", "!", "...", "?"]);
+    this.clause_end_ids = boundary_ids([",", ";", ":"]);
+  }
+  /**
+   * Split text into sentence-aligned chunks of at most `max_tokens` tokens, as Python's `PocketTTSProcessor.split_text`.
+   * Audio marker strings in the text are removed before tokenization, as in Python.
+   * @param {string} text The text to split.
+   * @param {number} [max_tokens=50] Maximum number of tokens per chunk (a soft limit).
+   * @returns {string[]} The text chunks, in order.
+   */
+  split_text(text, max_tokens = 50) {
+    if (typeof text === "string") {
+      for (const token of [AUDIO_PROMPT_TOKEN, AUDIO_BOS_TOKEN, AUDIO_LATENT_TOKEN]) {
+        text = text.replaceAll(token, "");
+      }
+    }
+    if (typeof text !== "string" || !text.trim()) {
+      throw new Error("PocketTTSProcessor expects a non-empty text string.");
+    }
+    const tokens = encode(this.tokenizer, text.trim());
+    const { sentence_end_ids, clause_end_ids } = this;
+    const is_decimal_point = (ids, i) => new RegExp("\\p{Nd}\\.$", "u").test(this.tokenizer.decode(ids.slice(Math.max(0, i - 5), i))) && new RegExp("^\\p{Nd}", "u").test(this.tokenizer.decode(ids.slice(i, i + 5)));
+    const split_after = (ids, boundaries) => {
+      const segments2 = [];
+      let start = 0;
+      for (let i = 1; i < ids.length; ++i) {
+        if (!boundaries.has(ids[i - 1]) || boundaries.has(ids[i])) continue;
+        if (boundaries === sentence_end_ids && is_decimal_point(ids, i)) continue;
+        segments2.push(ids.slice(start, i));
+        start = i;
+      }
+      segments2.push(ids.slice(start));
+      return segments2;
+    };
+    const segments = split_after(tokens, sentence_end_ids).flatMap(
+      (sentence) => sentence.length > max_tokens ? split_after(sentence, clause_end_ids) : [sentence]
+    );
+    const chunks = [];
+    let chunk2 = "", chunk_length = 0;
+    for (const segment of segments) {
+      if (chunk_length && chunk_length + segment.length > max_tokens) {
+        chunks.push(chunk2.trim());
+        chunk2 = "";
+        chunk_length = 0;
+      }
+      chunk2 += (chunk2 ? " " : "") + this.tokenizer.decode(segment);
+      chunk_length += segment.length;
+    }
+    if (chunk2) chunks.push(chunk2.trim());
+    return chunks;
+  }
+  /**
+   * Prepare a rendered chat prompt and a precomputed voice for generation.
+   * Accepts one prompt and at most one voice per call.
+   * @param {string} text Prompt from `apply_chat_template(..., { add_generation_prompt: true })`.
+   * @param {Object} [options]
+   * @param {Tensor[]} [options.audio_prompt_latents] One voice tensor of shape `[frames, audio_prompt_dim]`.
+   * @returns {Promise<Object>} `input_ids`, `attention_mask`, voice latents and masks, and `frames_after_eos`.
+   */
+  async _call(text, { audio_prompt_latents = [] } = {}) {
+    if (typeof text !== "string" || !text.endsWith(AUDIO_BOS_TOKEN)) {
+      throw new Error("Prepare one prompt with apply_chat_template and add_generation_prompt=true.");
+    }
+    const placeholder_count = text.split(AUDIO_PROMPT_TOKEN).length - 1;
+    if (placeholder_count !== audio_prompt_latents.length || placeholder_count > 1) {
+      throw new Error("Pass one audio_prompt_latents tensor per voice placeholder (at most one).");
+    }
+    const voice = audio_prompt_latents[0];
+    if (voice && (voice.type !== "float32" || voice.dims.length !== 2 || !voice.size)) {
+      throw new Error("audio_prompt_latents must contain a float32 tensor of shape [frames, audio_prompt_dim].");
+    }
+    const prompt = text.replace(AUDIO_PROMPT_TOKEN, AUDIO_PROMPT_TOKEN.repeat(voice?.dims[0] ?? 0));
+    const ids = encode(this.tokenizer, prompt);
+    const num_words = this.tokenizer.decode(ids, { skip_special_tokens: true }).trim().split(/\s+/u).length;
+    const { short_text_max_words = 4, frames_after_eos_short_text = 4, frames_after_eos = 2 } = this.config;
+    return {
+      input_ids: new Tensor2("int64", ids, [1, ids.length]),
+      attention_mask: full([1, ids.length], 1n),
+      ...voice && {
+        audio_prompt_latents: voice.view(1, ...voice.dims),
+        audio_prompt_latents_mask: full([1, voice.dims[0]], 1n)
+      },
+      frames_after_eos: new Tensor2(
+        "int64",
+        [num_words <= short_text_max_words ? frames_after_eos_short_text : frames_after_eos],
+        [1]
+      )
+    };
+  }
+};
 var PyAnnoteProcessor = class extends Processor {
   static feature_extractor_class = PyAnnoteFeatureExtractor;
   /**
@@ -23243,7 +25790,7 @@ var VoxtralRealtimeProcessor = class extends Processor {
         const num_input_tokens = 1 + num_pad_tokens;
         const input_ids_data = new BigInt64Array(num_input_tokens).fill(BigInt(STREAMING_PAD_TOKEN_ID));
         input_ids_data[0] = 1n;
-        const input_ids = new Tensor22("int64", input_ids_data, [1, num_input_tokens]);
+        const input_ids = new Tensor2("int64", input_ids_data, [1, num_input_tokens]);
         return {
           input_ids,
           ...audio_encoding
@@ -23390,6 +25937,7 @@ function getNormalizedConfig(config) {
     case "phi3":
     case "phi3_v":
     case "llava_qwen2":
+    case "gradium_phonon_tts":
       mapping["num_heads"] = "num_key_value_heads";
       mapping["num_layers"] = "num_hidden_layers";
       mapping["hidden_size"] = "hidden_size";
@@ -23482,6 +26030,7 @@ function getNormalizedConfig(config) {
     case "bart":
     case "mbart":
     case "marian":
+    case "versormt":
     case "whisper":
     case "lite-whisper":
     case "m2m_100":
@@ -23520,6 +26069,18 @@ function getNormalizedConfig(config) {
       mapping["num_encoder_heads"] = "encoder_num_key_value_heads";
       mapping["encoder_hidden_size"] = mapping["decoder_hidden_size"] = "hidden_size";
       break;
+    case "cohere_asr_v2": {
+      const decoder = (
+        /** @type {any} */
+        config.decoder_config
+      );
+      init_normalized_config = {
+        num_decoder_layers: decoder.num_hidden_layers,
+        num_decoder_heads: decoder.num_key_value_heads,
+        num_encoder_heads: decoder.num_attention_heads
+      };
+      break;
+    }
     case "cohere_asr":
       mapping["num_decoder_layers"] = "num_hidden_layers";
       mapping["num_decoder_heads"] = "num_key_value_heads";
@@ -23575,7 +26136,12 @@ function getCacheNames(config, options) {
   const pkv_prefix = options?.prefix ?? "past_key_values";
   const cache_prefix = pkv_prefix === "present" ? "present" : "past";
   const names = /* @__PURE__ */ new Set();
-  if (["lfm2", "lfm2_moe", "lfm3"].includes(config.model_type)) {
+  if (config.model_type === "gradium_phonon_tts") {
+    const flow_names = getKeyValueNames(config, { prefix: pkv_prefix });
+    flow_names.add(`${pkv_prefix}.audio_latents`);
+    if (pkv_prefix === "present") flow_names.add("audio_latents");
+    return flow_names;
+  } else if (["lfm2", "lfm2_moe", "lfm3"].includes(config.model_type)) {
     const { layer_types } = (
       /** @type {any} */
       config
@@ -23745,7 +26311,14 @@ var PretrainedConfig = class _PretrainedConfig {
    *
    * @returns {Promise<PretrainedConfig>} A new instance of the `PretrainedConfig` class.
    */
-  static async from_pretrained(pretrained_model_name_or_path, { progress_callback = null, config = null, cache_dir = null, local_files_only = false, revision = "main" } = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, {
+    progress_callback = null,
+    config = null,
+    cache_dir = null,
+    local_files_only = false,
+    revision = "main",
+    env: sessionEnv = {}
+  } = {}) {
     if (config && !(config instanceof _PretrainedConfig)) {
       config = new _PretrainedConfig(config);
     }
@@ -23754,7 +26327,8 @@ var PretrainedConfig = class _PretrainedConfig {
       config,
       cache_dir,
       local_files_only,
-      revision
+      revision,
+      env: sessionEnv
     });
     return new this(data);
   }
@@ -23857,16 +26431,18 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
       `WebNN does not currently support dynamic shapes and requires 'free_dimension_overrides' to be set in config.json, preferably as a field within config["transformers.js_config"]["device_config"]["${selectedDevice}"]. When 'free_dimension_overrides' is not set, you may experience significant performance degradation.`
     );
   }
-  const bufferOrPathPromise = getCoreModelFile(pretrained_model_name_or_path, fileName, options, suffix);
   const use_external_data_format = options.use_external_data_format ?? custom_config.use_external_data_format;
-  const externalData = await getModelDataFiles(
-    pretrained_model_name_or_path,
-    fileName,
-    suffix,
-    options,
-    use_external_data_format,
-    session_options
-  );
+  const [buffer_or_path, externalData] = await Promise.all([
+    getCoreModelFile(pretrained_model_name_or_path, fileName, options, suffix),
+    getModelDataFiles(
+      pretrained_model_name_or_path,
+      fileName,
+      suffix,
+      options,
+      use_external_data_format,
+      session_options
+    )
+  ]);
   if (externalData.length > 0 && (!apis.IS_NODE_ENV || externalData.some((data) => typeof data !== "string"))) {
     session_options.externalData = externalData;
   }
@@ -23883,7 +26459,6 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
       session_options.preferredOutputLocation = preferredOutputLocation;
     }
   }
-  const buffer_or_path = await bufferOrPathPromise;
   const session_config = {
     dtype: selectedDtype,
     device: selectedDevice
@@ -23891,27 +26466,33 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
   return { buffer_or_path, session_options, session_config };
 }
 async function constructSessions(pretrained_model_name_or_path, names, options, cache_sessions = void 0) {
-  return Object.fromEntries(
-    await Promise.all(
-      Object.keys(names).map(async (name) => {
-        const cache_config = cache_sessions?.[name] ?? false;
-        const { buffer_or_path, session_options, session_config } = await getSession(
-          pretrained_model_name_or_path,
-          names[name],
-          options,
-          cache_config,
-          name
-        );
-        const session = await createInferenceSession(buffer_or_path, session_options, session_config);
-        return [name, session];
-      })
-    )
-  );
+  const keys = Object.keys(names);
+  const promises = keys.map(async (name) => {
+    const cache_config = cache_sessions?.[name] ?? false;
+    const { buffer_or_path, session_options, session_config } = await getSession(
+      pretrained_model_name_or_path,
+      names[name],
+      options,
+      cache_config,
+      name
+    );
+    return await createInferenceSession(buffer_or_path, session_options, session_config);
+  });
+  try {
+    const sessions = await Promise.all(promises);
+    return Object.fromEntries(keys.map((name, i) => [name, sessions[i]]));
+  } catch (error) {
+    for (const promise of promises) {
+      promise.then((session) => session.release?.()).catch(() => {
+      });
+    }
+    throw error;
+  }
 }
 function replaceTensors(obj) {
   for (let prop in obj) {
     if (isONNXTensor(obj[prop])) {
-      obj[prop] = new Tensor22(obj[prop]);
+      obj[prop] = new Tensor2(obj[prop]);
     } else if (typeof obj[prop] === "object") {
       replaceTensors(obj[prop]);
     }
@@ -23961,7 +26542,7 @@ function validateInputs(session, inputs) {
   const missingInputs = [];
   for (const inputName of session.inputNames) {
     const tensor = inputs[inputName];
-    if (!(tensor instanceof Tensor22)) {
+    if (!(tensor instanceof Tensor2)) {
       missingInputs.push(inputName);
       continue;
     }
@@ -25147,28 +27728,63 @@ var GreedySampler = class extends LogitsSampler {
     return [[BigInt(argmax), 0]];
   }
 };
+function selectTopP(probabilities, top_p) {
+  let count2 = 0;
+  let mass = 0;
+  do {
+    mass += probabilities[count2++];
+  } while (mass < top_p && count2 < probabilities.length);
+  return [probabilities.subarray(0, count2), mass];
+}
 var MultinomialSampler = class extends LogitsSampler {
   /**
-   * Sample from the logits.
+   * Sample from the logits, after applying `top_k` and then `top_p` (if set).
    * @param {Tensor} logits
    * @returns {Promise<[bigint, number][]>}
    */
   async sample(logits) {
-    let k = logits.dims.at(-1);
-    if (this.generation_config.top_k > 0) {
-      k = Math.min(this.generation_config.top_k, k);
+    const vocab_size = logits.dims.at(-1);
+    const top_k = this.generation_config.top_k ?? 0;
+    const top_p = this.generation_config.top_p ?? 1;
+    let probabilities;
+    let token_ids = null;
+    let mass = 1;
+    if (top_k > 0 && top_k < vocab_size) {
+      const [v, i] = await topk(logits, top_k);
+      probabilities = softmax(
+        /** @type {Float32Array} */
+        v.data
+      );
+      token_ids = i.data;
+      if (top_p < 1) {
+        [probabilities, mass] = selectTopP(probabilities, top_p);
+      }
+    } else {
+      probabilities = softmax(
+        /** @type {Float32Array} */
+        logits.data
+      );
+      if (top_p < 1) {
+        const all_probabilities = new Tensor2("float32", probabilities, [vocab_size]);
+        let k = 32;
+        do {
+          k *= 8;
+          const [v, i] = await topk(all_probabilities, k);
+          [probabilities, mass] = selectTopP(
+            /** @type {Float32Array} */
+            v.data,
+            top_p
+          );
+          token_ids = i.data;
+        } while (mass < top_p && k < vocab_size);
+      }
     }
-    const [v, i] = await topk(logits, k);
-    const probabilities = softmax(
-      /** @type {Float32Array} */
-      v.data
-    );
     return Array.from({ length: this.generation_config.num_beams }, () => {
       const sampledIndex = this.randomSelect(probabilities);
       return [
-        i.data[sampledIndex],
+        token_ids ? token_ids[sampledIndex] : BigInt(sampledIndex),
         // token id
-        Math.log(probabilities[sampledIndex])
+        Math.log(probabilities[sampledIndex] / mass)
         // score
       ];
     });
@@ -25212,7 +27828,7 @@ var _DynamicCache = class {
         throw new TypeError(`Key "${key}" conflicts with an existing property on DynamicCache`);
       }
       const value = entries[key];
-      if (!(value instanceof Tensor22)) {
+      if (!(value instanceof Tensor2)) {
         throw new TypeError(`Expected a Tensor for key "${key}", got ${typeof value}`);
       }
       this[key] = value;
@@ -25293,7 +27909,8 @@ var MODEL_TYPES = {
   Supertonic: 14,
   Chatterbox: 15,
   VoxtralRealtime: 16,
-  MultimodalEncoder: 17
+  MultimodalEncoder: 17,
+  GradiumPhononTTS: 18
 };
 var MODEL_SESSION_CONFIG = {
   [MODEL_TYPES.DecoderOnly]: {
@@ -25395,6 +28012,11 @@ var MODEL_SESSION_CONFIG = {
       voice_decoder: "voice_decoder"
     })
   },
+  [MODEL_TYPES.GradiumPhononTTS]: {
+    sessions: (config, options) => ({ model: options.model_file_name ?? "model", mimi_decoder: "mimi_decoder" }),
+    cache_sessions: { model: true },
+    optional_configs: { generation_config: "generation_config.json" }
+  },
   [MODEL_TYPES.Chatterbox]: {
     sessions: () => ({
       embed_tokens: "embed_tokens",
@@ -25468,18 +28090,18 @@ function resolve_model_type(config, { warn = true } = {}) {
   }
   return MODEL_TYPES.EncoderOnly;
 }
-function get_config(modelId, { config = null, cache_dir = null, local_files_only = false, revision = "main" } = {}) {
+function get_config(modelId, options = {}) {
+  const { config = null, cache_dir = null, local_files_only = false, revision = "main", env: env2 = {} } = options;
+  const load_options = { config, cache_dir, local_files_only, revision, env: env2 };
   if (config !== null) {
-    return AutoConfig.from_pretrained(modelId, { config, cache_dir, local_files_only, revision });
+    return AutoConfig.from_pretrained(modelId, load_options);
   }
-  const key = makePretrainedOptionsKey(modelId, { cache_dir, local_files_only, revision });
-  return memoizePromise(
-    key,
-    () => AutoConfig.from_pretrained(modelId, { config, cache_dir, local_files_only, revision })
-  );
+  const key = new AssetLoadingContext(load_options).key(modelId, "config");
+  return memoizePromise(key, () => AutoConfig.from_pretrained(modelId, load_options));
 }
-async function get_model_files(modelId, { config = null, dtype: overrideDtype = null, device: overrideDevice = null, model_file_name = null } = {}) {
-  config = await get_config(modelId, { config });
+async function get_model_files(modelId, options = {}) {
+  const { dtype: overrideDtype = null, device: overrideDevice = null, model_file_name = null } = options;
+  const config = await get_config(modelId, options);
   const files = [
     // Add config.json (always loaded)
     "config.json"
@@ -25520,7 +28142,7 @@ function registerTaskMappings(mappings) {
   MODEL_MAPPING_NAMES = mappings;
 }
 function toI64Tensor(items) {
-  if (items instanceof Tensor22) {
+  if (items instanceof Tensor2) {
     return items;
   }
   if (items.length === 0) {
@@ -25532,18 +28154,19 @@ function toI64Tensor(items) {
         "Unable to create tensor, you should probably activate truncation and/or padding with 'padding=True' and/or 'truncation=True' to have batched tensors with the same length."
       );
     }
-    return new Tensor22("int64", BigInt64Array.from(items.flat().map((x) => BigInt(x))), [
+    return new Tensor2("int64", BigInt64Array.from(items.flat().map((x) => BigInt(x))), [
       items.length,
       items[0].length
     ]);
   } else {
-    return new Tensor22("int64", BigInt64Array.from(items.map((x) => BigInt(x))), [1, items.length]);
+    return new Tensor2("int64", BigInt64Array.from(items.map((x) => BigInt(x))), [1, items.length]);
   }
 }
 function boolTensor(value) {
-  return new Tensor22("bool", [value], [1]);
+  return new Tensor2("bool", [value], [1]);
 }
 var MODEL_RUNTIME_CONFIG = {
+  [MODEL_TYPES.GradiumPhononTTS]: { can_generate: true },
   [MODEL_TYPES.DecoderOnly]: {
     can_generate: true,
     forward: decoder_forward,
@@ -25691,7 +28314,8 @@ var PreTrainedModel = class extends Callable {
     device = null,
     dtype = null,
     use_external_data_format = null,
-    session_options = {}
+    session_options = {},
+    env: sessionEnv = {}
   } = {}) {
     const options = {
       progress_callback,
@@ -25704,7 +28328,8 @@ var PreTrainedModel = class extends Callable {
       device,
       dtype,
       use_external_data_format,
-      session_options
+      session_options,
+      env: sessionEnv
     };
     const modelName = MODEL_CLASS_TO_NAME_MAPPING.get(this);
     config = options.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options);
@@ -25720,12 +28345,7 @@ var PreTrainedModel = class extends Callable {
     if (progress_callback && !(progress_callback instanceof DefaultProgressCallback)) {
       const files_loading = {};
       try {
-        const expected_files = await get_model_files(pretrained_model_name_or_path, {
-          config,
-          dtype,
-          device,
-          model_file_name
-        });
+        const expected_files = await get_model_files(pretrained_model_name_or_path, options);
         const metadata = await Promise.all(
           expected_files.map((file) => get_file_metadata(pretrained_model_name_or_path, file, options))
         );
@@ -25935,7 +28555,7 @@ var PreTrainedModel = class extends Callable {
    */
   _update_model_kwargs_for_generation({ generated_input_ids, outputs, model_inputs, is_encoder_decoder }) {
     model_inputs["past_key_values"] = getPastKeyValues(outputs, model_inputs.past_key_values);
-    model_inputs["input_ids"] = new Tensor22("int64", generated_input_ids.flat(), [generated_input_ids.length, 1]);
+    model_inputs["input_ids"] = new Tensor2("int64", generated_input_ids.flat(), [generated_input_ids.length, 1]);
     if (!is_encoder_decoder) {
       model_inputs.attention_mask = cat(
         [model_inputs.attention_mask, ones([model_inputs.attention_mask.dims[0], 1])],
@@ -26026,7 +28646,7 @@ var PreTrainedModel = class extends Callable {
     generation_config
   }) {
     let { decoder_input_ids, ...model_inputs } = model_kwargs;
-    if (!(decoder_input_ids instanceof Tensor22)) {
+    if (!(decoder_input_ids instanceof Tensor2)) {
       if (!decoder_input_ids) {
         decoder_start_token_id ??= bos_token_id;
         if (this.config.model_type === "musicgen") {
@@ -26121,7 +28741,10 @@ var PreTrainedModel = class extends Callable {
       logits_processor
     );
     const prepared_stopping_criteria = this._get_stopping_criteria(generation_config, stopping_criteria);
-    const numInputs = model_inputs[model_input_name].dims.at(0);
+    const numInputs = input_ids.dims[0];
+    const finished = new Array(numInputs).fill(false);
+    const { pad_token_id, eos_token_id } = generation_config;
+    const pad_token = BigInt(pad_token_id ?? [eos_token_id].flat()[0] ?? 0);
     const sampler = LogitsSampler.getSampler(generation_config);
     const scores = new Array(numInputs).fill(0);
     const all_input_ids = input_ids.tolist();
@@ -26151,6 +28774,11 @@ var PreTrainedModel = class extends Callable {
       const next_tokens_scores = prepared_logits_processor(all_input_ids, logits);
       const generated_input_ids = [];
       for (let batch_idx = 0; batch_idx < next_tokens_scores.dims.at(0); ++batch_idx) {
+        if (finished[batch_idx]) {
+          all_input_ids[batch_idx].push(pad_token);
+          generated_input_ids.push([pad_token]);
+          continue;
+        }
         const logs = next_tokens_scores[batch_idx];
         const sampledTokens = await sampler(logs);
         for (const [newTokenId, logProb] of sampledTokens) {
@@ -26164,8 +28792,8 @@ var PreTrainedModel = class extends Callable {
       if (streamer) {
         streamer.put(generated_input_ids);
       }
-      const stop = prepared_stopping_criteria(all_input_ids);
-      if (stop.every((x) => x)) {
+      prepared_stopping_criteria(all_input_ids).forEach((stop, i) => finished[i] ||= stop);
+      if (finished.every((x) => x)) {
         break;
       }
       model_inputs = this._update_model_kwargs_for_generation({
@@ -26178,7 +28806,7 @@ var PreTrainedModel = class extends Callable {
     if (streamer) {
       streamer.end();
     }
-    const sequences = new Tensor22("int64", all_input_ids.flat(), [all_input_ids.length, all_input_ids[0].length]);
+    const sequences = new Tensor2("int64", all_input_ids.flat(), [all_input_ids.length, all_input_ids[0].length]);
     const past_key_values = getPastKeyValues(outputs, model_inputs.past_key_values);
     const cachedTensors = new Set(Object.values(past_key_values));
     for (const tensor of Object.values(outputs)) {
@@ -26297,8 +28925,11 @@ function getPastKeyValues(decoderResults, pastKeyValues) {
     if (name.startsWith("present")) {
       const newName = name.replace("present_ssm", "past_ssm").replace("present_conv", "past_conv").replace("present_recurrent", "past_recurrent").replace("present_compressor", "past_compressor").replace("present_indexer", "past_indexer").replace("present", "past_key_values");
       const is_encoder_pkv = name.includes("encoder");
-      if (is_encoder_pkv && pastKeyValues) {
+      if (is_encoder_pkv && pastKeyValues?.[newName]) {
         pkvs[newName] = pastKeyValues[newName];
+        if (decoderResults[name].location === "gpu-buffer") {
+          decoderResults[name].dispose();
+        }
       } else {
         pkvs[newName] = decoderResults[name];
       }
@@ -26349,7 +28980,7 @@ function addPastKeyValues(self2, decoderFeeds, pastKeyValues) {
     const shape = resolveCacheShape(meta.shape, symbols);
     const size = shape.reduce((a, b) => a * b, 1);
     const cls = DataTypeMap[meta.type];
-    const t = new Tensor22(meta.type, new cls(size), shape);
+    const t = new Tensor2(meta.type, new cls(size), shape);
     decoderFeeds[meta.name] = t;
     entries[meta.name] = t;
   }
@@ -26363,7 +28994,7 @@ function setNumLogitsToKeep(self2, model_inputs, value) {
   if (model_inputs.num_logits_to_keep) return;
   const session = self2.sessions["decoder_model_merged"] ?? self2.sessions["model"];
   if (session?.inputNames.includes("num_logits_to_keep")) {
-    model_inputs.num_logits_to_keep = new Tensor22("int64", [value], []);
+    model_inputs.num_logits_to_keep = new Tensor2("int64", [value], []);
   }
 }
 async function decoder_forward(self2, model_inputs, is_encoder_decoder = false) {
@@ -26406,7 +29037,7 @@ async function generic_text_to_text_forward(self2, {
   if (!inputs_embeds) {
     inputs_embeds = await self2.encode_text({ input_ids, ...kwargs });
     const modality_values = pick(kwargs, modality_input_names);
-    if (Object.keys(modality_values).length > 0) {
+    if (Object.values(modality_values).some((x) => x != null)) {
       if (input_ids.dims[1] !== 1) {
         const modality_features = await encode_function({
           // Pass the modality values under its expected key.
@@ -26512,7 +29143,7 @@ function cumsum_masked_fill(attention_mask, start_index = 0) {
 function create_position_ids(model_inputs, past_key_values = null, start_index = 0) {
   const { input_ids, inputs_embeds, attention_mask } = model_inputs;
   const { data, dims } = cumsum_masked_fill(attention_mask, start_index);
-  let position_ids = new Tensor22("int64", data, dims);
+  let position_ids = new Tensor2("int64", data, dims);
   if (past_key_values) {
     const offset = -(input_ids ?? inputs_embeds).dims.at(1);
     position_ids = position_ids.slice(null, [offset, null]);
@@ -26707,6 +29338,7 @@ __export(models_exports, {
   CohereAsrForConditionalGeneration: () => CohereAsrForConditionalGeneration,
   CohereAsrModel: () => CohereAsrModel,
   CohereAsrPreTrainedModel: () => CohereAsrPreTrainedModel,
+  CohereAsrV2ForConditionalGeneration: () => CohereAsrV2ForConditionalGeneration,
   CohereForCausalLM: () => CohereForCausalLM,
   CohereModel: () => CohereModel,
   CoherePreTrainedModel: () => CoherePreTrainedModel,
@@ -26867,6 +29499,8 @@ __export(models_exports, {
   GptOssForCausalLM: () => GptOssForCausalLM,
   GptOssModel: () => GptOssModel,
   GptOssPreTrainedModel: () => GptOssPreTrainedModel,
+  GradiumPhononTTSForConditionalGeneration: () => GradiumPhononTTSForConditionalGeneration,
+  GradiumPhononTTSPreTrainedModel: () => GradiumPhononTTSPreTrainedModel,
   GraniteForCausalLM: () => GraniteForCausalLM,
   GraniteModel: () => GraniteModel,
   GraniteMoeHybridForCausalLM: () => GraniteMoeHybridForCausalLM,
@@ -27237,6 +29871,7 @@ __export(models_exports, {
   VaultGemmaForCausalLM: () => VaultGemmaForCausalLM,
   VaultGemmaModel: () => VaultGemmaModel,
   VaultGemmaPreTrainedModel: () => VaultGemmaPreTrainedModel,
+  VersorMTForConditionalGeneration: () => VersorMTForConditionalGeneration,
   ViTForImageClassification: () => ViTForImageClassification,
   ViTMAEModel: () => ViTMAEModel,
   ViTMAEPreTrainedModel: () => ViTMAEPreTrainedModel,
@@ -27564,14 +30199,14 @@ var ChatterboxModel = class extends ChatterboxPreTrainedModel {
       const expected_inputs = this.sessions["embed_tokens"].inputNames;
       const embed_model_inputs = { input_ids };
       if (expected_inputs.includes("exaggeration")) {
-        if (!(exaggeration instanceof Tensor22)) {
+        if (!(exaggeration instanceof Tensor2)) {
           const batch_size = input_ids.dims[0];
           if (exaggeration == null) {
             exaggeration = full([batch_size], 0.5);
           } else if (typeof exaggeration === "number") {
             exaggeration = full([batch_size], exaggeration);
           } else if (Array.isArray(exaggeration)) {
-            exaggeration = new Tensor22("float32", exaggeration, [batch_size]);
+            exaggeration = new Tensor2("float32", exaggeration, [batch_size]);
           } else {
             throw new Error("Unsupported type for `exaggeration` input");
           }
@@ -27624,14 +30259,14 @@ var ChatterboxModel = class extends ChatterboxPreTrainedModel {
           },
           (_, i) => input_ids[i].length - input_ids[i].findLastIndex((x) => x == START_SPEECH_TOKEN) - 1
         );
-        model_inputs.position_ids = new Tensor22("int64", position_ids, [input_ids.length, 1]);
+        model_inputs.position_ids = new Tensor2("int64", position_ids, [input_ids.length, 1]);
       } else {
         const batched_input_ids = model_inputs.input_ids.tolist();
         const position_ids_list = batched_input_ids.map((ids) => {
           let position = 0;
           return ids.map((id) => id >= START_SPEECH_TOKEN ? 0 : position++);
         });
-        model_inputs.position_ids = new Tensor22("int64", position_ids_list.flat(), model_inputs.input_ids.dims);
+        model_inputs.position_ids = new Tensor2("int64", position_ids_list.flat(), model_inputs.input_ids.dims);
       }
     }
     if (model_inputs.input_ids.dims[1] === 1) {
@@ -27784,6 +30419,27 @@ var CohereAsrPreTrainedModel = class extends PreTrainedModel {
 var CohereAsrModel = class extends CohereAsrPreTrainedModel {
 };
 var CohereAsrForConditionalGeneration = class extends CohereAsrPreTrainedModel {
+};
+var CohereAsrV2ForConditionalGeneration = class extends CohereAsrForConditionalGeneration {
+  forward_params = ["input_features", "decoder_input_ids", "encoder_outputs", "past_key_values"];
+  /**
+   * @param {import('../../generation/parameters.js').GenerationFunctionParameters & { return_alignment_logits?: boolean }} options
+   * Set `return_alignment_logits` to also return the `alignment_logits` that
+   * `CohereAsrV2Processor.align_word_timestamps` turns into word times. The encoder only runs once.
+   * @returns {Promise<any>} The generated sequences or, with `return_alignment_logits`, an object which also contains the `alignment_logits`.
+   */
+  async generate({ return_alignment_logits = false, ...kwargs }) {
+    if (!return_alignment_logits) {
+      return await super.generate(kwargs);
+    }
+    const { last_hidden_state, ...alignment_logits } = await encoder_forward(this, kwargs);
+    const outputs = await super.generate({
+      ...kwargs,
+      encoder_outputs: last_hidden_state,
+      return_dict_in_generate: true
+    });
+    return { ...outputs, alignment_logits };
+  }
 };
 var ConvBertPreTrainedModel = class extends PreTrainedModel {
 };
@@ -28316,7 +30972,7 @@ var EmbeddingGemma2Model = class extends EmbeddingGemma2PreTrainedModel {
     const token_ids = { image: image_token_id, video: video_token_id, audio: audio_token_id };
     for (const [modality, token_id] of Object.entries(token_ids)) {
       const name = `${modality}_features`;
-      features[name] ??= new Tensor22("float32", new Float32Array(0), [0, text_config.hidden_size]);
+      features[name] ??= new Tensor2("float32", new Float32Array(0), [0, text_config.hidden_size]);
       let num_tokens = 0;
       for (const id of input_ids.data) {
         if (Number(id) === token_id) ++num_tokens;
@@ -28738,6 +31394,9 @@ var Qwen2VLForConditionalGeneration = class extends Qwen2VLPreTrainedModel {
   image_grid_thw_name = "grid_thw";
   /**
    * Compute text-only 3D rope position IDs (all 3 dims get the same 1D positions).
+   *
+   * `mrope_position_deltas` is `max(position_ids) + 1 - sequence_length`, as in transformers'
+   * `get_rope_index`, so that `past_length + delta` is the position of the next token.
    * @param {Tensor} input_ids
    * @param {Tensor} attention_mask
    * @returns {[Tensor, Tensor]} [position_ids, mrope_position_deltas]
@@ -28748,19 +31407,19 @@ var Qwen2VLForConditionalGeneration = class extends Qwen2VLPreTrainedModel {
       const position_ids = BigInt64Array.from({ length: 3 * data.length }, (_, i) => data[i % data.length]);
       const mrope_position_deltas = Array.from(
         { length: dims[0] },
-        (_, i) => max(data.subarray(dims[1] * i, dims[1] * (i + 1)))[0] + 1n + BigInt(dims[1])
+        (_, i) => max(data.subarray(dims[1] * i, dims[1] * (i + 1)))[0] + 1n - BigInt(dims[1])
       );
       return [
-        new Tensor22("int64", position_ids, [3, ...dims]),
-        new Tensor22("int64", mrope_position_deltas, [mrope_position_deltas.length, 1])
+        new Tensor2("int64", position_ids, [3, ...dims]),
+        new Tensor2("int64", mrope_position_deltas, [mrope_position_deltas.length, 1])
       ];
     } else {
       const [batch_size, seq_length] = input_ids.dims;
       const position_ids = BigInt64Array.from(
         { length: 3 * batch_size * seq_length },
-        (_, i) => BigInt(Math.floor(i % seq_length / batch_size))
+        (_, i) => BigInt(i % seq_length)
       );
-      return [new Tensor22("int64", position_ids, [3, ...input_ids.dims]), zeros([batch_size, 1])];
+      return [new Tensor2("int64", position_ids, [3, ...input_ids.dims]), zeros([batch_size, 1])];
     }
   }
   /**
@@ -28941,8 +31600,8 @@ var Qwen2VLForConditionalGeneration = class extends Qwen2VLPreTrainedModel {
         mrope_position_deltas.push(max(llm_positions)[0] + 1 - total_input_ids[i].length);
       }
       return [
-        new Tensor22("int64", position_ids_list.flat(Infinity), [3, input_ids.dims[0], input_ids.dims[1]]),
-        new Tensor22("int64", mrope_position_deltas, [mrope_position_deltas.length, 1])
+        new Tensor2("int64", position_ids_list.flat(Infinity), [3, input_ids.dims[0], input_ids.dims[1]]),
+        new Tensor2("int64", mrope_position_deltas, [mrope_position_deltas.length, 1])
       ];
     } else {
       return this._get_text_only_rope_index(input_ids, attention_mask);
@@ -29123,6 +31782,175 @@ var GPTJPreTrainedModel = class extends PreTrainedModel {
 var GPTJModel = class extends GPTJPreTrainedModel {
 };
 var GPTJForCausalLM = class extends GPTJPreTrainedModel {
+};
+var GradiumPhononTTSPreTrainedModel = class extends PreTrainedModel {
+};
+var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPreTrainedModel {
+  /**
+   * Generate a waveform for one prompt prepared by `PocketTTSProcessor`.
+   * Runs both the speech generator and the Mimi decoder, trimming unused frames before decoding.
+   * Drops masked text tokens and strips the voice placeholders and audio BOS before passing the
+   * prompt to ONNX. Padded voices are not supported. Unlike Python's `generate()`, which returns
+   * audio latents, this method returns the decoded waveform.
+   * The exported graph fixes the block size and number of flow-solver steps.
+   * Sampling and end-of-speech settings default to the checkpoint's `generation_config.json`.
+   *
+   * @param {Object} options Processor outputs and generation options.
+   * @param {Tensor} options.input_ids Prompt tokens, including audio placeholders, of shape `[1, sequence_length]`.
+   * @param {Tensor} [options.attention_mask] Mask of non-padding prompt tokens.
+   * @param {Tensor} [options.audio_prompt_latents] Unpadded float32 voice latents of shape `[1, frames, audio_prompt_dim]`.
+   * @param {Tensor} [options.audio_prompt_latents_mask] Optional all-ones mask of shape `[1, frames]`.
+   * @param {Tensor|number} [options.frames_after_eos=1] Frames to retain after the EOS frame.
+   * @param {Object} [options.generation_config] Overrides for the checkpoint's generation config.
+   * @param {number} [options.max_new_tokens] Maximum number of audio frames.
+   * @param {number} [options.max_length] Maximum prompt-plus-audio sequence length.
+   * @param {number} [options.temperature] Noise variance; zero is deterministic.
+   * @param {boolean} [options.do_sample] Whether to sample Gaussian noise.
+   * @param {number} [options.num_flow_steps] Solver steps per frame (fixed by the export).
+   * @param {number} [options.eos_threshold] End-of-speech logit threshold.
+   * @param {number} [options.min_frames_before_eos] Frames before EOS may be detected.
+   * @returns {Promise<{audio_values: Tensor}>} Waveform of shape `[1, 1, samples]`. The caller owns the returned tensor.
+   */
+  async generate({
+    input_ids,
+    attention_mask = full(input_ids.dims, 1n),
+    audio_prompt_latents = full([
+      1,
+      0,
+      /** @type {any} */
+      this.config.audio_prompt_dim
+    ], 0),
+    audio_prompt_latents_mask,
+    frames_after_eos = 1,
+    generation_config,
+    ...kwargs
+  }) {
+    const config = (
+      /** @type {any} */
+      this.config
+    );
+    const options = {
+      ...this.generation_config,
+      ...generation_config,
+      ...Object.fromEntries(Object.entries(kwargs).filter(([, value]) => value != null))
+    };
+    const { model: model2, mimi_decoder } = this.sessions;
+    const block_size = model2.inputMetadata.find(({ name }) => name === "noise")?.shape[1];
+    if (!Number.isInteger(block_size) || block_size < 1) {
+      throw new Error("The Phonon noise input must declare a positive integer block size.");
+    }
+    if (options.num_flow_steps != null && options.num_flow_steps !== 1) {
+      throw new Error("This ONNX export supports num_flow_steps=1; other values require re-export.");
+    }
+    if (input_ids.dims.length !== 2 || input_ids.dims[0] !== 1) {
+      throw new Error("Phonon generate() accepts one prompt per call.");
+    }
+    if (attention_mask.dims.length !== 2 || input_ids.dims.some((dim, i) => attention_mask.dims[i] !== dim)) {
+      throw new Error("attention_mask must have the same shape as input_ids.");
+    }
+    const { do_sample, temperature, eos_threshold, min_frames_before_eos } = options;
+    if (do_sample && (!Number.isFinite(temperature) || temperature < 0)) {
+      throw new Error("Sampling requires a finite, non-negative temperature.");
+    }
+    if (!Number.isFinite(eos_threshold) || !Number.isInteger(min_frames_before_eos) || min_frames_before_eos < 0) {
+      throw new Error("Set a finite eos_threshold and a non-negative integer min_frames_before_eos.");
+    }
+    const voice_length = audio_prompt_latents.dims[1];
+    if (audio_prompt_latents_mask !== void 0 && (audio_prompt_latents_mask.dims.length !== 2 || audio_prompt_latents_mask.dims[0] !== 1 || audio_prompt_latents_mask.dims[1] !== voice_length || audio_prompt_latents_mask.data.some((value) => Number(value) !== 1))) {
+      throw new Error("Phonon requires an unpadded voice prompt with a matching audio_prompt_latents_mask.");
+    }
+    const mask = attention_mask.data;
+    const audio_prompt_id = BigInt(config.audio_prompt_token_id);
+    const audio_bos_id = BigInt(config.audio_bos_token_id);
+    const audio_latent_id = BigInt(config.audio_latent_token_id);
+    const text_ids = [];
+    let prompt_length = 0;
+    let placeholder_count = 0;
+    let saw_bos = false;
+    for (const [i, id] of input_ids.data.entries()) {
+      if (!mask[i]) continue;
+      ++prompt_length;
+      if (saw_bos) {
+        throw new Error("The audio BOS must be the final unmasked token.");
+      } else if (id === audio_bos_id) {
+        saw_bos = true;
+      } else if (id === audio_prompt_id && !text_ids.length) {
+        ++placeholder_count;
+      } else if (id === audio_prompt_id || id === audio_latent_id) {
+        throw new Error("Unexpected audio marker in prompt text.");
+      } else {
+        text_ids.push(id);
+      }
+    }
+    if (!saw_bos) throw new Error("The prompt must end with an audio BOS.");
+    if (placeholder_count !== voice_length) {
+      throw new Error(
+        "The number of unmasked audio_prompt_token_id placeholders must match the voice frame count."
+      );
+    }
+    const max_frames = options.max_new_tokens ?? (options.max_length != null ? options.max_length - prompt_length : Math.ceil((text_ids.length / 3 + 2) * config.frame_rate));
+    const tail = frames_after_eos instanceof Tensor2 ? Number(frames_after_eos.item()) : frames_after_eos;
+    if (!Number.isInteger(max_frames) || max_frames < 1 || !Number.isInteger(tail) || tail < 0) {
+      throw new Error("The frame budget must be a positive integer and frames_after_eos a non-negative integer.");
+    }
+    const prompt_inputs = {
+      input_ids: new Tensor2("int64", text_ids, [1, text_ids.length]),
+      audio_prompt_latents
+    };
+    const empty_inputs = {
+      input_ids: new Tensor2("int64", [], [1, 0]),
+      audio_prompt_latents: full([1, 0, config.audio_prompt_dim], 0)
+    };
+    const cache3 = addPastKeyValues(this, {}, null);
+    let audio_latents, past_length = 0, num_frames = 0, stop_frame = null;
+    try {
+      while (num_frames < Math.min(stop_frame ?? max_frames, max_frames)) {
+        const prefill = num_frames === 0;
+        const step_length = block_size + (prefill ? voice_length + text_ids.length : 0);
+        const position_ids = new Tensor2(
+          "int64",
+          BigInt64Array.from({ length: step_length }, (_, i) => BigInt(past_length + i)),
+          [1, step_length]
+        );
+        const noise = do_sample && temperature > 0 ? randn([1, block_size, config.latent_dim]).mul_(Math.sqrt(temperature)) : full([1, block_size, config.latent_dim], 0);
+        const outputs = await sessionRun(model2, {
+          ...prefill ? prompt_inputs : empty_inputs,
+          ...cache3,
+          position_ids,
+          attention_mask: full([1, past_length + step_length], 1n),
+          noise
+        });
+        getPastKeyValues(outputs, cache3);
+        past_length += step_length;
+        audio_latents?.dispose();
+        audio_latents = outputs.audio_latents;
+        try {
+          if (stop_frame === null) {
+            const eos = outputs.eos_logits.data.findIndex(
+              (value, i) => num_frames + i >= min_frames_before_eos && value > eos_threshold
+            );
+            if (eos !== -1) stop_frame = num_frames + eos + tail + 1;
+          }
+        } finally {
+          outputs.eos_logits.dispose();
+        }
+        num_frames += block_size;
+      }
+      num_frames = Math.min(num_frames, stop_frame ?? max_frames, max_frames);
+      if (stop_frame === null && options.max_new_tokens == null && options.max_length == null) {
+        logger.warn("Phonon reached its safety frame limit; audio may be truncated.");
+      }
+      const { audio_values, audio_lengths } = await sessionRun(mimi_decoder, {
+        audio_latents,
+        num_frames: new Tensor2("int64", [BigInt(num_frames)], [1])
+      });
+      audio_lengths.dispose();
+      return { audio_values };
+    } finally {
+      await cache3.dispose();
+      audio_latents?.dispose();
+    }
+  }
 };
 var GranitePreTrainedModel = class extends PreTrainedModel {
 };
@@ -29855,12 +32683,12 @@ var MultiModalityCausalLM = class extends MultiModalityPreTrainedModel {
       const num_img_tokens = 0;
       const num_text_tokens = 1;
       const batch_size = 1;
-      model_inputs.images_seq_mask = new Tensor22(
+      model_inputs.images_seq_mask = new Tensor2(
         "bool",
         new Array(num_img_tokens + num_text_tokens).fill(true).fill(false, 0, num_text_tokens),
         [batch_size, num_img_tokens + num_text_tokens]
       );
-      model_inputs.images_emb_mask = new Tensor22("bool", new Array(num_img_tokens).fill(false), [
+      model_inputs.images_emb_mask = new Tensor2("bool", new Array(num_img_tokens).fill(false), [
         batch_size,
         1,
         num_img_tokens
@@ -29942,7 +32770,7 @@ var MusicgenForConditionalGeneration = class extends PreTrainedModel {
     }
     const batch_size = Math.floor(bs_x_codebooks / num_codebooks);
     const inferred = newDataSize / (batch_size * num_codebooks);
-    return new Tensor22(outputs.type, outputs.data.slice(0, newDataSize), [batch_size, num_codebooks, inferred]);
+    return new Tensor2(outputs.type, outputs.data.slice(0, newDataSize), [batch_size, num_codebooks, inferred]);
   }
   prepare_inputs_for_generation(input_ids, model_inputs, generation_config) {
     const pad_token_id = BigInt(this.config.decoder.pad_token_id);
@@ -30182,7 +33010,7 @@ var Phi3VForCausalLM = class extends Phi3VPreTrainedModel {
         }));
       } else {
         const hidden_size = this.config.normalized_config.hidden_size;
-        image_features = new Tensor22("float32", [], [0, hidden_size]);
+        image_features = new Tensor2("float32", [], [0, hidden_size]);
       }
       ({ inputs_embeds } = await sessionRun(this.sessions["prepare_inputs_embeds"], {
         input_ids,
@@ -30539,7 +33367,7 @@ var Sam2Model = class extends Sam2PreTrainedModel {
       model_inputs.input_boxes ??= full([shape[0], 0, 4], 0);
     } else if (model_inputs.input_boxes) {
       const shape = model_inputs.input_boxes.dims;
-      model_inputs.input_labels = full([shape[0], shape[1], 0], -1n);
+      model_inputs.input_labels = full([shape[0], 1, 0], -1n);
       model_inputs.input_points = full([shape[0], 1, 0, 2], 0);
     } else {
       throw new Error("At least one of `input_points` or `input_boxes` must be provided.");
@@ -30711,7 +33539,7 @@ var SpeechT5ForTextToSpeech = class extends SpeechT5PreTrainedModel {
       if (decoder_outputs) {
         output_sequence = decoder_outputs.output_sequence_out;
       } else {
-        output_sequence = new Tensor22("float32", new Float32Array(num_mel_bins), [1, 1, num_mel_bins]);
+        output_sequence = new Tensor2("float32", new Float32Array(num_mel_bins), [1, 1, num_mel_bins]);
       }
       let decoderFeeds = {
         use_cache_branch,
@@ -30826,7 +33654,7 @@ var SupertonicForConditionalGeneration = class extends SupertonicPreTrainedModel
     for (let i = 0; i < batch_size; ++i) {
       latentMaskData.fill(1n, i * maxLatentLen, i * maxLatentLen + latentLengths[i]);
     }
-    const latent_mask = new Tensor22("int64", latentMaskData, [batch_size, maxLatentLen]);
+    const latent_mask = new Tensor2("int64", latentMaskData, [batch_size, maxLatentLen]);
     const latentChannels = latent_dim * chunk_compress_factor;
     const latentStride = latentChannels * maxLatentLen;
     let noisy_latents = randn([batch_size, latentChannels, maxLatentLen]);
@@ -30982,6 +33810,16 @@ var VaultGemmaModel = class extends VaultGemmaPreTrainedModel {
 };
 var VaultGemmaForCausalLM = class extends VaultGemmaPreTrainedModel {
 };
+var VersorMTForConditionalGeneration = class extends PreTrainedModel {
+  forward_params = [
+    "input_ids",
+    "attention_mask",
+    "languages",
+    "encoder_outputs",
+    "decoder_input_ids",
+    "past_key_values"
+  ];
+};
 var VisionEncoderDecoderModel = class extends PreTrainedModel {
   main_input_name = "pixel_values";
   forward_params = [
@@ -31089,10 +33927,10 @@ function createEncoderState(model2, input_features) {
     const shape = resolveCacheShape(meta.shape, enc_symbols);
     const size = shape.reduce((a, b) => a * b, 1);
     const cls = DataTypeMap[meta.type];
-    enc_kv_cache[meta.name] = new Tensor22(meta.type, new cls(size), shape);
+    enc_kv_cache[meta.name] = new Tensor2(meta.type, new cls(size), shape);
   }
   const padding_cls = DataTypeMap[padding_type];
-  const enc_padding_cache = new Tensor22(padding_type, new padding_cls(PADDING_CACHE_CHANNELS * CONV1_LEFT_PAD), [
+  const enc_padding_cache = new Tensor2(padding_type, new padding_cls(PADDING_CACHE_CHANNELS * CONV1_LEFT_PAD), [
     1,
     PADDING_CACHE_CHANNELS,
     CONV1_LEFT_PAD
@@ -31118,7 +33956,7 @@ function createEncoderState(model2, input_features) {
 async function encodeChunk(s, chunk_features) {
   const audio_seq_len = chunk_features.dims[2];
   const conv2_output_len = Math.floor((CONV2_LEFT_PAD + audio_seq_len - 3) / 2) + 1;
-  const position_ids = new Tensor22(
+  const position_ids = new Tensor2(
     "int64",
     BigInt64Array.from({ length: conv2_output_len }, (_, i) => BigInt(s.enc_past_seq_len + i)),
     [1, conv2_output_len]
@@ -31455,7 +34293,7 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
     ...kwargs
   }) {
     generation_config = this._prepare_generation_config(generation_config, kwargs);
-    const init_tokens = kwargs.decoder_input_ids instanceof Tensor22 ? prepareTensorForDecode(kwargs.decoder_input_ids) : kwargs.decoder_input_ids ?? this._retrieve_init_tokens(generation_config);
+    const init_tokens = kwargs.decoder_input_ids instanceof Tensor2 ? prepareTensorForDecode(kwargs.decoder_input_ids) : kwargs.decoder_input_ids ?? this._retrieve_init_tokens(generation_config);
     if (generation_config.return_timestamps) {
       logits_processor ??= new LogitsProcessorList();
       logits_processor.push(new WhisperTimeStampLogitsProcessor(generation_config, init_tokens));
@@ -31466,6 +34304,7 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
         new SuppressTokensAtBeginLogitsProcessor(generation_config.begin_suppress_tokens, init_tokens.length)
       );
     }
+    const return_dict_requested = generation_config.return_dict_in_generate;
     if (generation_config.return_token_timestamps) {
       if (!generation_config.alignment_heads) {
         throw new Error(
@@ -31494,6 +34333,11 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
       decoder_input_ids: init_tokens,
       ...kwargs
     });
+    const past_key_values = outputs["past_key_values"];
+    if (!return_dict_requested && past_key_values && past_key_values !== kwargs.past_key_values) {
+      await past_key_values.dispose();
+      delete outputs["past_key_values"];
+    }
     if (generation_config.return_token_timestamps) {
       outputs["token_timestamps"] = this._extract_token_timestamps(
         // @ts-expect-error TS2345
@@ -31524,6 +34368,7 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
       this.config.max_source_positions
     );
     const num_segment_frames = input_stride * max_source_positions;
+    const supplied_past_key_values = kwargs.past_key_values;
     let seek = 0;
     const allTokens = [];
     const allTokenTimestamps = [];
@@ -31542,7 +34387,7 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
         for (let m = 0; m < n_mels; ++m) {
           padded_data.set(src.subarray(m * segment_frames, (m + 1) * segment_frames), m * num_segment_frames);
         }
-        segment_features = new Tensor22("float32", padded_data, [1, n_mels, num_segment_frames]);
+        segment_features = new Tensor2("float32", padded_data, [1, n_mels, num_segment_frames]);
       } else {
         segment_features = segment_input;
       }
@@ -31563,6 +34408,9 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
           ...kwargs
         })
       );
+      if (outputs.past_key_values && outputs.past_key_values !== supplied_past_key_values) {
+        await outputs.past_key_values.dispose();
+      }
       const raw_sequence = return_token_timestamps ? outputs.sequences : (
         /** @type {Tensor} */
         outputs
@@ -31624,15 +34472,15 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
     allTokens.push(eos_token_id);
     const full_sequence = [...init_tokens, ...allTokens];
     if (return_token_timestamps) {
-      const sequences = new Tensor22("int64", full_sequence.map(BigInt), [1, full_sequence.length]);
+      const sequences = new Tensor2("int64", full_sequence.map(BigInt), [1, full_sequence.length]);
       const full_timestamps = [...new Array(init_tokens.length).fill(0), ...allTokenTimestamps, 0];
-      const token_timestamps = new Tensor22("float32", new Float32Array(full_timestamps), [
+      const token_timestamps = new Tensor2("float32", new Float32Array(full_timestamps), [
         1,
         full_timestamps.length
       ]);
       return { sequences, token_timestamps };
     }
-    return new Tensor22("int64", full_sequence.map(BigInt), [1, full_sequence.length]);
+    return new Tensor2("int64", full_sequence.map(BigInt), [1, full_sequence.length]);
   }
   /**
    * Calculates token-level timestamps using the encoder-decoder cross-attentions and
@@ -31703,7 +34551,7 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
     const croppedWeights = num_input_ids > 0 ? smoothedWeights.slice(null, null, [num_input_ids, smoothedWeights.dims[2]], null) : smoothedWeights;
     const batchedMatrices = [mean(croppedWeights, 1)];
     const timestampsShape = generate_outputs.sequences.dims;
-    const timestamps = new Tensor22(
+    const timestamps = new Tensor2(
       "float32",
       new Float32Array(timestampsShape[0] * timestampsShape[1]),
       timestampsShape
@@ -32040,13 +34888,15 @@ var MODEL_FOR_SPEECH_SEQ_2_SEQ_MAPPING_NAMES = /* @__PURE__ */ new Map([
   ["whisper", "WhisperForConditionalGeneration"],
   ["lite-whisper", "LiteWhisperForConditionalGeneration"],
   ["moonshine", "MoonshineForConditionalGeneration"],
-  ["cohere_asr", "CohereAsrForConditionalGeneration"]
+  ["cohere_asr", "CohereAsrForConditionalGeneration"],
+  ["cohere_asr_v2", "CohereAsrV2ForConditionalGeneration"]
 ]);
 var MODEL_FOR_TEXT_TO_SPECTROGRAM_MAPPING_NAMES = /* @__PURE__ */ new Map([["speecht5", "SpeechT5ForTextToSpeech"]]);
 var MODEL_FOR_TEXT_TO_WAVEFORM_MAPPING_NAMES = /* @__PURE__ */ new Map([
   ["vits", "VitsModel"],
   ["musicgen", "MusicgenForConditionalGeneration"],
-  ["supertonic", "SupertonicForConditionalGeneration"]
+  ["supertonic", "SupertonicForConditionalGeneration"],
+  ["gradium_phonon_tts", "GradiumPhononTTSForConditionalGeneration"]
 ]);
 var MODEL_FOR_SEQUENCE_CLASSIFICATION_MAPPING_NAMES = /* @__PURE__ */ new Map([
   ["bert", "BertForSequenceClassification"],
@@ -32097,6 +34947,7 @@ var MODEL_FOR_SEQ_TO_SEQ_CAUSAL_LM_MAPPING_NAMES = /* @__PURE__ */ new Map([
   ["bart", "BartForConditionalGeneration"],
   ["mbart", "MBartForConditionalGeneration"],
   ["marian", "MarianMTModel"],
+  ["versormt", "VersorMTForConditionalGeneration"],
   ["m2m_100", "M2M100ForConditionalGeneration"],
   ["blenderbot", "BlenderbotForConditionalGeneration"],
   ["blenderbot-small", "BlenderbotSmallForConditionalGeneration"]
@@ -32443,6 +35294,11 @@ var CUSTOM_MAPPING = [
     MODEL_TYPES.ImageAudioTextToText
   ],
   ["SupertonicForConditionalGeneration", SupertonicForConditionalGeneration, MODEL_TYPES.Supertonic],
+  [
+    "GradiumPhononTTSForConditionalGeneration",
+    GradiumPhononTTSForConditionalGeneration,
+    MODEL_TYPES.GradiumPhononTTS
+  ],
   ["ChatterboxModel", ChatterboxModel, MODEL_TYPES.Chatterbox],
   ["EmbeddingGemma2Model", EmbeddingGemma2Model, MODEL_TYPES.MultimodalEncoder],
   [
@@ -32538,7 +35394,8 @@ var PretrainedMixin = class {
     device = null,
     dtype = null,
     use_external_data_format = null,
-    session_options = {}
+    session_options = {},
+    env: sessionEnv = {}
   } = {}) {
     const options = {
       progress_callback,
@@ -32551,7 +35408,8 @@ var PretrainedMixin = class {
       device,
       dtype,
       use_external_data_format,
-      session_options
+      session_options,
+      env: sessionEnv
     };
     options.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options);
     if (!this.MODEL_CLASS_MAPPINGS) {
@@ -32688,7 +35546,7 @@ let model = null;
 let state = null;
 let context = new Float32Array(CONTEXT_SAMPLES);
 let generation = 0;
-const sampleRate = new Tensor22("int64", [SAMPLE_RATE], []);
+const sampleRate = new Tensor2("int64", [SAMPLE_RATE], []);
 function post(message) {
   self.postMessage(message);
 }
@@ -32723,12 +35581,12 @@ async function init(wasmPaths) {
 async function detect(id, samples) {
   if (!model) throw new Error("The voice activity model is not loaded.");
   if (!state) {
-    state = new Tensor22("float32", new Float32Array(2 * 128), [2, 1, 128]);
+    state = new Tensor2("float32", new Float32Array(2 * 128), [2, 1, 128]);
   }
   const window2 = new Float32Array(CONTEXT_SAMPLES + samples.length);
   window2.set(context, 0);
   window2.set(samples, CONTEXT_SAMPLES);
-  const input = new Tensor22("float32", window2, [1, window2.length]);
+  const input = new Tensor2("float32", window2, [1, window2.length]);
   const callGeneration = generation;
   const previous = state;
   try {

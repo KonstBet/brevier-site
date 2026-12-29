@@ -149,7 +149,8 @@
             >
             — store builds update automatically and support Brevier Pro checkout. If you want to test builds, the
             <a href="install-dev.html">developer preview</a> is still available, but it does not auto-update and
-            cannot complete paid purchases. Live captions are free; Brevier Pro subscriptions fund development.
+            simulates Pro rather than completing paid purchases. Live captions are free; Brevier Pro purchases fund
+            development.
           </p>
 
           <h2>Report a bug or ask a question</h2>
@@ -159,7 +160,7 @@
           </p>
           <ul>
             <li>Your Chrome version (open <code>chrome://version</code>).</li>
-            <li>The selected speech model (Auto, Haas JA, Parakeet TDT, or Rumble-2-Flash) and language.</li>
+            <li>The selected speech model (Auto, Cohere Transcribe 2 Nano, Parakeet TDT, or Rumble-2-Flash) and language.</li>
             <li>The site you were captioning, if the problem is specific to one.</li>
             <li>What you expected to happen and what actually happened.</li>
           </ul>
@@ -238,13 +239,46 @@
               The <a href="studio/">Web Studio</a> runs the same free plan without installing the extension, including
               two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month
               and three AI summaries a month shared by Studio and Notes. It keeps its own free counts and model cache
-              in this site's browser storage; install the extension for Brevier Pro. It cannot detect a running
-              live-caption session, so stop captions before using it.
+              in this site's browser storage. Brevier Pro can be bought in the browser on the
+              <a href="account/">account page</a>, or restored there with a licence key from the extension. The Web
+              Studio cannot detect a running live-caption session, so stop captions before using it. It can also be
+              installed as an app (see below).
             </li>
             <li>Studio's Auto picks the same per-language choice as live captions, or you can pick another speech model, including Rumble-2-Flash. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
             <li>If live captions are running, stop them before starting Studio. Only one speech model can run at a time.</li>
             <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
             <li>Studio keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list, and finished transcripts can be combined in the order you choose.</li>
+          </ul>
+
+          <h2>Web Studio app</h2>
+          <ul>
+            <li>
+              The free <a href="studio/">Web Studio</a> can be installed as an app without the extension. In Chrome,
+              Edge or another Chromium browser choose <strong>Install app</strong> in the Studio header or the install
+              icon in the address bar. On iPhone and iPad, open the Studio in Safari and choose Share, then
+              <strong>Add to Home Screen</strong>.
+            </li>
+            <li>
+              The installed app keeps the free plan: two file transcriptions a month, one run a month of playback
+              while transcribing, two transcript translations a month and three AI summaries a month shared with
+              Notes. Brevier Pro can be bought or restored in the browser; the same licence key works in the app, the
+              extension and the Web Studio in this browser.
+            </li>
+            <li>
+              After the first visit the app shell is cached so the installed app opens offline. The speech model still
+              downloads once (roughly 442–588 MB) before transcription works offline. Transcripts, model choices and
+              free-plan counters stay in this site's local browser storage.
+            </li>
+            <li>
+              Phones and tablets need enough memory for the speech model; close other tabs if a large file is slow,
+              and keep the Studio open while it works. Backgrounding the app or locking the screen can pause a long
+              transcription.
+            </li>
+            <li>
+              To remove the installed app, uninstall it from the browser or home screen; clearing this site's data
+              removes cached models and transcripts. The Web Studio still needs Chrome 148 or newer for on-device AI
+              summaries, and its Play while transcribing preview works best in Chromium browsers.
+            </li>
           </ul>
 
           <h2>Translation isn't working</h2>
@@ -263,25 +297,29 @@
 
           <h2>Brevier Pro</h2>
           <ul>
-            <li>Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or a one-time lifetime purchase (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea), with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, and unlocks unlimited Studio transcriptions, unlimited playback while transcribing, unlimited video captions for recorded videos, unlimited transcript translations, unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
-            <li>A 7-day free trial is available in the extension: no card required, confirmed by email. Once the trial has started, it cannot be started again on the same account.</li>
-            <li>Existing yearly Patrons keep Brevier Pro access at their current price.</li>
+            <li>Live captions are free. Brevier Pro is €4.99/month, €44.99/year or a one-time €99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing automatically shows your local currency at checkout. Pro unlocks unlimited Studio transcriptions, unlimited playback while transcribing, unlimited video captions for recorded videos, unlimited transcript translations and unlimited AI summaries for Studio and Notes with styles, length, focus and formatted HTML reports.</li>
+            <li>Monthly and yearly plans include a 7-day free trial handled by Stripe. A card is required at checkout; the plan renews automatically after the trial until cancelled in Manage subscription. The lifetime plan is a one-time payment with no trial.</li>
             <li>
-              After checkout, return to Brevier; Studio checks access again when the page regains focus. Use
-              “Already bought Brevier Pro? Sign in” in the popup if the status does not appear.
+              Brevier does not use accounts or passwords. Pro is tied to a random restore key kept in your browser.
+              Buy or restore it on the <a href="account/">account page</a>, or use “Already bought Brevier Pro? Restore
+              purchase” in the extension popup. The same key works in the extension and in the Web Studio; copy it
+              from the Pro card or account page to use Pro on another browser or device. Keep the key private.
             </li>
-            <li>Purchase checks need a network connection; offline, Brevier uses the last cached status.</li>
-            <li>For purchase or receipt problems, open an issue saying only that you need purchase help. Do not post your email, receipt, or payment details; the developer will arrange private verification.</li>
+            <li>
+              After checkout, return to Brevier; the extension checks access again when the popup opens and Web Studio
+              checks when its tab regains focus. If access does not appear, press Refresh status on the account page.
+            </li>
+            <li>Purchase checks need a network connection; offline, Brevier trusts the last cached status for up to 7 days (an active trial still ends when its 7 days are up).</li>
+            <li>For purchase or receipt problems, open an issue saying only that you need purchase help. Do not post your email, receipt, restore key or payment details; the developer will arrange private verification.</li>
           </ul>
 
           <h2>Purchases, renewal and refunds</h2>
           <ul>
-            <li>Brevier is sold by the Brevier developer, not by Google. ExtensionPay and Stripe process the payment.</li>
-            <li>Brevier Pro monthly and yearly plans renew automatically until cancelled. Cancel or update payment details from “Manage subscription” in the Brevier popup.</li>
-            <li>The lifetime plan is a one-time payment that does not renew. Lifetime purchases in Korea are billed in USD because the local KRW price exceeds ExtensionPay's one-time limit.</li>
-            <li>Legacy Supporter purchases do not renew and do not include Brevier Pro.</li>
+            <li>Brevier is sold by the Brevier developer, not by Google or Microsoft. Stripe processes payments and handles receipts and billing.</li>
+            <li>Brevier Pro monthly and yearly plans renew automatically until cancelled. Cancel or update payment details from “Manage subscription” in the Brevier popup or on the <a href="account/">account page</a>; both open Stripe's secure billing portal.</li>
+            <li>The lifetime plan is a one-time payment that does not renew and has no subscription to manage.</li>
             <li>For a duplicate charge, accidental purchase or refund request, open a GitHub issue within 14 days without including personal or payment details, and the developer will arrange private verification. Refunds are reviewed case by case; cancelling stops future renewals but does not automatically refund a past period.</li>
-            <li>The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL). You can swap it in the Pro card. Taxes are calculated by Stripe.</li>
+            <li>Prices are shown in EUR; Stripe Adaptive Pricing displays your local currency at checkout, and customers who choose local currency pay a currency-conversion fee included in the displayed price. Taxes are calculated by Stripe.</li>
           </ul>
 
           <h2>Requirements recap</h2>
@@ -290,7 +328,9 @@
               Desktop Chrome 131 or newer (Chrome 138+ for Chrome's built-in translator and on-device AI
               summaries; the Web Studio needs Chrome 148+ for built-in AI summaries). The extension also
               runs in current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi, and
-              Web Studio file transcription also works in current Firefox.
+              Web Studio file transcription also works in current Firefox and other current desktop browsers.
+              The free Web Studio can be installed as an app on desktop, Android and iPhone/iPad (Add to Home
+              Screen); it needs enough memory for the speech model.
             </li>
             <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto picks the best speech model for each language; all 39 languages are free on every plan.</li>
             <li>One model download per speech model; afterwards, captions work offline.</li>

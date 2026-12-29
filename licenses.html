@@ -6,7 +6,7 @@
     <title>Model licenses &amp; notices — Brevier</title>
     <meta
       name="description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
+      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe 2 Nano, Silero VAD, Nemotron and Hy-MT3."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/licenses.html" />
     <meta name="theme-color" content="#0b1220" />
@@ -22,7 +22,7 @@
     <meta property="og:title" content="Model licenses &amp; notices — Brevier" />
     <meta
       property="og:description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
+      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe 2 Nano, Silero VAD, Nemotron and Hy-MT3."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/licenses.html" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
@@ -34,7 +34,7 @@
     <meta name="twitter:title" content="Model licenses &amp; notices — Brevier" />
     <meta
       name="twitter:description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3."
+      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe 2 Nano, Silero VAD, Nemotron and Hy-MT3."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
     <meta name="twitter:image:alt" content="Brevier's three on-device speech models and 39 supported languages" />
@@ -63,7 +63,7 @@
             "@id": "https://konstbet.github.io/brevier-site/licenses.html#webpage",
             "url": "https://konstbet.github.io/brevier-site/licenses.html",
             "name": "Model licenses & notices — Brevier",
-            "description": "Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Haas JA, Silero VAD, Nemotron and Hy-MT3.",
+            "description": "Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe 2 Nano, Silero VAD, Nemotron and Hy-MT3.",
             "isPartOf": {
               "@type": "WebSite",
               "@id": "https://konstbet.github.io/brevier-site/#website",
@@ -173,19 +173,24 @@
             >.
           </p>
 
-          <h2>Haas-ja-v1.5 (transcription)</h2>
+          <h2>Cohere Transcribe 2 Nano (transcription)</h2>
           <p>
             Licensed under the
             <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener"
               >Apache License 2.0</a
-            >. Copyright © Third Intelligence, Inc. ONNX graphs from
+            >. Copyright © Cohere Labs. ONNX conversion from
             <a
-              href="https://huggingface.co/konstbet/Haas-ja-v1.5-ONNX"
+              href="https://huggingface.co/onnx-community/cohere-transcribe-2.0-nano-ONNX"
               target="_blank"
               rel="noopener"
-              ><code>konstbet/Haas-ja-v1.5-ONNX</code></a
-            >; built on NVIDIA NeMo and the Parakeet-TDT architecture (third-party components retain their
-            licenses; see the model card).
+              ><code>onnx-community/cohere-transcribe-2.0-nano-ONNX</code></a
+            >, based on
+            <a
+              href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano"
+              target="_blank"
+              rel="noopener"
+              ><code>CohereLabs/cohere-transcribe-2.0-nano</code></a
+            >.
           </p>
 
           <h2>parakeet.js (transcription runtime)</h2>
@@ -271,7 +276,7 @@
 
           <h2>fzstd</h2>
           <p>
-            MIT License. Copyright © 2020 Arjun Barrett. Used to decompress the Parakeet TDT, Haas JA and
+            MIT License. Copyright © 2020 Arjun Barrett. Used to decompress the Parakeet TDT and
             Rumble-2-Flash model <code>.zst</code> files while they download.
           </p>
 
@@ -294,11 +299,6 @@
             <a href="studio/ac3/licenses/ffmpeg/COPYING.LGPLv2.1">LGPL 2.1</a>.
           </p>
 
-          <h2>ExtPay</h2>
-          <p>
-            Used only in the published store build to process optional Brevier Pro subscriptions and thank-you
-            purchases. GNU Lesser General Public License v3.0. Copyright © ExtensionPay.
-          </p>
         </div>
       </div>
     </main>

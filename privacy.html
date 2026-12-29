@@ -129,7 +129,7 @@
       <div class="container">
         <div class="page-header">
           <h1>Privacy policy</h1>
-          <p class="meta-line">Last updated: December 22, 2026</p>
+          <p class="meta-line">Last updated: December 29, 2026</p>
         </div>
 
         <div class="prose">
@@ -137,8 +137,9 @@
             <p>
               <strong>The short version:</strong> Brevier does not collect, transmit, or sell your data. Tab audio
               is captured only while you run captions, and Studio reads only the file you choose. Everything is
-              processed on your device. Free features need no account; Brevier Pro checkout uses ExtensionPay.
-              There are no analytics and no tracking.
+              processed on your device. Free features need no account. Brevier Pro is bought through Stripe; Brevier
+              stores a random restore key and your Pro status to verify it, never your card details. There are no
+              analytics and no tracking.
             </p>
           </div>
 
@@ -155,7 +156,7 @@
             </li>
             <li>
               <strong>Captions and translations.</strong> Recognized text and any translation are produced on your
-              machine - with on-device models (Haas JA, Parakeet TDT, Rumble-2-Flash, and optionally Hy-MT3) or with
+              machine - with on-device models (Cohere Transcribe 2 Nano, Parakeet TDT, Rumble-2-Flash, and optionally Hy-MT3) or with
               Chrome's built-in translator — and are displayed in the caption overlay. They are never sent to a
               server.
             </li>
@@ -204,7 +205,7 @@
           <ul>
             <li>Your settings: speech model, language, translation options, caption appearance, speaker detection and label display options, Save captions to Notes and Show notes on page, notes drawer text size, and Studio speech-model choice.</li>
             <li>The caption bar position.</li>
-            <li>Your Brevier Pro status, if you bought it.</li>
+            <li>Your Brevier Pro restore key and cached status, if you bought Pro. The key stays in local extension storage and is never synced.</li>
             <li>The number of free Studio transcriptions, playback-while-transcribing runs and transcript translations used this month.</li>
             <li>The number of free videos with video captions used today, with a one-way hash of each video URL. The counter resets at local midnight and is never sent anywhere.</li>
             <li>The number of free AI summaries used this month, shared by Studio and Notes.</li>
@@ -232,27 +233,39 @@
           </p>
           <p>
             <strong>Web Studio.</strong> The free Studio at <code>/studio/</code> uses this website's local
-            browser storage instead: downloaded model files in Cache Storage and IndexedDB, your model choice,
+            browser storage instead: downloaded model files in Cache Storage and IndexedDB, the app shell (pages,
+            scripts, styles and icons) in Cache Storage for offline use when you install it, your model choice,
             speaker preferences and free-plan counters in local storage. Audio and transcripts stay in the page.
-            Model weights are fetched
+            Installing the app keeps the same browser storage and adds the cached app shell; uninstalling it or
+            clearing this site's data removes them. Model weights are fetched
             from Hugging Face when they are not already cached (Hugging Face receives the usual request metadata,
             such as your IP address); if the extension is installed, the page can instead copy cached models from it
-            after you click the copy button. The website does not process payments. Brevier Pro is purchased and
-            activated in the Chrome extension.
+            after you click the copy button. The account page at <code>/account/</code> also sells Brevier Pro in the
+            browser; it keeps a random restore key and a cached Pro status in this site's local storage and sends the
+            key only to Brevier's billing service (see Brevier Pro below). Audio and transcripts stay in the page.
           </p>
 
           <h2>Brevier Pro</h2>
           <p>
-            Live captions are free. Brevier Pro is the optional paid upgrade; legacy one-off Supporter purchases are
-            optional thank-yous. Checkout and subscription management are handled by
-            <a href="https://extensionpay.com" target="_blank" rel="noopener">ExtensionPay</a>, a third-party
-            service for browser extension payments, which uses Stripe to process payments. When you buy Brevier Pro
-            or sign in, ExtensionPay processes your purchase and stores the details needed to verify it;
-            their privacy policy and terms apply to that processing. Brevier stores the resulting entitlement status
-            locally. ExtensionPay's library also stores the account email, extension API key, and account user
-            record it receives, using Chrome extension storage and its sync feature when available. Brevier
-            contacts ExtensionPay's service over the network only to verify a purchase or open the checkout page.
-            Brevier never receives your card details.
+            Live captions are free. Brevier Pro is the optional paid upgrade. Checkout, receipts, payment methods and
+            subscription management are handled by
+            <a href="https://stripe.com/privacy" target="_blank" rel="noopener">Stripe</a> on Stripe's hosted pages.
+            Stripe collects the email address and payment details you enter there and applies its own privacy policy;
+            Brevier never receives your card details. Brevier's billing service, a small
+            <a href="https://workers.cloudflare.com/" target="_blank" rel="noopener">Cloudflare Worker</a> with a
+            Cloudflare D1 database, receives Stripe purchase notifications and stores the random restore key,
+            Stripe customer and subscription identifiers, plan, subscription status and trial/period timestamps so it
+            can verify Pro in the extension and Web Studio. Your email address stays with Stripe for receipts and is
+            not stored in Brevier's database.
+          </p>
+          <p>
+            When Brevier checks Pro or opens the billing portal, the extension or account page sends the restore key
+            and ordinary request metadata (such as your IP address) to that billing service; Cloudflare and Stripe
+            process those requests on Brevier's behalf. The extension and website keep the restore key and the last
+            Pro status locally; an offline cached status is trusted for up to 7 days. The same random key is the only
+            credential, so treat it like a licence key — anyone who has it can use your Pro or open your billing
+            portal. You can clear it from the extension's data or this site's storage at any time; contact support to
+            recover a lost key or delete billing records.
           </p>
 
           <h2>Permissions and why they are needed</h2>
@@ -266,7 +279,12 @@
               run the speech models; an offscreen document does that work locally.
             </li>
             <li>
-              <strong><code>storage</code></strong> — saves your settings and license state on your device.
+              <strong><code>storage</code></strong> — saves your settings, restore key and Pro status on your device.
+            </li>
+            <li>
+              <strong>Billing service host access</strong> — lets the extension reach only Brevier's billing API to
+              check your Pro status or open the Stripe billing portal. The address is fixed in the extension; no
+              other site is accessed.
             </li>
             <li>
               <strong><code>activeTab</code></strong> — lets the popup check whether the current tab can be
@@ -291,7 +309,7 @@
           <h2>What Brevier does not do</h2>
           <ul>
             <li>No collection or transmission of audio, files, transcripts, captions, translations, or browsing activity.</li>
-            <li>No user accounts or sign-ins (except an optional purchase).</li>
+            <li>No user accounts, passwords or sign-ins. Buying Brevier Pro is optional and uses a random restore key, not an account.</li>
             <li>No analytics, telemetry, crash reporting, or advertising.</li>
             <li>No selling or sharing of data with third parties.</li>
           </ul>

@@ -104,14 +104,30 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
   "uk"
 ];
 options(PARAKEET_TDT_LANGUAGE_CODES);
-const HAAS_LANGUAGE = "ja";
-options([HAAS_LANGUAGE]);
+const COHERE_LANGUAGE_CODES = [
+  "ar",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt",
+  "vi",
+  "zh"
+];
+options(COHERE_LANGUAGE_CODES);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
-  /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, HAAS_LANGUAGE])
+  /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, ...COHERE_LANGUAGE_CODES])
 );
 const SUPPORTED_LANGUAGES = options(SUPPORTED_LANGUAGE_CODES);
 const RUMBLE_SET = new Set(RUMBLE_LANGUAGE_CODES);
 const TDT_SET = new Set(PARAKEET_TDT_LANGUAGE_CODES);
+const COHERE_SET = new Set(COHERE_LANGUAGE_CODES);
 new Set(SUPPORTED_LANGUAGE_CODES);
 function supportsRumbleLanguage(code) {
   return RUMBLE_SET.has(code);
@@ -119,8 +135,8 @@ function supportsRumbleLanguage(code) {
 function supportsParakeetTdtLanguage(code) {
   return TDT_SET.has(code);
 }
-function supportsHaasLanguage(code) {
-  return code === HAAS_LANGUAGE;
+function supportsCohereLanguage(code) {
+  return COHERE_SET.has(code);
 }
 const RUMBLE_MODEL = {
   label: "Rumble-2-Flash",
@@ -130,13 +146,14 @@ const RUMBLE_MODEL = {
 };
 const PARAKEET_TDT_MODEL = {
   id: "konstbet/transcribepsy2-0.6b-onnx",
-  sizeMB: 442,
-  cpuSizeMB: 709
+  sizeMB: 403,
+  cpuSizeMB: 660
 };
-const HAAS_JA_MODEL = {
-  id: "konstbet/Haas-ja-v1.5-ONNX",
-  sizeMB: 962,
-  cpuSizeMB: 607
+const COHERE_MODEL = {
+  id: "konstbet/cohere-transcribe-2.0-nano-ONNX",
+  label: "Cohere Transcribe 2 Nano",
+  sizeMB: 322,
+  cpuSizeMB: 334
 };
 function engineConfig(id, settings2) {
   switch (id) {
@@ -157,14 +174,14 @@ function engineConfig(id, settings2) {
         sizeMB: PARAKEET_TDT_MODEL.sizeMB,
         cpuSizeMB: PARAKEET_TDT_MODEL.cpuSizeMB
       };
-    case "haas":
+    case "cohere":
       return {
-        label: "Haas JA",
-        model: HAAS_JA_MODEL.id,
-        family: "haas",
-        language: "ja",
-        sizeMB: HAAS_JA_MODEL.sizeMB,
-        cpuSizeMB: HAAS_JA_MODEL.cpuSizeMB
+        label: COHERE_MODEL.label,
+        model: COHERE_MODEL.id,
+        family: "cohere",
+        language: settings2.language,
+        sizeMB: COHERE_MODEL.sizeMB,
+        cpuSizeMB: COHERE_MODEL.cpuSizeMB
       };
     default: {
       const exhaustive = id;
@@ -418,6 +435,29 @@ const FREE_ENTITLEMENT = {
   trialStartedAt: 0,
   checkedAt: 0
 };
+function pickTime$1(value) {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+function pickPlan(value) {
+  if (typeof value !== "object" || value === null) return null;
+  const raw = value;
+  const nickname = typeof raw.nickname === "string" ? raw.nickname.trim() || null : null;
+  const interval = typeof raw.interval === "string" ? raw.interval : null;
+  if (nickname === null && interval === null) return null;
+  return { nickname, interval };
+}
+function normalizeEntitlement(input) {
+  if (typeof input !== "object" || input === null) return { ...FREE_ENTITLEMENT };
+  const raw = input;
+  return {
+    status: raw.status === "pro" ? "pro" : "free",
+    subscriber: raw.subscriber === true,
+    plan: pickPlan(raw.plan),
+    paidAt: pickTime$1(raw.paidAt) ?? 0,
+    trialStartedAt: pickTime$1(raw.trialStartedAt) ?? 0,
+    checkedAt: pickTime$1(raw.checkedAt) ?? 0
+  };
+}
 function isTrialActive(state, now = Date.now()) {
   return state.status !== "pro" && state.trialStartedAt > 0 && now >= state.trialStartedAt && now - state.trialStartedAt < TRIAL_MS;
 }
@@ -586,7 +626,7 @@ const STYLES$1 = `
     border-radius: 999px;
     background: rgba(245, 158, 11, 0.16);
     color: #fcd34d;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 750;
     letter-spacing: 0.045em;
     text-transform: uppercase;
@@ -1024,7 +1064,7 @@ function recordSupportActivityInState(state, elapsedMs, now = Date.now(), live =
   if (next === state) return state;
   return withDue(next, now);
 }
-const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Try Pro free for 7 days — no card required.";
+const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Brevier Pro includes a 7-day free trial (card required).";
 const PRO_REMINDER_COPY = {
   live: PRO_PROMPT_BODY,
   preloaded: PRO_PROMPT_BODY,
@@ -1077,7 +1117,7 @@ const STYLES = `
   }
   .body {
     padding: 11px 64px 12px 12px;
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.45;
     color: #cbd5e1;
   }
@@ -1090,7 +1130,7 @@ const STYLES = `
   }
   .title {
     color: #f8fafc;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 700;
   }
   .support-tag {
@@ -1098,7 +1138,7 @@ const STYLES = `
     border-radius: 999px;
     background: rgba(245, 158, 11, 0.16);
     color: #fbbf24;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 750;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -1120,7 +1160,7 @@ const STYLES = `
     border-radius: 7px;
     background: #fbbf24;
     color: #231303;
-    font-size: 12.5px;
+    font-size: 14px;
     font-weight: 700;
   }
   .upgrade:hover { background: #fcd34d; }
@@ -1182,7 +1222,7 @@ const STYLES = `
     background: #0b1220;
     box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
     color: #f8fafc;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.3;
     letter-spacing: 0;
@@ -1448,6 +1488,7 @@ function translationLanguageName(code) {
   return getTranslationLanguage(code)?.name ?? code;
 }
 const SETTINGS_VERSION = 5;
+const GPU_USAGE_DEFAULT = 50;
 const DEFAULT_SETTINGS = {
   version: SETTINGS_VERSION,
   engine: "auto",
@@ -1478,9 +1519,9 @@ const DEFAULT_SETTINGS = {
   notesEnabled: false,
   notesPanel: false,
   notesPanelFontSize: 15,
-  // Follow the browser's time zone and region until the user swaps it.
-  pricingCurrency: "auto"
+  gpuUsagePercent: GPU_USAGE_DEFAULT
 };
+const COHERE_WINNER_LANGUAGES = /* @__PURE__ */ new Set(["ar", "ja", "ko", "vi", "zh"]);
 const MEASURED_TDT_LANGUAGES = new Set(PARAKEET_TDT_LANGUAGE_CODES);
 const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
   if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
@@ -1493,13 +1534,13 @@ const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
       evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
     };
   }
-  if (language.code === "ja") {
+  if (COHERE_WINNER_LANGUAGES.has(language.code)) {
     return {
       code: language.code,
       name: language.name,
-      engine: "haas",
-      model: HAAS_JA_MODEL.id,
-      sizeMB: HAAS_JA_MODEL.sizeMB,
+      engine: "cohere",
+      model: COHERE_MODEL.id,
+      sizeMB: COHERE_MODEL.sizeMB,
       evidence: "measured"
     };
   }
@@ -1517,13 +1558,13 @@ function bestModelFor(code) {
 }
 function autoEngineOrder(language) {
   const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "rumble", "parakeet-tdt", "haas"] : ["rumble", "parakeet-tdt", "haas"];
+  const candidates = primary ? [primary, "cohere", "parakeet-tdt", "rumble"] : ["cohere", "parakeet-tdt", "rumble"];
   const order = [];
   for (const id of candidates) {
     if (order.includes(id)) continue;
     if (id === "rumble" && !supportsRumbleLanguage(language)) continue;
     if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
-    if (id === "haas" && !supportsHaasLanguage(language)) continue;
+    if (id === "cohere" && !supportsCohereLanguage(language)) continue;
     order.push(id);
   }
   return order;
@@ -2816,7 +2857,7 @@ class ChromeTranslationProvider {
   }
 }
 async function preferredTranslationProvider(requested, choice) {
-  if (!choice.gpu) return requested;
+  if (!choice.gpu) return requested === "hymt3" ? "chrome" : requested;
   const target = choice.sourceLanguage === choice.targetLanguage ? otherTranslationLanguage(choice.sourceLanguage) ?? choice.targetLanguage : choice.targetLanguage;
   const availability = await probeChromeTranslation(choice.sourceLanguage, target);
   if (availability === "unsupported" || availability === "unavailable") return "hymt3";
@@ -2882,7 +2923,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-CobSxK8x.js", import.meta.url).href,
+      "" + new URL("worker-Bj2qQHm4.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -2933,6 +2974,7 @@ class GpuAsrEngine {
           ortWasmBaseUrl,
           ...options2.segmentation ? { segmentation: options2.segmentation } : {},
           ...options2.minMeanProbability !== void 0 ? { minMeanProbability: options2.minMeanProbability } : {},
+          gpuDuty: context.settings.gpuUsagePercent / 100,
           ...context.settings.detectSpeakers ? { speakers: true } : {}
         });
       });
@@ -3042,6 +3084,13 @@ class GpuAsrEngine {
   /** Replaces callbacks/settings when a warm engine is reused. */
   rebind(context) {
     this.context = context;
+    this.setGpuDuty(context.settings.gpuUsagePercent / 100);
+  }
+  /** Updates the live GPU duty target without resetting the worker. */
+  setGpuDuty(duty) {
+    if (!Number.isFinite(duty) || duty <= 0 || duty > 1) return;
+    if (!this.worker || !this.ready) return;
+    this.worker.postMessage({ type: "pacing", gpuDuty: duty });
   }
   /**
    * Frees the optional speaker sidecar worker while keeping the ASR worker and
@@ -3810,7 +3859,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-B-tkrfyR.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Dfnkt4b4.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -4990,6 +5039,180 @@ class HistoryView {
     return item;
   }
 }
+const BILLING_API_ORIGIN = "https://brevier-api.brevier-payments.workers.dev";
+const BILLING_ACCOUNT_URL = "https://konstbet.github.io/brevier-site/account/";
+const TRIAL_DAYS = 7;
+const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
+const PAYMENT_LINKS = {
+  monthly: "https://buy.stripe.com/cNicMZf8u0yi5LofNJ0RG00",
+  yearly: "https://buy.stripe.com/7sYfZb2lI3Kub5I6d90RG01",
+  lifetime: "https://buy.stripe.com/eVqcMZ6BYep8a1E30X0RG02"
+};
+const plan = (id, price, interval, trialDays) => ({
+  id,
+  nickname: id,
+  price,
+  unitAmountCents: Math.round(price * 100),
+  currency: "eur",
+  interval,
+  intervalCount: interval === "once" ? null : 1,
+  trialDays,
+  paymentLink: PAYMENT_LINKS[id]
+});
+const BILLING_PLANS = [
+  plan("monthly", 4.99, "month", TRIAL_DAYS),
+  plan("yearly", 44.99, "year", TRIAL_DAYS),
+  plan("lifetime", 99.99, "once", 0)
+];
+new Map(
+  BILLING_PLANS.map((entry) => [entry.id, entry])
+);
+const LICENSE_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+function normalizeLicenseKey(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return LICENSE_KEY_PATTERN.test(trimmed) ? trimmed : null;
+}
+class BillingError extends Error {
+  constructor(message, status = null) {
+    super(message);
+    this.status = status;
+    this.name = "BillingError";
+  }
+}
+function originOf(options2) {
+  return (options2.origin ?? BILLING_API_ORIGIN).replace(/\/+$/, "");
+}
+async function requestJson(url, init2, fetcher) {
+  let response;
+  try {
+    response = await fetcher(url, init2);
+  } catch {
+    throw new BillingError("Could not reach the Brevier payment service.");
+  }
+  if (!response.ok) {
+    let message = `The payment service answered HTTP ${response.status}.`;
+    try {
+      const body = await response.json();
+      if (typeof body.error === "string" && body.error.trim() !== "") message = body.error;
+    } catch {
+    }
+    throw new BillingError(message, response.status);
+  }
+  try {
+    return await response.json();
+  } catch {
+    throw new BillingError("The payment service sent an unreadable reply.");
+  }
+}
+function withOfflineGrace(state, now = Date.now()) {
+  if (state.checkedAt > 0 && now - state.checkedAt > OFFLINE_GRACE_MS) {
+    return { ...FREE_ENTITLEMENT };
+  }
+  return state;
+}
+async function fetchBillingEntitlement(key, options2 = {}) {
+  const normalized = normalizeLicenseKey(key);
+  if (normalized === null) throw new BillingError("That restore key does not look right.");
+  const data = await requestJson(
+    `${originOf(options2)}/v1/entitlement`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${normalized}`,
+        Accept: "application/json"
+      }
+    },
+    options2.fetcher ?? globalThis.fetch
+  );
+  return { ...normalizeEntitlement(data), checkedAt: Date.now() };
+}
+const INSTALL_HINT_KEY = "brevier:pwaInstallHintDismissed";
+function initWebPwa() {
+  registerWorker();
+  wireInstallControls();
+  wireProNotice();
+}
+function wireProNotice() {
+  const notice = document.querySelector("#proNotice");
+  const close = document.querySelector("#proNoticeClose");
+  const hide = () => notice?.classList.add("hidden");
+  close?.addEventListener("click", hide);
+  notice?.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hide();
+  });
+}
+function showProNotice() {
+  const notice = document.querySelector("#proNotice");
+  if (!notice) return;
+  const account = document.querySelector("#proNoticeAccount");
+  if (account) account.href = `${BILLING_ACCOUNT_URL}?from=studio`;
+  notice.classList.remove("hidden");
+  notice.scrollIntoView({ block: "nearest" });
+  notice.focus({ preventScroll: true });
+}
+function registerWorker() {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const url = new URL("./sw.js", window.location.href);
+    void navigator.serviceWorker.register(url, { scope: "./" }).catch(() => void 0);
+  } catch {
+  }
+}
+function isStandalone() {
+  const media = typeof window.matchMedia === "function" ? window.matchMedia("(display-mode: standalone)") : null;
+  return Boolean(media?.matches) || navigator.standalone === true;
+}
+function isIos() {
+  const ua = navigator.userAgent || "";
+  return /iPad|iPhone|iPod/.test(ua) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+}
+function wireInstallControls() {
+  const button = document.querySelector("#installApp");
+  const hint = document.querySelector("#installHint");
+  const dismiss = document.querySelector("#installHintClose");
+  if (!button && !hint) return;
+  const ios = isIos();
+  if (isStandalone()) {
+    button?.classList.add("hidden");
+    hint?.classList.add("hidden");
+    return;
+  }
+  let promptEvent = null;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    promptEvent = event;
+    if (ios || isStandalone()) return;
+    button?.classList.remove("hidden");
+  });
+  button?.addEventListener("click", () => {
+    const event = promptEvent;
+    if (!event) return;
+    promptEvent = null;
+    button.classList.add("hidden");
+    void event.prompt().catch(() => void 0);
+    void event.userChoice?.catch(() => void 0);
+  });
+  window.addEventListener("appinstalled", () => {
+    button?.classList.add("hidden");
+    hint?.classList.add("hidden");
+  });
+  if (hint && ios) {
+    let dismissed = false;
+    try {
+      dismissed = globalThis.localStorage?.getItem(INSTALL_HINT_KEY) === "1";
+    } catch {
+    }
+    if (!dismissed) hint.classList.remove("hidden");
+    dismiss?.addEventListener("click", () => {
+      hint.classList.add("hidden");
+      try {
+        globalThis.localStorage?.setItem(INSTALL_HINT_KEY, "1");
+      } catch {
+      }
+    });
+  }
+}
 function createAccessStore({
   storage,
   key,
@@ -5052,8 +5275,6 @@ function createAccessStore({
   };
 }
 const BRIDGE_READY = "brevier:bridge-ready";
-const BRIDGE_OPEN_STUDIO = "brevier:bridge-open-studio";
-const BRIDGE_OPEN_PRO = "brevier:bridge-open-pro";
 const BRIDGE_ERROR = "brevier:bridge-error";
 const BRIDGE_COPY_MODELS = "brevier:bridge-copy-models";
 const BRIDGE_COPY_MANIFEST = "brevier:bridge-copy-manifest";
@@ -5063,7 +5284,6 @@ const BRIDGE_COPY_DONE = "brevier:bridge-copy-done";
 const BRIDGE_COPY_ERROR = "brevier:bridge-copy-error";
 const BRIDGE_COPY_CANCEL = "brevier:bridge-copy-cancel";
 const DEFAULT_EXTENSION_ID = "jfljjchlfbijcnbkagkiolngfebljapa";
-const STORE_URL = "https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa";
 const EXTENSION_ID = /^[a-p]{32}$/;
 function extensionIdFromSearch(search, fallback = DEFAULT_EXTENSION_ID) {
   const value = new URLSearchParams(search).get("extension");
@@ -5154,7 +5374,6 @@ class ExtensionBridge {
   extensionId;
   frame = null;
   ready = false;
-  proCapable = false;
   readyTimer = null;
   readyPromise = null;
   resolveReady = null;
@@ -5189,18 +5408,6 @@ class ExtensionBridge {
     if (this.frame === null) this.start();
     return await this.readyPromise ?? false;
   }
-  /** Opens Brevier Pro in the extension Studio tab; false on older bridges. */
-  openPro() {
-    if (!this.ready || !this.proCapable || this.frame?.contentWindow == null) return false;
-    this.frame.contentWindow.postMessage({ type: BRIDGE_OPEN_PRO }, "*");
-    return true;
-  }
-  /** Older extension bridges can still open the Studio tab. */
-  openStudio() {
-    if (!this.ready || this.frame?.contentWindow == null) return false;
-    this.frame.contentWindow.postMessage({ type: BRIDGE_OPEN_STUDIO }, "*");
-    return true;
-  }
   /**
    * Copies cached model files from the extension into this site's caches.
    * The bridge reads one file at a time; the site acknowledges each write
@@ -5233,7 +5440,6 @@ class ExtensionBridge {
   }
   dispose() {
     this.ready = false;
-    this.proCapable = false;
     this.resolveReady?.(false);
     this.resolveReady = null;
     this.failCopy(new Error("The Brevier extension bridge closed."));
@@ -5263,7 +5469,6 @@ class ExtensionBridge {
     if (message === void 0 || message === null) return;
     if (message.type === BRIDGE_READY) {
       this.ready = true;
-      this.proCapable = message.pro === true;
       if (this.readyTimer !== null) {
         window.clearTimeout(this.readyTimer);
         this.readyTimer = null;
@@ -5392,6 +5597,8 @@ class WebStudioLease {
 const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
 const SPEAKER_DISPLAY_KEY = "brevier:speakerDisplay";
 const DETECT_SPEAKERS_KEY = "brevier:detectSpeakers";
+const LICENSE_KEY = "brevier:licenseKey";
+const ENTITLEMENT_KEY = "brevier:entitlement";
 const ACCESS_KEY = "brevier:freeAccess";
 const LEGACY_KEYS = [
   "brevier:studioFreeRunsUsed",
@@ -5416,6 +5623,49 @@ let bridge = null;
 function extensionBridge() {
   if (bridge === null) bridge = new ExtensionBridge();
   return bridge;
+}
+function readWebLicenseKey() {
+  try {
+    return normalizeLicenseKey(globalThis.localStorage?.getItem(LICENSE_KEY));
+  } catch {
+    return null;
+  }
+}
+function readWebCachedEntitlement() {
+  try {
+    const raw = globalThis.localStorage?.getItem(ENTITLEMENT_KEY);
+    return withOfflineGrace(normalizeEntitlement(raw ? JSON.parse(raw) : null));
+  } catch {
+    return { ...FREE_ENTITLEMENT };
+  }
+}
+function writeWebEntitlement(state) {
+  try {
+    globalThis.localStorage?.setItem(ENTITLEMENT_KEY, JSON.stringify(state));
+  } catch {
+  }
+}
+let entitlementRequest = null;
+async function loadWebEntitlement() {
+  if (entitlementRequest !== null) return entitlementRequest;
+  const run = (async () => {
+    const key = readWebLicenseKey();
+    if (key === null) return { ...FREE_ENTITLEMENT };
+    const cached = readWebCachedEntitlement();
+    try {
+      const next = await fetchBillingEntitlement(key);
+      writeWebEntitlement(next);
+      return next;
+    } catch {
+      return cached;
+    }
+  })();
+  entitlementRequest = run;
+  try {
+    return await run;
+  } finally {
+    if (entitlementRequest === run) entitlementRequest = null;
+  }
 }
 function createWebHost() {
   const access = createAccessStore({
@@ -5448,19 +5698,13 @@ function createWebHost() {
       }
       return { ...DEFAULT_SETTINGS, speakerDisplay: display, detectSpeakers };
     },
-    async loadEntitlement() {
-      return FREE_ENTITLEMENT;
+    loadEntitlement() {
+      return loadWebEntitlement();
     },
     async openUpgrade() {
-      const current = extensionBridge();
-      if (current.isReady && current.openPro()) {
-        return "Opened Brevier Pro in Studio — finish checkout in the new tab.";
-      }
-      if (current.isReady && current.openStudio()) {
-        return "Opened Brevier Studio in a new tab. Get Brevier Pro there — your files stay local.";
-      }
-      window.open(STORE_URL, "_blank", "noopener,noreferrer");
-      return "Brevier Pro is purchased in the Brevier extension. Install it, then open Brevier Pro from the extension.";
+      window.open(`${BILLING_ACCOUNT_URL}?from=studio`, "_blank", "noopener,noreferrer");
+      showProNotice();
+      return "Opened Brevier Pro in a new tab. Finish there, then return here.";
     },
     openPage(page) {
       if (page !== "notices") return;
@@ -5567,6 +5811,9 @@ ${block}`);
 const TRANSLATE_TIMEOUT_MS = 6e4;
 const INIT_STALL_MS = 12e4;
 const PROMPT_TIMEOUT_MS = 65e3;
+function validDuty(value) {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1;
+}
 class LocalLlmTranslationProvider {
   constructor(model) {
     this.model = model;
@@ -5582,6 +5829,7 @@ class LocalLlmTranslationProvider {
   ready = false;
   prompt = "";
   contextPrompt = "";
+  gpuDuty = null;
   get available() {
     return this.worker !== null && this.ready;
   }
@@ -5592,9 +5840,10 @@ class LocalLlmTranslationProvider {
     }
     const prompt = this.model.buildPrompt(context.targetLanguage);
     const contextPrompt = this.model.buildContextPrompt?.(context.targetLanguage) ?? "";
+    if (validDuty(context.gpuDuty)) this.gpuDuty = context.gpuDuty;
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("translation-worker-DmIy3l0a.js", import.meta.url).href,
+      "" + new URL("translation-worker-BMzAt_Jo.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -5638,7 +5887,8 @@ class LocalLlmTranslationProvider {
         repo: this.model.repo,
         prompt,
         ...contextPrompt ? { contextPrompt } : {},
-        ortWasmBaseUrl
+        ortWasmBaseUrl,
+        ...this.gpuDuty !== null ? { gpuDuty: this.gpuDuty } : {}
       });
     });
     this.prompt = prompt;
@@ -5657,6 +5907,7 @@ class LocalLlmTranslationProvider {
       throw new Error("The translation language is the same as the spoken language.");
     }
     this.context = context;
+    if (validDuty(context.gpuDuty)) this.setGpuDuty(context.gpuDuty);
     const prompt = this.model.buildPrompt(context.targetLanguage);
     const contextPrompt = this.model.buildContextPrompt?.(context.targetLanguage) ?? "";
     if (prompt === this.prompt && contextPrompt === this.contextPrompt) return;
@@ -5705,6 +5956,17 @@ class LocalLlmTranslationProvider {
         text,
         ...context ? { context } : {}
       });
+    });
+  }
+  /** Updates the GPU duty target without reloading the model. */
+  setGpuDuty(duty) {
+    if (!validDuty(duty)) return;
+    this.gpuDuty = duty;
+    if (!this.worker) return;
+    this.worker.postMessage({
+      type: "set-gpu-duty",
+      id: this.nextId++,
+      duty
     });
   }
   dispose() {
@@ -5837,6 +6099,7 @@ class StudioTranslator {
         await provider.initialize({
           sourceLanguage: options2.sourceLanguage,
           targetLanguage: options2.targetLanguage,
+          gpuDuty: options2.gpuDuty,
           onProgress: (progress) => options2.callbacks?.onProviderProgress?.(progress)
         });
       } catch (error) {
@@ -6383,6 +6646,8 @@ const summaryCardUi = {
 const host = createStudioHost();
 const isDev = host.isDev;
 const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro makes translations unlimited (7-day free trial).";
+const FREE_RUNS_EXHAUSTED = "You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited (7-day free trial).";
+const PLAYBACK_LIMIT_REACHED = "You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited.";
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
@@ -6648,6 +6913,7 @@ async function generateSummary() {
   const quota = summaryQuota(usage, host.access.limits);
   if (!pro && !canSummarize(quota, pro)) {
     renderSummary();
+    if (host.kind === "web") void openUpgrade();
     return;
   }
   const controller = new AbortController();
@@ -6881,7 +7147,7 @@ function selectedProvider(select) {
 }
 function providerHint(provider) {
   if (provider === "hymt3") {
-    return "Hy-MT3 · nearby lines are used as context · first use downloads about 1.1 GB.";
+    return "Hy-MT3 · nearby lines are used as context · first use downloads about 954 MB.";
   }
   return chromeTranslatorApi() === null ? "Built-in translator isn't available in this browser; Hy-MT3 needs WebGPU." : "Recommended: Chrome's built-in translator · one line at a time · first use may download a language pack.";
 }
@@ -7004,7 +7270,7 @@ function freeTranslationHint(provider) {
   const left = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (pro) return providerHint(provider);
   if (left === 0) {
-    return `No free transcript translations left this month · resets ${summaryResetLabel()}.`;
+    return `No free transcript translations left this month · resets ${summaryResetLabel()}. Brevier Pro makes translations unlimited (7-day free trial).`;
   }
   return `${translationCount(left)} left this month · ${providerHint(provider)}`;
 }
@@ -7135,9 +7401,10 @@ function updateLimitNote() {
   const left = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
   const translations = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (!pro && left === 0) {
+    const proHint = "";
     ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left this month · ${translationCount(
       translations
-    )} left.` : `${length} · No free file transcriptions left this month · resets ${summaryResetLabel()}.`;
+    )} left.${proHint}` : `${length} · No free file transcriptions left this month · resets ${summaryResetLabel()}.${proHint}`;
     return;
   }
   ui.limitNote.textContent = pro ? `${length} · The full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month · ${translations === 0 ? "no transcript translations left this month" : `${translationCount(translations)} left`}.`;
@@ -8417,17 +8684,13 @@ async function startTranscription() {
       ui.studioPlayback.checked = false;
       paintAccess();
       hideProgress();
-      setStatus(
-        "You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited."
-      );
+      setStatus(PLAYBACK_LIMIT_REACHED);
       void openUpgrade();
     } else if (error instanceof FreeRunsExhaustedError) {
       paintAccess();
       hideProgress();
       void openUpgrade();
-      setStatus(
-        "You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited (7-day free trial)."
-      );
+      setStatus(FREE_RUNS_EXHAUSTED);
     } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
       setStatus(
         segments.length > 0 ? `Transcription cancelled · ${lineCount(segments.length)} kept.` : "Transcription cancelled."
@@ -8554,6 +8817,7 @@ async function startTranscriptTranslation() {
       sourceLanguage: source,
       targetLanguage: target,
       providerId: provider,
+      gpuDuty: settings.gpuUsagePercent / 100,
       rows,
       indices,
       callbacks: {
@@ -8692,6 +8956,7 @@ async function startTextTranslation() {
       sourceLanguage: source,
       targetLanguage: target,
       providerId: provider,
+      gpuDuty: settings.gpuUsagePercent / 100,
       rows,
       indices,
       callbacks: {
@@ -8832,7 +9097,7 @@ function wireEvents() {
     if (!ui.studioPlayback.checked || pro) return;
     if (canUseMeter(usage, host.access.limits, "studioPlayback", pro)) return;
     ui.studioPlayback.checked = false;
-    setStatus("You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited.");
+    setStatus(PLAYBACK_LIMIT_REACHED);
     void openUpgrade();
   });
   ui.studioSpeakers.addEventListener("change", () => {
@@ -8947,6 +9212,7 @@ async function init() {
   if (host.kind === "web") {
     setHidden(ui.siteHome, false);
     setHidden(ui.siteHomeDivider, false);
+    initWebPwa();
     if (host.copyModels && host.onExtensionReady) {
       host.onExtensionReady(() => setHidden(ui.copyModelsButton, false));
     }

@@ -36,7 +36,7 @@
           <a href="./#faq">FAQ</a>
           <a href="support.html">Support</a>
         </nav>
-        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=1.2.5" download>Download preview</a>
+        <a class="btn btn-primary header-cta" href="downloads/brevier-preview.zip?v=1.2.6" download>Download preview</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Open menu">
           <span></span><span></span><span></span>
         </button>
@@ -58,20 +58,19 @@
           <div class="notice">
             <p>
               <strong>The preview is for testing.</strong> It does not update automatically and Chrome shows a
-              developer-mode notice at startup. Brevier Pro checkout is handled by ExtensionPay for the
-              Chrome Web Store build, so purchases are not available in the preview — install the store version to
-              buy Brevier Pro.
+              developer-mode notice at startup. The preview simulates Brevier Pro instead of connecting to Stripe,
+              so paid purchases and real Pro status are available only in the published store build.
             </p>
           </div>
 
           <h2>Download</h2>
           <p class="download-meta">
-            Version <span data-preview="version">1.2.5</span> · <span data-preview="size">16.8 MB</span> · updated
-            <span data-preview="date">2026-12-27</span><br />
-            SHA-256: <code data-preview="sha">39d2680eb889c2df3201592cb35f9036e5ae9b01d4aeaa2db8ded0bb5e9d84ea</code>
+            Version <span data-preview="version">1.2.6</span> · <span data-preview="size">16.9 MB</span> · updated
+            <span data-preview="date">2026-12-29</span><br />
+            SHA-256: <code data-preview="sha">9baa0d0751403972e87ebe32ad898bd6ad838237ec01cb55d6bda4c0f946df7b</code>
           </p>
           <div class="cta-row">
-            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=1.2.5" download>Download for Chrome</a>
+            <a class="btn btn-primary btn-lg" href="downloads/brevier-preview.zip?v=1.2.6" download>Download for Chrome</a>
           </div>
 
           <h2>Install in Developer mode</h2>
@@ -103,11 +102,12 @@
 
           <h2 id="pro">Brevier Pro</h2>
           <p>
-            Live captions are free. Brevier Pro is €4.99/month or €44.99/year, with local pricing in USD, GBP,
-            CAD, AUD, CNY, JPY, INR, KRW and BRL, and adds unlimited Studio transcriptions, unlimited playback while transcribing, unlimited video captions for recorded videos, unlimited transcript translations, unlimited AI summaries
-            for Studio and Notes with styles, length, focus and formatted HTML reports. Existing yearly Patrons keep Brevier Pro access at their current price.
-            ExtensionPay only completes purchases for the published store build, so checkout is not available in
-            the preview.
+            Live captions are free. Brevier Pro is €4.99/month or €44.99/year, or €99.99 once for lifetime access
+            (prices in EUR; local currency is shown at Stripe checkout), and adds unlimited Studio transcriptions,
+            unlimited playback while transcribing, unlimited video captions for recorded videos, unlimited transcript
+            translations and unlimited AI summaries for Studio and Notes with styles, length, focus and formatted
+            HTML reports. Monthly and yearly plans include a 7-day free trial (card required). The published store
+            build connects to Stripe checkout; the developer preview uses a simulated Pro switch instead.
           </p>
           <p>
             The free plan includes all 39 transcription languages, bilingual captions, live translation with

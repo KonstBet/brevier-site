@@ -10,7 +10,7 @@
     <title>Brevier Studio — Transcribe audio &amp; video privately in your browser</title>
     <meta
       name="description"
-      content="Transcribe audio and video files privately in your browser with Play while transcribing / Captioned playback, 39 languages and TXT, SRT, Markdown or VTT export. Free plan, no uploads."
+      content="Transcribe audio and video files privately in your browser. Install it as an app, play while transcribing, use 39 languages and export TXT, SRT, Markdown or VTT. Free plan, no uploads."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/studio/" />
     <meta name="theme-color" content="#0b1220" />
@@ -22,7 +22,7 @@
     <meta property="og:title" content="Brevier Studio — Transcribe audio &amp; video privately in your browser" />
     <meta
       property="og:description"
-      content="Transcribe audio and video files privately in your browser with Play while transcribing / Captioned playback, 39 languages and TXT, SRT, Markdown or VTT export. Free plan, no uploads."
+      content="Transcribe audio and video files privately in your browser. Install it as an app, play while transcribing, use 39 languages and export TXT, SRT, Markdown or VTT. Free plan, no uploads."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/studio/" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/04-studio-file-transcription.png" />
@@ -34,7 +34,7 @@
     <meta name="twitter:title" content="Brevier Studio — Transcribe audio &amp; video privately in your browser" />
     <meta
       name="twitter:description"
-      content="Transcribe audio and video files privately in your browser with Play while transcribing / Captioned playback, 39 languages and TXT, SRT, Markdown or VTT export. Free plan, no uploads."
+      content="Transcribe audio and video files privately in your browser. Install it as an app, play while transcribing, use 39 languages and export TXT, SRT, Markdown or VTT. Free plan, no uploads."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/04-studio-file-transcription.png" />
     <meta name="twitter:image:alt" content="Brevier Studio playing a video with live captions while it transcribes into a timed transcript" />
@@ -71,7 +71,7 @@
             "@id": "https://konstbet.github.io/brevier-site/studio/#webpage",
             "url": "https://konstbet.github.io/brevier-site/studio/",
             "name": "Brevier Studio — Transcribe audio & video privately in your browser",
-            "description": "Transcribe audio and video files privately in your browser with Play while transcribing / Captioned playback, 39 languages and TXT, SRT, Markdown or VTT export. Free plan, no uploads.",
+            "description": "Transcribe audio and video files privately in your browser. Install it as an app, play while transcribing, use 39 languages and export TXT, SRT, Markdown or VTT. Free plan, no uploads.",
             "isPartOf": { "@id": "https://konstbet.github.io/brevier-site/#website" },
             "about": { "@id": "https://konstbet.github.io/brevier-site/studio/#webapp" },
             "primaryImageOfPage": {
@@ -81,22 +81,24 @@
               "height": 800
             },
             "inLanguage": "en",
-            "dateModified": "2026-12-22"
+            "dateModified": "2026-12-29"
           },
           {
             "@type": "WebApplication",
             "@id": "https://konstbet.github.io/brevier-site/studio/#webapp",
             "name": "Brevier Studio",
             "url": "https://konstbet.github.io/brevier-site/studio/",
+            "installUrl": "https://konstbet.github.io/brevier-site/studio/",
             "applicationCategory": "UtilitiesApplication",
-            "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-            "browserRequirements": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work); Chrome 138 or newer for on-device AI summaries (Chrome 148 or newer for the Web Studio); Web Studio file transcription also works in current Firefox; WebGPU recommended for live speed and Hy-MT3 translation.",
+            "operatingSystem": "Windows, macOS, Linux, ChromeOS, Android, iOS",
+            "browserRequirements": "Current desktop or mobile browser with WebAssembly and IndexedDB; Chrome 148 or newer for on-device AI summaries; file transcription also works in current Firefox; WebGPU recommended for speed. The separate Brevier extension needs desktop Chrome 131 or newer (Edge, Brave, Opera and Vivaldi also work).",
             "isAccessibleForFree": true,
             "inLanguage": "en",
-            "description": "Free in-browser audio and video transcription for Chrome, Edge and Firefox. Files are decoded in chunks and transcribed on-device with the same speech models as Brevier's live captions; turn on Play while transcribing / Captioned playback to watch or listen while captions appear. Export TXT, SRT, Markdown or VTT, optionally label speakers, translate on-device and keep history in the browser.",
+            "description": "Free in-browser audio and video transcription for Chrome, Edge, Firefox and other current browsers, installable as an app on desktop, Android and iPhone/iPad. Files are decoded in chunks and transcribed on-device with the same speech models as Brevier's live captions; turn on Play while transcribing / Captioned playback to watch or listen while captions appear. Export TXT, SRT, Markdown or VTT, optionally label speakers, translate on-device and keep history in the browser.",
             "publisher": { "@id": "https://konstbet.github.io/brevier-site/#organization" },
             "screenshot": "https://konstbet.github.io/brevier-site/assets/04-studio-file-transcription.png",
             "featureList": [
+              "Installable web app with an offline app shell on desktop, Android and iPhone/iPad (Add to Home Screen)",
               "On-device transcription of local audio and video files of any size",
               "Play while transcribing / Captioned playback, with captions appearing in 2.5% steps",
               "All 39 languages, using the same per-language Auto choice as Brevier's live captions",
@@ -132,7 +134,7 @@
                 "name": "Are my files uploaded?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No. The file is read locally in the browser, transcribed on-device, and released. Nothing is sent to a server."
+                  "text": "No. The file is read locally in your browser, transcribed on-device, and released. Nothing is sent to a server."
                 }
               },
               {
@@ -140,7 +142,15 @@
                 "name": "Does it work offline?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "After the speech model has downloaded once (roughly 442–588 MB depending on the model), transcription works without a network connection. On the web, the page itself still needs a connection the first time it loads."
+                  "text": "After the speech model has downloaded once (roughly 442–588 MB depending on the model), transcription works without a network connection. Without installing, the page itself still needs a connection the first time it loads; after you install the app, its shell opens offline too. The model download still needs a connection once."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I install Brevier Studio as an app?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. In Chrome, Edge or another Chromium browser, choose Install app in the Studio header or the install icon in the address bar. On iPhone and iPad, open the Studio in Safari and choose Share, then Add to Home Screen. The installed app keeps the free plan and opens offline after the first visit; files are still processed on this device."
                 }
               },
               {
@@ -172,8 +182,13 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="./assets/index-BR2ECNCx.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DTboxhXu.css">
+    <script type="module" crossorigin src="./assets/index-CGihKQzp.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C3y8469d.css">
+      <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Brevier Studio" />
   </head>
   <body>
     <header class="studio-header">
@@ -186,6 +201,14 @@
       <div class="header-actions">
         <span id="accessBadge" class="access-badge">Free plan</span>
         <button
+          id="installApp"
+          class="button hidden"
+          type="button"
+          title="Install Brevier Studio as an app"
+        >
+          Install app
+        </button>
+        <button
           id="copyModelsButton"
           class="button ghost hidden"
           type="button"
@@ -197,8 +220,43 @@
       </div>
     </header>
 
+    <div id="installHint" class="install-hint hidden" role="status">
+      <div class="install-hint-inner">
+        <span>To install Brevier Studio, tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</span>
+        <button id="installHintClose" class="button ghost" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <main class="studio-main">
       <section class="workspace" aria-labelledby="workspaceHeading">
+        <section
+          id="proNotice"
+          class="pro-notice hidden"
+          role="region"
+          aria-labelledby="proNoticeTitle"
+          tabindex="-1"
+        >
+          <div class="pro-notice-head">
+            <div>
+              <p class="eyebrow">Brevier Pro</p>
+              <h2 id="proNoticeTitle">Brevier Pro</h2>
+            </div>
+            <button id="proNoticeClose" class="button ghost" type="button">Dismiss</button>
+          </div>
+          <p id="proNoticeText" class="pro-notice-text">Unlimited transcriptions, playback while transcribing, translations and summaries are available with Brevier Pro in this browser. Live captions and the free Web Studio plan stay free.</p>
+          <p id="proNoticeHow" class="pro-notice-text">Buy securely through Stripe on the account page — local currency is shown at checkout — or paste your restore key there to use a purchase from another browser or the Brevier extension.</p>
+          <p id="proNoticeNote" class="pro-notice-note">After purchasing, come back to this tab: Brevier Studio refreshes your plan automatically. Free limits reset each month.</p>
+          <div id="proNoticeActions" class="pro-notice-actions">
+            <a
+              id="proNoticeAccount"
+              class="button support-outline"
+              href="../account/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Open Brevier Pro</a>
+          </div>
+        </section>
+
         <div class="intro">
           <h1 id="workspaceHeading">Transcribe audio and video to text</h1>
           <p>
@@ -454,7 +512,7 @@
               <strong>Detect speakers</strong>
               <span class="speaker-option-lines">
                 <span>Adds speaker labels to the transcript.</span>
-                <span>Uses extra memory and processing power; ~120–400 MB on first use.</span>
+                <span>Uses extra memory and processing power; about 170 MB on WebGPU (113 MB on CPU) on first use.</span>
               </span>
             </span>
             <input id="studioSpeakers" type="checkbox" role="switch" />
@@ -691,6 +749,11 @@
         SRT, Markdown or VTT. Finished transcripts stay in local history, and Chrome's built-in AI
         can summarize one on request in Chrome 138 or newer.
       </p>
+      <p>
+        Install Brevier Studio as an app from the header in Chrome, Edge or another Chromium browser,
+        or add it to the Home Screen from Safari on iPhone and iPad. The installed app opens offline
+        after the first visit and keeps the free plan.
+      </p>
       <details>
         <summary>Are my files uploaded?</summary>
         <p>
@@ -702,8 +765,18 @@
         <summary>Does it work offline?</summary>
         <p>
           After the speech model has downloaded once (roughly 442–588 MB depending on the model),
-          transcription works without a network connection. On the web, the page itself still needs a
-          connection the first time it loads.
+          transcription works without a network connection. Without installing, the page itself still
+          needs a connection the first time it loads; after you install the app, its shell opens offline
+          too. The model download still needs a connection once.
+        </p>
+      </details>
+      <details>
+        <summary>Can I install Brevier Studio as an app?</summary>
+        <p>
+          Yes. In Chrome, Edge or another Chromium browser, choose Install app in the Studio header or
+          the install icon in the address bar. On iPhone and iPad, open the Studio in Safari and choose
+          Share, then Add to Home Screen. The installed app keeps the free plan and opens offline after
+          the first visit; files are still processed on this device.
         </p>
       </details>
       <details>

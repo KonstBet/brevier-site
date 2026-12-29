@@ -7239,7 +7239,7 @@ var Le, fy, Yl, Ql, hy, hr, Xl, Vo = V(() => {
     jt(t, g, b, y, s, void 0, c, p, d, r);
   };
 });
-var gy, yy, by, _y, Lo, Jl, ec, Wo = V(() => {
+var gy, yy, by, _y, Lo, Jl, ec$1, Wo = V(() => {
   "use strict";
   X();
   te();
@@ -7299,7 +7299,7 @@ fn calculateOutputIndex(index: u32) -> u32 {
     gy(t.inputs);
     let r = t.inputs.length === 1 ? e : yy(t.inputs, e);
     t.compute(Lo(t.inputs, r), { inputs: [0] });
-  }, ec = (t) => {
+  }, ec$1 = (t) => {
     let e = t.axis, r = t.splitSizes, n = t.numOutputs < 0 ? r.length : t.numOutputs;
     if (n !== r.length) throw new Error("numOutputs and splitSizes length must be equal");
     return Q({ axis: e, numOutputs: n, splitSizes: r });
@@ -8422,7 +8422,7 @@ var Ky, jy, Nc, Vc, Lc = V(() => {
     t.compute(jy(t.inputs, e), { inputs: [t.inputs[1], t.inputs[2]], outputs: [] });
   };
 });
-var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb, nb, ob, ib, Gc, ab, sb, ub, db, lb, Hc, Fc, qc = V(() => {
+var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb$1, nb, ob, ib, Gc, ab$1, sb, ub, db, lb, Hc, Fc, qc = V(() => {
   "use strict";
   X();
   te();
@@ -8539,7 +8539,7 @@ var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb, nb, ob, ib, Gc, ab, sb, ub, db, lb, Hc, 
       o = t.map((i, u) => Math.round(i * e[u]));
     }
     return o;
-  }, rb = (t, e, r) => {
+  }, rb$1 = (t, e, r) => {
     let n = (() => {
       switch (r.keepAspectRatioPolicy) {
         case "not_larger":
@@ -8614,7 +8614,7 @@ var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb, nb, ob, ib, Gc, ab, sb, ub, db, lb, Hc, 
     }`, Gc = (t, e, r, n) => t.rank > n ? `
     ${t.indicesSet("input_indices", e, "channel")};
     ${t.indicesSet("input_indices", r, "batch")};
-` : "", ab = (t, e, r, n, o) => {
+` : "", ab$1 = (t, e, r, n, o) => {
     let [u, s, d, c] = r.length === 2 ? [-1, 0, 1, -1] : [0, 2, 3, 1], p = t.type.value;
     return `
     fn getInputValue(batch: u32, channel: u32, row: u32, col: u32) -> ${p} {
@@ -8776,7 +8776,7 @@ var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb, nb, ob, ib, Gc, ab, sb, ub, db, lb, Hc, 
     }`;
   }, db = (t, e, r, n, o, i) => {
     let u = t.dims, s = eb(i, e.axes, u.length), d = tb(u, n, o, e.axes), c = n.slice();
-    n.length === 0 && (c = u.map((w, S) => w === 0 ? 1 : d[S] / w), e.keepAspectRatioPolicy !== "stretch" && (d = rb(u, c, e)));
+    n.length === 0 && (c = u.map((w, S) => w === 0 ? 1 : d[S] / w), e.keepAspectRatioPolicy !== "stretch" && (d = rb$1(u, c, e)));
     let p = R("output", t.dataType, d.length), f = O("input", t.dataType, u.length), g = k.size(d), b = u.length === d.length && u.every((w, S) => w === d[S]), y = e.coordinateTransformMode === "tf_crop_and_resize", $ = e.extrapolationValue, T = f.type.value, _ = (w) => `
       ${b ? "" : `
       ${Xy(e.coordinateTransformMode, T)};
@@ -8792,7 +8792,7 @@ var Zy, Qy, Yy, Wc, Xy, Jy, eb, tb, rb, nb, ob, ib, Gc, ab, sb, ub, db, lb, Hc, 
           return `
               ${nb(p, u, d, c.length, s.length)};
               ${(() => {
-            if (u.length === 2 || u.length === 4) return `${ab(f, p, u, y, $)}`;
+            if (u.length === 2 || u.length === 4) return `${ab$1(f, p, u, y, $)}`;
             if (u.length === 3 || u.length === 5) return `${ub(f, p, u, y, $)}`;
             throw Error("Linear mode only supports input dims 2, 3, 4 and 5 are supported in linear mode.");
           })()};
@@ -9255,7 +9255,7 @@ var sp, up = V(() => {
   pt();
   pn();
   ap();
-  sp = /* @__PURE__ */ new Map([["Abs", [Nu]], ["Acos", [Vu]], ["Acosh", [Lu]], ["Add", [Td]], ["ArgMax", [Ou, Io]], ["ArgMin", [Pu, Io]], ["Asin", [Wu]], ["Asinh", [Gu]], ["Atan", [Hu]], ["Atanh", [Fu]], ["Attention", [Bu]], ["AveragePool", [Sc, xc]], ["BatchNormalization", [zu]], ["BiasAdd", [Ru]], ["BiasSplitGelu", [xd]], ["Cast", [Ku, qu]], ["Ceil", [Zu]], ["Clip", [ju]], ["Concat", [Md, Rd]], ["Conv", [zo, Bo]], ["ConvTranspose", [al, ol]], ["Cos", [Qu]], ["Cosh", [Yu]], ["CumSum", [ul, dl]], ["DepthToSpace", [cl, pl]], ["DequantizeLinear", [Bc, zc]], ["DFT", [_l, wl]], ["Div", [Id]], ["Einsum", [Sl, Tl]], ["Elu", [Xu, pr]], ["Equal", [Ad]], ["Erf", [Ju]], ["Exp", [ed]], ["Expand", [Cl]], ["FastGelu", [kl]], ["Floor", [td]], ["FusedConv", [zo, Bo]], ["Gather", [Dl, Ol]], ["GatherElements", [Wl, Ll]], ["GatherBlockQuantized", [Ul, Nl]], ["GatherND", [zl, Ml]], ["Gelu", [rd]], ["Gemm", [Fl, Hl]], ["GlobalAveragePool", [Ac, Ic]], ["GlobalMaxPool", [Oc, Pc]], ["Greater", [Pd]], ["GreaterOrEqual", [Dd]], ["GridSample", [Kl, jl]], ["GroupQueryAttention", [nc]], ["HardSigmoid", [ld, dd]], ["HardSwish", [cd]], ["InstanceNormalization", [ac]], ["LayerNormalization", [uc]], ["LeakyRelu", [nd, pr]], ["Less", [Od]], ["LessOrEqual", [Bd]], ["Log", [wd]], ["MatMul", [lc]], ["MatMulNBits", [pc, mc]], ["MaxPool", [Ec, kc]], ["Mul", [Cd]], ["MultiHeadAttention", [Xl, Yl]], ["Neg", [id]], ["Not", [od]], ["Pad", [hc]], ["Pow", [Ed]], ["QuickGelu", [vd, pr]], ["Range", [Rc]], ["Reciprocal", [ad]], ["ReduceMin", [Tu]], ["ReduceMean", [wu]], ["ReduceMax", [Su]], ["ReduceSum", [Au]], ["ReduceProd", [Iu]], ["ReduceL1", [vu]], ["ReduceL2", [$u]], ["ReduceLogSum", [Eu]], ["ReduceLogSumExp", [xu]], ["ReduceSumSquare", [Cu]], ["Relu", [sd]], ["Resize", [Hc, Fc]], ["RotaryEmbedding", [tc]], ["ScatterND", [Vc, Nc]], ["Sigmoid", [ud]], ["Sin", [pd]], ["Sinh", [md]], ["Slice", [Qc, Yc]], ["SkipLayerNormalization", [Kc]], ["Split", [Jl, ec]], ["Sqrt", [fd]], ["Softmax", [Jc, ep]], ["Sub", [kd]], ["Tan", [hd]], ["Tanh", [yd]], ["ThresholdedRelu", [_d, pr]], ["Tile", [np]], ["Transpose", [su, uu]], ["Where", [ip]]]);
+  sp = /* @__PURE__ */ new Map([["Abs", [Nu]], ["Acos", [Vu]], ["Acosh", [Lu]], ["Add", [Td]], ["ArgMax", [Ou, Io]], ["ArgMin", [Pu, Io]], ["Asin", [Wu]], ["Asinh", [Gu]], ["Atan", [Hu]], ["Atanh", [Fu]], ["Attention", [Bu]], ["AveragePool", [Sc, xc]], ["BatchNormalization", [zu]], ["BiasAdd", [Ru]], ["BiasSplitGelu", [xd]], ["Cast", [Ku, qu]], ["Ceil", [Zu]], ["Clip", [ju]], ["Concat", [Md, Rd]], ["Conv", [zo, Bo]], ["ConvTranspose", [al, ol]], ["Cos", [Qu]], ["Cosh", [Yu]], ["CumSum", [ul, dl]], ["DepthToSpace", [cl, pl]], ["DequantizeLinear", [Bc, zc]], ["DFT", [_l, wl]], ["Div", [Id]], ["Einsum", [Sl, Tl]], ["Elu", [Xu, pr]], ["Equal", [Ad]], ["Erf", [Ju]], ["Exp", [ed]], ["Expand", [Cl]], ["FastGelu", [kl]], ["Floor", [td]], ["FusedConv", [zo, Bo]], ["Gather", [Dl, Ol]], ["GatherElements", [Wl, Ll]], ["GatherBlockQuantized", [Ul, Nl]], ["GatherND", [zl, Ml]], ["Gelu", [rd]], ["Gemm", [Fl, Hl]], ["GlobalAveragePool", [Ac, Ic]], ["GlobalMaxPool", [Oc, Pc]], ["Greater", [Pd]], ["GreaterOrEqual", [Dd]], ["GridSample", [Kl, jl]], ["GroupQueryAttention", [nc]], ["HardSigmoid", [ld, dd]], ["HardSwish", [cd]], ["InstanceNormalization", [ac]], ["LayerNormalization", [uc]], ["LeakyRelu", [nd, pr]], ["Less", [Od]], ["LessOrEqual", [Bd]], ["Log", [wd]], ["MatMul", [lc]], ["MatMulNBits", [pc, mc]], ["MaxPool", [Ec, kc]], ["Mul", [Cd]], ["MultiHeadAttention", [Xl, Yl]], ["Neg", [id]], ["Not", [od]], ["Pad", [hc]], ["Pow", [Ed]], ["QuickGelu", [vd, pr]], ["Range", [Rc]], ["Reciprocal", [ad]], ["ReduceMin", [Tu]], ["ReduceMean", [wu]], ["ReduceMax", [Su]], ["ReduceSum", [Au]], ["ReduceProd", [Iu]], ["ReduceL1", [vu]], ["ReduceL2", [$u]], ["ReduceLogSum", [Eu]], ["ReduceLogSumExp", [xu]], ["ReduceSumSquare", [Cu]], ["Relu", [sd]], ["Resize", [Hc, Fc]], ["RotaryEmbedding", [tc]], ["ScatterND", [Vc, Nc]], ["Sigmoid", [ud]], ["Sin", [pd]], ["Sinh", [md]], ["Slice", [Qc, Yc]], ["SkipLayerNormalization", [Kc]], ["Split", [Jl, ec$1]], ["Sqrt", [fd]], ["Softmax", [Jc, ep]], ["Sub", [kd]], ["Tan", [hd]], ["Tanh", [yd]], ["ThresholdedRelu", [_d, pr]], ["Tile", [np]], ["Transpose", [su, uu]], ["Where", [ip]]]);
 });
 var Sn, dp = V(() => {
   "use strict";
@@ -10603,6 +10603,788 @@ async function fetchParallel(url, init, options) {
   });
   return normalizedResponse(body, first.headers, total);
 }
+var ab = ArrayBuffer, u8 = Uint8Array, u16 = Uint16Array, i16 = Int16Array, i32 = Int32Array;
+var slc = function(v, s, e) {
+  if (u8.prototype.slice)
+    return u8.prototype.slice.call(v, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  var n = new u8(e - s);
+  n.set(v.subarray(s, e));
+  return n;
+};
+var fill = function(v, n, s, e) {
+  if (u8.prototype.fill)
+    return u8.prototype.fill.call(v, n, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  for (; s < e; ++s)
+    v[s] = n;
+  return v;
+};
+var cpw = function(v, t, s, e) {
+  if (u8.prototype.copyWithin)
+    return u8.prototype.copyWithin.call(v, t, s, e);
+  if (s == null || s < 0)
+    s = 0;
+  if (e == null || e > v.length)
+    e = v.length;
+  while (s < e) {
+    v[t++] = v[s++];
+  }
+};
+var ec = [
+  "invalid zstd data",
+  "window size too large (>2046MB)",
+  "invalid block type",
+  "FSE accuracy too high",
+  "match distance too far back",
+  "unexpected EOF"
+];
+var err = function(ind, msg, nt2) {
+  var e = new Error(msg || ec[ind]);
+  e.code = ind;
+  if (Error.captureStackTrace)
+    Error.captureStackTrace(e, err);
+  if (!nt2)
+    throw e;
+  return e;
+};
+var rb = function(d, b, n) {
+  var i = 0, o = 0;
+  for (; i < n; ++i)
+    o |= d[b++] << (i << 3);
+  return o;
+};
+var b4 = function(d, b) {
+  return (d[b] | d[b + 1] << 8 | d[b + 2] << 16 | d[b + 3] << 24) >>> 0;
+};
+var rzfh = function(dat, w) {
+  var n3 = dat[0] | dat[1] << 8 | dat[2] << 16;
+  if (n3 == 3126568 && dat[3] == 253) {
+    var flg = dat[4];
+    var ss2 = flg >> 5 & 1, cc2 = flg >> 2 & 1, df = flg & 3, fcf = flg >> 6;
+    if (flg & 8)
+      err(0);
+    var bt = 6 - ss2;
+    var db2 = df == 3 ? 4 : df;
+    var di = rb(dat, bt, db2);
+    bt += db2;
+    var fsb = fcf ? 1 << fcf : ss2;
+    var fss = rb(dat, bt, fsb) + (fcf == 1 && 256);
+    var ws2 = fss;
+    if (!ss2) {
+      var wb2 = 1 << 10 + (dat[5] >> 3);
+      ws2 = wb2 + (wb2 >> 3) * (dat[5] & 7);
+    }
+    if (ws2 > 2145386496)
+      err(1);
+    var buf = new u8(ws2 + 12);
+    buf[0] = 1, buf[4] = 4, buf[8] = 8;
+    return {
+      b: bt + fsb,
+      y: 0,
+      l: 0,
+      d: di,
+      w: w && w != 1 ? w : buf.subarray(12),
+      e: ws2,
+      o: new i32(buf.buffer, 0, 3),
+      u: fss,
+      c: cc2,
+      m: Math.min(131072, ws2)
+    };
+  } else if ((n3 >> 4 | dat[3] << 20) == 25481893) {
+    return b4(dat, 4) + 8;
+  }
+  err(0);
+};
+var msb = function(val) {
+  var bits = 0;
+  for (; 1 << bits <= val; ++bits)
+    ;
+  return bits - 1;
+};
+var rfse = function(dat, bt, mal) {
+  var tpos = (bt << 3) + 4;
+  var al2 = (dat[bt] & 15) + 5;
+  if (al2 > mal)
+    err(3);
+  var sz = 1 << al2;
+  var probs = sz, sym = -1, re = -1, i = -1, ht = sz;
+  var buf = new ab(512 + (sz << 2));
+  var freq = new i16(buf, 0, 256);
+  var dstate = new u16(buf, 0, 256);
+  var nstate = new u16(buf, 512, sz);
+  var bb1 = 512 + (sz << 1);
+  var syms = new u8(buf, bb1, sz);
+  var nbits = new u8(buf, bb1 + sz);
+  while (sym < 255 && probs > 0) {
+    var bits = msb(probs + 1);
+    var cbt = tpos >> 3;
+    var msk = (1 << bits + 1) - 1;
+    var val = (dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (tpos & 7) & msk;
+    var msk1fb = (1 << bits) - 1;
+    var msv = msk - probs - 1;
+    var sval = val & msk1fb;
+    if (sval < msv)
+      tpos += bits, val = sval;
+    else {
+      tpos += bits + 1;
+      if (val > msk1fb)
+        val -= msv;
+    }
+    freq[++sym] = --val;
+    if (val == -1) {
+      probs += val;
+      syms[--ht] = sym;
+    } else
+      probs -= val;
+    if (!val) {
+      do {
+        var rbt = tpos >> 3;
+        re = (dat[rbt] | dat[rbt + 1] << 8) >> (tpos & 7) & 3;
+        tpos += 2;
+        sym += re;
+      } while (re == 3);
+    }
+  }
+  if (sym > 255 || probs)
+    err(0);
+  var sympos = 0;
+  var sstep = (sz >> 1) + (sz >> 3) + 3;
+  var smask = sz - 1;
+  for (var s = 0; s <= sym; ++s) {
+    var sf = freq[s];
+    if (sf < 1) {
+      dstate[s] = -sf;
+      continue;
+    }
+    for (i = 0; i < sf; ++i) {
+      syms[sympos] = s;
+      do {
+        sympos = sympos + sstep & smask;
+      } while (sympos >= ht);
+    }
+  }
+  if (sympos)
+    err(0);
+  for (i = 0; i < sz; ++i) {
+    var ns2 = dstate[syms[i]]++;
+    var nb2 = nbits[i] = al2 - msb(ns2);
+    nstate[i] = (ns2 << nb2) - sz;
+  }
+  return [tpos + 7 >> 3, {
+    b: al2,
+    s: syms,
+    n: nbits,
+    t: nstate
+  }];
+};
+var rhu = function(dat, bt) {
+  var i = 0, wc2 = -1;
+  var buf = new u8(292), hb2 = dat[bt];
+  var hw = buf.subarray(0, 256);
+  var rc2 = buf.subarray(256, 268);
+  var ri = new u16(buf.buffer, 268);
+  if (hb2 < 128) {
+    var _a = rfse(dat, bt + 1, 6), ebt = _a[0], fdt = _a[1];
+    bt += hb2;
+    var epos = ebt << 3;
+    var lb2 = dat[bt];
+    if (!lb2)
+      err(0);
+    var st1 = 0, st2 = 0, btr1 = fdt.b, btr2 = btr1;
+    var fpos = (++bt << 3) - 8 + msb(lb2);
+    for (; ; ) {
+      fpos -= btr1;
+      if (fpos < epos)
+        break;
+      var cbt = fpos >> 3;
+      st1 += (dat[cbt] | dat[cbt + 1] << 8) >> (fpos & 7) & (1 << btr1) - 1;
+      hw[++wc2] = fdt.s[st1];
+      fpos -= btr2;
+      if (fpos < epos)
+        break;
+      cbt = fpos >> 3;
+      st2 += (dat[cbt] | dat[cbt + 1] << 8) >> (fpos & 7) & (1 << btr2) - 1;
+      hw[++wc2] = fdt.s[st2];
+      btr1 = fdt.n[st1];
+      st1 = fdt.t[st1];
+      btr2 = fdt.n[st2];
+      st2 = fdt.t[st2];
+    }
+    if (++wc2 > 255)
+      err(0);
+  } else {
+    wc2 = hb2 - 127;
+    for (; i < wc2; i += 2) {
+      var byte = dat[++bt];
+      hw[i] = byte >> 4;
+      hw[i + 1] = byte & 15;
+    }
+    ++bt;
+  }
+  var wes = 0;
+  for (i = 0; i < wc2; ++i) {
+    var wt = hw[i];
+    if (wt > 11)
+      err(0);
+    wes += wt && 1 << wt - 1;
+  }
+  var mb2 = msb(wes) + 1;
+  var ts2 = 1 << mb2;
+  var rem = ts2 - wes;
+  if (rem & rem - 1)
+    err(0);
+  hw[wc2++] = msb(rem) + 1;
+  for (i = 0; i < wc2; ++i) {
+    var wt = hw[i];
+    ++rc2[hw[i] = wt && mb2 + 1 - wt];
+  }
+  var hbuf = new u8(ts2 << 1);
+  var syms = hbuf.subarray(0, ts2), nb2 = hbuf.subarray(ts2);
+  ri[mb2] = 0;
+  for (i = mb2; i > 0; --i) {
+    var pv = ri[i];
+    fill(nb2, i, pv, ri[i - 1] = pv + rc2[i] * (1 << mb2 - i));
+  }
+  if (ri[0] != ts2)
+    err(0);
+  for (i = 0; i < wc2; ++i) {
+    var bits = hw[i];
+    if (bits) {
+      var code = ri[bits];
+      fill(syms, i, code, ri[bits] = code + (1 << mb2 - bits));
+    }
+  }
+  return [bt, {
+    n: nb2,
+    b: mb2,
+    s: syms
+  }];
+};
+var dllt = rfse(/* @__PURE__ */ new u8([
+  81,
+  16,
+  99,
+  140,
+  49,
+  198,
+  24,
+  99,
+  12,
+  33,
+  196,
+  24,
+  99,
+  102,
+  102,
+  134,
+  70,
+  146,
+  4
+]), 0, 6)[1];
+var dmlt = rfse(/* @__PURE__ */ new u8([
+  33,
+  20,
+  196,
+  24,
+  99,
+  140,
+  33,
+  132,
+  16,
+  66,
+  8,
+  33,
+  132,
+  16,
+  66,
+  8,
+  33,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  68,
+  36,
+  9
+]), 0, 6)[1];
+var doct = rfse(/* @__PURE__ */ new u8([
+  32,
+  132,
+  16,
+  66,
+  102,
+  70,
+  68,
+  68,
+  68,
+  68,
+  36,
+  73,
+  2
+]), 0, 5)[1];
+var b2bl = function(b, s) {
+  var len = b.length, bl2 = new i32(len);
+  for (var i = 0; i < len; ++i) {
+    bl2[i] = s;
+    s += 1 << b[i];
+  }
+  return bl2;
+};
+var llb = /* @__PURE__ */ new u8((/* @__PURE__ */ new i32([
+  0,
+  0,
+  0,
+  0,
+  16843009,
+  50528770,
+  134678020,
+  202050057,
+  269422093
+])).buffer, 0, 36);
+var llbl = /* @__PURE__ */ b2bl(llb, 0);
+var mlb = /* @__PURE__ */ new u8((/* @__PURE__ */ new i32([
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  0,
+  16843009,
+  50528770,
+  117769220,
+  185207048,
+  252579084,
+  16
+])).buffer, 0, 53);
+var mlbl = /* @__PURE__ */ b2bl(mlb, 3);
+var dhu = function(dat, out, hu2) {
+  var len = dat.length, ss2 = out.length, lb2 = dat[len - 1], msk = (1 << hu2.b) - 1, eb2 = -hu2.b;
+  if (!lb2)
+    err(0);
+  var st2 = 0, btr = hu2.b, pos = (len << 3) - 8 + msb(lb2) - btr, i = -1;
+  for (; pos > eb2 && i < ss2; ) {
+    var cbt = pos >> 3;
+    var val = (dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (pos & 7);
+    st2 = (st2 << btr | val) & msk;
+    out[++i] = hu2.s[st2];
+    pos -= btr = hu2.n[st2];
+  }
+  if (pos != eb2 || i + 1 != ss2)
+    err(0);
+};
+var dhu4 = function(dat, out, hu2) {
+  var bt = 6;
+  var ss2 = out.length, sz1 = ss2 + 3 >> 2, sz2 = sz1 << 1, sz3 = sz1 + sz2;
+  dhu(dat.subarray(bt, bt += dat[0] | dat[1] << 8), out.subarray(0, sz1), hu2);
+  dhu(dat.subarray(bt, bt += dat[2] | dat[3] << 8), out.subarray(sz1, sz2), hu2);
+  dhu(dat.subarray(bt, bt += dat[4] | dat[5] << 8), out.subarray(sz2, sz3), hu2);
+  dhu(dat.subarray(bt), out.subarray(sz3), hu2);
+};
+var rzb = function(dat, st2, out) {
+  var _a;
+  var bt = st2.b;
+  var b0 = dat[bt], btype = b0 >> 1 & 3;
+  st2.l = b0 & 1;
+  var sz = b0 >> 3 | dat[bt + 1] << 5 | dat[bt + 2] << 13;
+  var ebt = (bt += 3) + sz;
+  if (btype == 1) {
+    if (bt >= dat.length)
+      return;
+    st2.b = bt + 1;
+    return fill(new u8(sz), dat[bt]);
+  }
+  if (ebt > dat.length)
+    return;
+  if (btype == 0) {
+    st2.b = ebt;
+    return slc(dat, bt, ebt);
+  }
+  if (btype == 2) {
+    var b3 = dat[bt], lbt = b3 & 3, sf = b3 >> 2 & 3;
+    var lss = b3 >> 4, lcs = 0, s4 = 0;
+    if (lbt < 2) {
+      if (sf & 1)
+        lss |= dat[++bt] << 4 | (sf & 2 && dat[++bt] << 12);
+      else
+        lss = b3 >> 3;
+    } else {
+      s4 = sf;
+      if (sf < 2)
+        lss |= (dat[++bt] & 63) << 4, lcs = dat[bt] >> 6 | dat[++bt] << 2;
+      else if (sf == 2)
+        lss |= dat[++bt] << 4 | (dat[++bt] & 3) << 12, lcs = dat[bt] >> 2 | dat[++bt] << 6;
+      else
+        lss |= dat[++bt] << 4 | (dat[++bt] & 63) << 12, lcs = dat[bt] >> 6 | dat[++bt] << 2 | dat[++bt] << 10;
+    }
+    ++bt;
+    var buf = new u8(st2.m);
+    var spl = buf.length - lss;
+    if (lbt == 0)
+      buf.set(dat.subarray(bt, bt += lss), spl);
+    else if (lbt == 1)
+      fill(buf, dat[bt++], spl);
+    else {
+      var hu2 = st2.h;
+      if (lbt == 2) {
+        var hud = rhu(dat, bt);
+        lcs += bt - (bt = hud[0]);
+        st2.h = hu2 = hud[1];
+      } else if (!hu2)
+        err(0);
+      (s4 ? dhu4 : dhu)(dat.subarray(bt, bt += lcs), buf.subarray(spl), hu2);
+    }
+    var ns2 = dat[bt++];
+    if (ns2) {
+      if (ns2 == 255)
+        ns2 = (dat[bt++] | dat[bt++] << 8) + 32512;
+      else if (ns2 > 127)
+        ns2 = ns2 - 128 << 8 | dat[bt++];
+      var scm = dat[bt++];
+      if (scm & 3)
+        err(0);
+      var dts = [dmlt, doct, dllt];
+      for (var i = 2; i > -1; --i) {
+        var md2 = scm >> (i << 1) + 2 & 3;
+        if (md2 == 1) {
+          var rbuf = new u8([0, 0, dat[bt++]]);
+          dts[i] = {
+            s: rbuf.subarray(2, 3),
+            n: rbuf.subarray(0, 1),
+            t: new u16(rbuf.buffer, 0, 1),
+            b: 0
+          };
+        } else if (md2 == 2) {
+          _a = rfse(dat, bt, 9 - (i & 1)), bt = _a[0], dts[i] = _a[1];
+        } else if (md2 == 3) {
+          if (!st2.t)
+            err(0);
+          dts[i] = st2.t[i];
+        }
+      }
+      var _b2 = st2.t = dts, mlt = _b2[0], oct = _b2[1], llt = _b2[2];
+      var lb2 = dat[ebt - 1];
+      if (!lb2)
+        err(0);
+      var spos = (ebt << 3) - 8 + msb(lb2) - llt.b, cbt = spos >> 3, oubt = 0;
+      var lst = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << llt.b) - 1;
+      cbt = (spos -= oct.b) >> 3;
+      var ost = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << oct.b) - 1;
+      cbt = (spos -= mlt.b) >> 3;
+      var mst = (dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << mlt.b) - 1;
+      for (++ns2; --ns2; ) {
+        var llc = llt.s[lst];
+        var lbtr = llt.n[lst];
+        var mlc = mlt.s[mst];
+        var mbtr = mlt.n[mst];
+        var ofc = oct.s[ost];
+        var obtr = oct.n[ost];
+        cbt = (spos -= ofc) >> 3;
+        var ofp = 1 << ofc;
+        var off = ofp + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16 | dat[cbt + 3] << 24) >>> (spos & 7) & ofp - 1);
+        cbt = (spos -= mlb[mlc]) >> 3;
+        var ml2 = mlbl[mlc] + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (spos & 7) & (1 << mlb[mlc]) - 1);
+        cbt = (spos -= llb[llc]) >> 3;
+        var ll2 = llbl[llc] + ((dat[cbt] | dat[cbt + 1] << 8 | dat[cbt + 2] << 16) >> (spos & 7) & (1 << llb[llc]) - 1);
+        cbt = (spos -= lbtr) >> 3;
+        lst = llt.t[lst] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << lbtr) - 1);
+        cbt = (spos -= mbtr) >> 3;
+        mst = mlt.t[mst] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << mbtr) - 1);
+        cbt = (spos -= obtr) >> 3;
+        ost = oct.t[ost] + ((dat[cbt] | dat[cbt + 1] << 8) >> (spos & 7) & (1 << obtr) - 1);
+        if (off > 3) {
+          st2.o[2] = st2.o[1];
+          st2.o[1] = st2.o[0];
+          st2.o[0] = off -= 3;
+        } else {
+          var idx = off - (ll2 != 0);
+          if (idx) {
+            off = idx == 3 ? st2.o[0] - 1 : st2.o[idx];
+            if (idx > 1)
+              st2.o[2] = st2.o[1];
+            st2.o[1] = st2.o[0];
+            st2.o[0] = off;
+          } else
+            off = st2.o[0];
+        }
+        for (var i = 0; i < ll2; ++i) {
+          buf[oubt + i] = buf[spl + i];
+        }
+        oubt += ll2, spl += ll2;
+        var stin = oubt - off;
+        if (stin < 0) {
+          var len = -stin;
+          var bs2 = st2.e + stin;
+          if (len > ml2)
+            len = ml2;
+          for (var i = 0; i < len; ++i) {
+            buf[oubt + i] = st2.w[bs2 + i];
+          }
+          oubt += len, ml2 -= len, stin = 0;
+        }
+        for (var i = 0; i < ml2; ++i) {
+          buf[oubt + i] = buf[stin + i];
+        }
+        oubt += ml2;
+      }
+      if (oubt != spl) {
+        while (spl < buf.length) {
+          buf[oubt++] = buf[spl++];
+        }
+      } else
+        oubt = buf.length;
+      buf = slc(buf, 0, oubt);
+    } else {
+      var i;
+      if (spl)
+        buf = slc(buf, spl);
+    }
+    st2.b = ebt;
+    return buf;
+  }
+  err(2);
+};
+var cct = function(bufs, ol2) {
+  if (bufs.length == 1)
+    return bufs[0];
+  var buf = new u8(ol2);
+  for (var i = 0, b = 0; i < bufs.length; ++i) {
+    var chk = bufs[i];
+    buf.set(chk, b);
+    b += chk.length;
+  }
+  return buf;
+};
+var Decompress = /* @__PURE__ */ (function() {
+  function Decompress2(ondata) {
+    this.ondata = ondata;
+    this.c = [];
+    this.l = 0;
+    this.z = 0;
+  }
+  Decompress2.prototype.push = function(chunk, final) {
+    if (typeof this.s == "number") {
+      var sub = Math.min(chunk.length, this.s);
+      chunk = chunk.subarray(sub);
+      this.s -= sub;
+    }
+    var sl2 = chunk.length;
+    var ncs = sl2 + this.l;
+    if (!this.s) {
+      if (final) {
+        if (!ncs) {
+          this.ondata(new u8(0), true);
+          return;
+        }
+        if (ncs < 5)
+          err(5);
+      } else if (ncs < 18) {
+        this.c.push(chunk);
+        this.l = ncs;
+        return;
+      }
+      if (this.l) {
+        this.c.push(chunk);
+        chunk = cct(this.c, ncs);
+        this.c = [];
+        this.l = 0;
+      }
+      if (typeof (this.s = rzfh(chunk)) == "number")
+        return this.push(chunk, final);
+    }
+    if (typeof this.s != "number") {
+      if (ncs < (this.z || 3)) {
+        if (final)
+          err(5);
+        this.c.push(chunk);
+        this.l = ncs;
+        return;
+      }
+      if (this.l) {
+        this.c.push(chunk);
+        chunk = cct(this.c, ncs);
+        this.c = [];
+        this.l = 0;
+      }
+      if (!this.z && ncs < (this.z = chunk[this.s.b] & 2 ? 4 : 3 + (chunk[this.s.b] >> 3 | chunk[this.s.b + 1] << 5 | chunk[this.s.b + 2] << 13))) {
+        if (final)
+          err(5);
+        this.c.push(chunk);
+        this.l = ncs;
+        return;
+      } else
+        this.z = 0;
+      for (; ; ) {
+        var blk = rzb(chunk, this.s);
+        if (!blk) {
+          if (final)
+            err(5);
+          var adc = chunk.subarray(this.s.b);
+          this.s.b = 0;
+          this.c.push(adc), this.l += adc.length;
+          return;
+        } else {
+          this.ondata(blk, false);
+          cpw(this.s.w, 0, blk.length);
+          this.s.w.set(blk, this.s.w.length - blk.length);
+        }
+        if (this.s.l) {
+          var rest = chunk.subarray(this.s.b);
+          this.s = this.s.c * 4;
+          this.push(rest, final);
+          return;
+        }
+      }
+    } else if (final)
+      err(5);
+  };
+  return Decompress2;
+})();
+function zstdResponse(source, rawSize, file) {
+  if (!source.body) throw new Error(`No body to decompress for ${file}.`);
+  const reader = source.body.getReader();
+  const body = new ReadableStream({
+    async start(controller) {
+      let produced = 0;
+      let finished = false;
+      let failure = null;
+      const decoder = new Decompress((chunk, isLast) => {
+        if (finished || failure) return;
+        produced += chunk.byteLength;
+        if (produced > rawSize) {
+          failure = new Error(`${file} is larger than expected.`);
+          return;
+        }
+        if (chunk.byteLength > 0) controller.enqueue(chunk);
+        if (isLast) {
+          finished = true;
+          if (produced !== rawSize) {
+            failure = new Error(
+              `${file} decompressed to ${produced} bytes, expected ${rawSize}.`
+            );
+            return;
+          }
+          controller.close();
+        }
+      });
+      try {
+        for (; ; ) {
+          const { done, value } = await reader.read();
+          if (done || failure) break;
+          decoder.push(value);
+        }
+        if (!failure) decoder.push(new Uint8Array(0), true);
+      } catch (error) {
+        failure = error instanceof Error ? error : new Error(String(error));
+      }
+      if (failure) {
+        await reader.cancel().catch(() => {
+        });
+        controller.error(failure);
+      }
+    },
+    cancel(reason) {
+      void reader.cancel(reason);
+    }
+  });
+  return new Response(body, {
+    headers: {
+      "content-type": "application/octet-stream",
+      "content-length": String(rawSize)
+    }
+  });
+}
+const COHERE_COMPRESSION = {
+  repoId: "konstbet/cohere-transcribe-2.0-nano-ONNX",
+  fileSizes: {
+    "onnx/encoder_model_q4f16.onnx_data": 290239210,
+    "onnx/decoder_model_merged_q4f16.onnx_data": 80740352,
+    "onnx/encoder_model_q4.onnx_data": 423022036,
+    "onnx/decoder_model_merged_q4.onnx_data": 119590912
+  }
+};
+const HYMT3_COMPRESSION = {
+  repoId: "konstbet/Hy-MT3-1.8B-ONNX",
+  fileSizes: {
+    "onnx/model_q4f16.onnx_data": 1074841600
+  }
+};
+const DIARIZATION_COMPRESSION = {
+  repoId: "konstbet/Nemotron-3-Diarization-ONNX",
+  fileSizes: {
+    "onnx/model.onnx_data": 398184448,
+    "onnx/model_fp16.onnx_data": 199287808,
+    "onnx/model_quantized.onnx_data": 120479872,
+    "onnx/model_q4.onnx_data": 82768e3,
+    "onnx/model_q4f16.onnx_data": 73076608
+  }
+};
+function compressedConfigForRepo(repoId) {
+  if (repoId === COHERE_COMPRESSION.repoId) return COHERE_COMPRESSION;
+  if (repoId === HYMT3_COMPRESSION.repoId) return HYMT3_COMPRESSION;
+  if (repoId === DIARIZATION_COMPRESSION.repoId) return DIARIZATION_COMPRESSION;
+  return null;
+}
+function compressedModelTarget(input, config) {
+  let url;
+  try {
+    url = new URL(input instanceof URL ? input.toString() : input);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  const prefix = `/${config.repoId}/resolve/`;
+  if (!url.pathname.startsWith(prefix)) return null;
+  const rest = url.pathname.slice(prefix.length);
+  const slash = rest.indexOf("/");
+  if (slash <= 0) return null;
+  const revision = rest.slice(0, slash);
+  const file = rest.slice(slash + 1);
+  const rawSize = config.fileSizes[file];
+  if (!rawSize) return null;
+  const compressedRepo = config.compressedRepoId ?? config.repoId;
+  const target = new URL(url.toString());
+  target.pathname = `/${compressedRepo}/resolve/${revision}/${file}.zst`;
+  return { url: target.toString(), file, rawSize };
+}
+function createCompressedModelFetch(config, baseFetch = fetchParallel) {
+  return async (input, init) => {
+    const method = (init?.method ?? "GET").toUpperCase();
+    const headers = new Headers(init?.headers);
+    if (method !== "GET" || init?.body != null || headers.has("range")) {
+      return baseFetch(input, init);
+    }
+    const target = compressedModelTarget(input, config);
+    if (!target) return baseFetch(input, init);
+    try {
+      const compressed = await baseFetch(target.url, init);
+      if (compressed.ok) {
+        console.info(`[models] compressed model ${target.file}`);
+        return zstdResponse(compressed, target.rawSize, target.file);
+      }
+      await compressed.body?.cancel().catch(() => void 0);
+      console.info(`[models] compressed model missing, using raw: ${target.file}`);
+    } catch (error) {
+      console.warn(`[models] compressed model failed, using raw: ${target.file}`, error);
+    }
+    return baseFetch(input, init);
+  };
+}
+function compressedFetchForRepo(repoId, baseFetch = fetchParallel) {
+  const config = compressedConfigForRepo(repoId);
+  return config ? createCompressedModelFetch(config, baseFetch) : baseFetch;
+}
 const DB_NAME = "parakeet-cache-db";
 const STORE_NAME = "file-store";
 let dbPromise = null;
@@ -10910,11 +11692,11 @@ class FeatureExtractor {
   }
 }
 const VARIANT_INFO = {
-  model: { label: "fp32", sizeMb: 398, backends: ["webgpu", "wasm"] },
-  model_fp16: { label: "fp16", sizeMb: 200, backends: ["wasm"] },
-  model_quantized: { label: "int8", sizeMb: 121, backends: ["wasm"] },
-  model_q4: { label: "q4", sizeMb: 83, backends: ["wasm"] },
-  model_q4f16: { label: "q4f16", sizeMb: 73, backends: ["wasm"] }
+  model: { label: "fp32", sizeMb: 170, backends: ["webgpu", "wasm"] },
+  model_fp16: { label: "fp16", sizeMb: 154, backends: ["wasm"] },
+  model_quantized: { label: "int8", sizeMb: 113, backends: ["wasm"] },
+  model_q4: { label: "q4", sizeMb: 76, backends: ["wasm"] },
+  model_q4f16: { label: "q4f16", sizeMb: 69, backends: ["wasm"] }
 };
 function chunkSizesFor(config, mode) {
   if (mode === "offline") return [config.model.chunk_length, config.model.chunk_right_context];
@@ -11326,10 +12108,11 @@ class StreamingDiarizer {
     };
   }
 }
-const MODEL_REPO = "onnx-community/Nemotron-3-Diarization-ONNX";
+const MODEL_REPO = "konstbet/Nemotron-3-Diarization-ONNX";
+const MODEL_FETCH = compressedFetchForRepo(MODEL_REPO);
 const MODEL_LABEL = "Speaker detection";
 let activeVariant = "model_quantized";
-let activeSizeMB = 121;
+let activeSizeMB = 113;
 let activeStreamingMode = "low_latency";
 let diarizer = null;
 let activeGeneration = 0;
@@ -11359,7 +12142,7 @@ function progressReporter(report) {
 async function cachedUrl(filename, report) {
   return getModelFile(MODEL_REPO, filename, {
     ...report ? { progress: progressReporter() } : {},
-    fetchModel: fetchParallel
+    fetchModel: MODEL_FETCH
   });
 }
 async function loadJson(filename) {

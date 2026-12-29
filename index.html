@@ -81,7 +81,7 @@
               "height": 800
             },
             "inLanguage": "en",
-            "dateModified": "2026-12-22"
+            "dateModified": "2026-12-29"
           },
           {
             "@type": "SoftwareApplication",
@@ -92,8 +92,8 @@
             "applicationCategory": "BrowserApplication",
             "applicationSubCategory": "On-device live captions, translation and file transcription",
             "operatingSystem": "Windows, macOS, Linux, ChromeOS",
-            "browserRequirements": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work); Chrome 138 or newer for Chrome's built-in translator and AI summaries; Web Studio needs Chrome 148 or newer for built-in AI summaries and also transcribes files in current Firefox.",
-            "softwareVersion": "1.2.5",
+            "browserRequirements": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work); Chrome 138 or newer for Chrome's built-in translator and AI summaries; Web Studio needs Chrome 148 or newer for built-in AI summaries, also transcribes files in current Firefox, and installs as an app on phones, tablets and desktop.",
+            "softwareVersion": "1.2.6",
             "isAccessibleForFree": true,
             "inLanguage": "en",
             "license": "https://konstbet.github.io/brevier-site/licenses.html",
@@ -109,7 +109,7 @@
             ],
             "featureList": [
               "On-device live captions for any Chrome tab, with all 39 languages free",
-              "Three on-device speech models: Haas JA, Parakeet TDT and Rumble-2-Flash",
+              "Three on-device speech models: Cohere Transcribe 2 Nano, Parakeet TDT and Rumble-2-Flash",
               "Bilingual original + translation captions, free",
               "On-device caption translation with Chrome's built-in translator (recommended) or Hy-MT3",
               "Video captions for recorded videos: direct files, HLS VOD (including AES-128) and unencrypted DASH VOD, about 50 seconds ahead",
@@ -117,18 +117,16 @@
               "Optional on-device speaker detection with turn dashes in captions and renameable speaker names in Studio and Notes",
               "Local text-only notes with an optional read-only on-page notes drawer and free TXT and Markdown export",
               "Studio file transcription for audio and video of any size, with TXT, SRT, Markdown and VTT export",
+              "Free installable Web Studio app for phones, tablets, Firefox, Safari and offline use, with no extension required",
               "Play while transcribing / Captioned playback in Studio, with captions appearing in 2.5% steps as they become ready (one free run a month; unlimited with Brevier Pro)",
               "Optional on-device AI summaries: three free a month shared by Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries",
               "Free plan: two Studio file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month, video captions for two recorded videos a day, three AI summaries a month shared by Studio and Notes, unlimited notes, local Studio history and every export. Brevier Pro adds unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports"
             ],
             "offers": [
               { "@type": "Offer", "name": "Free live captions", "price": "0", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro monthly (EUR)", "price": "4.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro yearly (EUR)", "price": "44.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro monthly (USD)", "price": "5.69", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro yearly (USD)", "price": "51.29", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro lifetime (EUR)", "price": "99.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
-              { "@type": "Offer", "name": "Brevier Pro lifetime (USD)", "price": "113.99", "priceCurrency": "USD", "url": "https://konstbet.github.io/brevier-site/#pricing" }
+              { "@type": "Offer", "name": "Brevier Pro monthly (EUR; local currency shown at checkout)", "price": "4.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro yearly (EUR; local currency shown at checkout)", "price": "44.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" },
+              { "@type": "Offer", "name": "Brevier Pro lifetime (EUR; local currency shown at checkout)", "price": "99.99", "priceCurrency": "EUR", "url": "https://konstbet.github.io/brevier-site/#pricing" }
             ]
           },
           {
@@ -149,7 +147,7 @@
                 "name": "What do I need to run Brevier?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work). Chrome's built-in translator and AI summaries need Chrome 138 or newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer, and file transcription also works in current Firefox. Hy-MT3 translation runs on WebGPU and is selected automatically when the built-in translator isn't available; without WebGPU, Chrome's built-in translator is used. Speech models also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
+                  "text": "Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge, Brave, Opera and Vivaldi also work). Chrome's built-in translator and AI summaries need Chrome 138 or newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer, and file transcription also works in current Firefox. The Web Studio also runs in other current browsers and installs as an app on phones, tablets and desktop. Hy-MT3 translation runs on WebGPU and is selected automatically when the built-in translator isn't available; without WebGPU, Chrome's built-in translator is used. Speech models also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed."
                 }
               },
               {
@@ -165,7 +163,15 @@
                 "name": "Can I use Studio without installing the extension?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Yes. The Web Studio at /studio/ runs the free plan directly in Chrome: two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month, three AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro is bought and activated in the Chrome extension. Your files stay on your device either way."
+                  "text": "Yes. The Web Studio at /studio/ runs directly in the browser — no extension needed. It works in current Chrome, Edge, Firefox and other desktop browsers and can be installed as an app on phones, tablets and desktop: two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month, three AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro can be bought in the browser on the account page, or restored with a licence key from the extension. Your files stay on your device either way."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I use Brevier Studio on a phone or tablet?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Open the Web Studio and install it as an app: in Chrome on Android (or ChromeOS and desktop) choose Install app in the Studio header; on iPhone and iPad open it in Safari and choose Share, then Add to Home Screen. It runs the free plan, files are processed on this device, and the installed app opens offline after the first visit. The speech model downloads once (about 442–588 MB) and works best on recent devices with enough memory."
                 }
               },
               {
@@ -173,7 +179,7 @@
                 "name": "Does Brevier work offline?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "After the first model download, yes. Models are cached locally and reused — roughly 442–588 MB depending on the speech model, plus about 121–398 MB if you turn on speaker detection. The Web Studio caches its models the same way; the page itself still needs a connection the first time it loads."
+                  "text": "After the first model download, yes. Models are cached locally and reused — roughly 442–588 MB depending on the speech model, plus about 121–398 MB if you turn on speaker detection. The Web Studio caches its models the same way; install it as an app to open its shell without a connection (the first load and model download still need one)."
                 }
               },
               {
@@ -237,7 +243,7 @@
                 "name": "What is Brevier Pro?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month, one run a month of playback while transcribing, video captions for two recorded videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
+                  "text": "Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year, or a one-time €99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing shows the customer's local currency at checkout. Monthly and yearly plans include a 7-day free trial: a card is required and the plan renews automatically until cancelled. The free plan includes two Studio file transcriptions a month, one run a month of playback while transcribing, video captions for two recorded videos a day, two transcript translations a month and three AI summaries a month shared by Studio and Notes, with local history and every export free. Brevier Pro adds unlimited transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions, all 39 languages, bilingual captions and live on-device translation remain free."
                 }
               },
               {
@@ -245,7 +251,7 @@
                 "name": "How is Brevier funded?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Live captions are free. Brevier Pro subscriptions fund development of the on-device speech models. Existing yearly Patrons keep Brevier Pro access at their current price. Checkout is handled by ExtensionPay."
+                  "text": "Live captions are free. Brevier Pro subscriptions and lifetime purchases fund development of the on-device speech models. Brevier is sold by its developer, not Google or Microsoft; Stripe handles checkout and billing."
                 }
               },
               {
@@ -335,7 +341,7 @@
               >
               <a class="btn btn-secondary btn-lg" href="studio/">Try Web Studio free</a>
             </div>
-            <p class="cta-note">Live captions and caption translation free · Brevier Pro optional · Desktop Chrome 131+ · Edge, Brave, Opera, Vivaldi · Firefox Web Studio</p>
+            <p class="cta-note">Live captions and caption translation free · Brevier Pro optional · Desktop Chrome 131+ · Edge, Brave, Opera, Vivaldi · Firefox, Safari, phones: Web Studio app</p>
             <ul class="check-list">
               <li>All 39 languages, free forever</li>
               <li>Bilingual captions: original + translation</li>
@@ -416,7 +422,7 @@
             <article class="card">
               <h3>Three on-device speech models</h3>
               <p>
-                Haas JA, Parakeet TDT, and Rumble-2-Flash all run inside Chrome with WebAssembly and WebGPU. Auto
+                Cohere Transcribe 2 Nano, Parakeet TDT, and Rumble-2-Flash all run inside Chrome with WebAssembly and WebGPU. Auto
                 picks the best speech model for the language and switches if one cannot load.
               </p>
             </article>
@@ -619,19 +625,22 @@
             </p>
             <ul class="check-list">
               <li>Free plan: 2 file transcriptions a month, 1 run a month of playback while transcribing, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes</li>
-              <li>Brevier Pro: unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries — €4.99/month or €44.99/year, with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL</li>
+              <li>Brevier Pro: unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries — €4.99/month or €44.99/year, or €99.99 once for lifetime access (local currency shown at checkout)</li>
               <li>Choose a speech model or let Auto pick the best one for the language</li>
               <li>Optional on-device speaker detection labels who is speaking; rename speakers before export</li>
               <li>Queue several files; each finished transcript is saved to local history</li>
               <li>Local history and TXT, SRT, Markdown or VTT export free</li>
               <li>Supports MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video; only the audio track is read</li>
               <li>Combine transcripts split across files, in the order you choose. Original files are never copied into storage.</li>
+              <li>Installable web app: install Brevier Studio from your browser on desktop and Android, or add it to the Home Screen on iPhone and iPad; its shell opens offline after the first visit</li>
             </ul>
             <div class="cta-row">
               <a class="btn btn-secondary" href="studio/">Open Web Studio — free</a>
             </div>
             <p class="cta-note">
-              No extension needed for the free plan. Brevier Pro is bought and activated in the Chrome extension.
+              No extension needed — the Web Studio works in Chrome, Edge, Firefox and other current
+              desktop browsers, and installs as an app on phones, tablets and desktop. Brevier Pro can also be bought
+              in the browser on the account page, or restored with a licence key from the extension.
             </p>
           </div>
         </div>
@@ -641,23 +650,26 @@
         <div class="container">
           <h2>Three on-device speech models. 39 languages.</h2>
           <p class="section-lead">
-            Auto routes each language to the best measured speech model — Haas JA for Japanese, Parakeet TDT for its
-            25 European languages and Rumble-2-Flash for the other 13 — and falls back automatically if one cannot load.
-            Everything runs inside Chrome: models are downloaded once and cached for offline use. All three speech models use WebGPU when available and fall back to CPU transcription; WebGPU is recommended for live
-            speed.
+            Auto routes each language to the best measured speech model — Cohere Transcribe 2 Nano for Japanese,
+            Korean, Chinese, Vietnamese and Arabic, Parakeet TDT for its 25 European languages and Rumble-2-Flash
+            for the other 9 — and falls back automatically if one cannot load. Everything runs inside Chrome:
+            models are downloaded once and cached for offline use. All three speech models use WebGPU when
+            available and fall back to CPU transcription; WebGPU is recommended for live speed.
           </p>
           <div class="engine-grid">
             <article class="card engine">
-              <span class="chip solid">Japanese</span>
-              <h3>Haas JA</h3>
+              <span class="chip solid">14 languages</span>
+              <h3>Cohere Transcribe 2 Nano</h3>
               <p>
-                Japanese only. Our most accurate Japanese model, with live text about a second after speech
-                starts and the final line at sentence end.
+                Our most accurate Japanese, Korean, Chinese, Vietnamese and Arabic model, with 14 languages in
+                all. Live text within a couple of seconds on WebGPU.
               </p>
               <div class="chip-row">
                 <span class="chip">Japanese</span>
-                <span class="chip">≈1.0 GB once</span>
-                <span class="chip">Live text</span>
+                <span class="chip">Korean</span>
+                <span class="chip">Chinese</span>
+                <span class="chip">Arabic</span>
+                <span class="chip">≈322 MB once</span>
               </div>
             </article>
             <article class="card engine">
@@ -665,7 +677,7 @@
               <h3>Parakeet TDT</h3>
               <p>
                 A multilingual transducer for 25 European languages — English, German, French, Spanish, Italian,
-                Greek, and more. Fast, accurate, and about 442 MB.
+                Greek, and more. Fast, accurate, and about 403 MB.
               </p>
               <div class="chip-row">
                 <span class="chip">English</span>
@@ -680,8 +692,8 @@
               <span class="chip solid">30 languages</span>
               <h3>Rumble-2-Flash</h3>
               <p>
-                One fast model for Chinese, Korean, Arabic, Hindi, Turkish, and more &mdash; including the languages
-                Haas JA and Parakeet TDT do not cover. About 556 MB on WebGPU (588 MB on CPU), with live text
+                One fast model for Hindi, Turkish, Thai, and more &mdash; including the languages
+                Cohere and Parakeet TDT do not cover. About 556 MB on WebGPU (588 MB on CPU), with live text
                 typically a couple of seconds after speech starts.
               </p>
               <div class="chip-row">
@@ -735,13 +747,10 @@
                 <h3>Brevier Pro</h3>
                 <span class="price-support-tag">Support Development</span>
               </div>
-              <div class="price-currency">
-                <span>Prices in</span>
-                <select id="priceCurrencySelect" class="price-currency-select" aria-label="Currency"></select>
-              </div>
-              <p class="price"><b data-price-monthly>€4.99</b> <span>per month</span></p>
-              <p class="price-note">Or <span data-price-yearly>€44.99</span> per year · save ~25%</p>
-              <p class="price-note">Or <b data-price-lifetime>€99.99</b> once for lifetime access</p>
+              <p class="price"><b>€4.99</b> <span>per month</span></p>
+              <p class="price-note">Or <b>€44.99</b> per year · save ~25%</p>
+              <p class="price-note">Or <b>€99.99</b> once for lifetime access</p>
+              <p class="price-note">7-day free trial on monthly and yearly plans; card required, renews automatically.</p>
               <p class="price-support-note">Buying Brevier Pro supports development of the project.</p>
               <ul>
                 <li>Unlimited Studio transcriptions and playback while transcribing</li>
@@ -749,18 +758,10 @@
                 <li>Unlimited transcript translations (Hy-MT3 or Chrome's built-in translator)</li>
                 <li>Unlimited AI summaries for Studio and Notes, with styles, length, focus and formatted HTML reports</li>
               </ul>
-              <a
-                class="btn btn-secondary"
-                href="https://chromewebstore.google.com/detail/brevier-%E2%80%94-private-live-ca/jfljjchlfbijcnbkagkiolngfebljapa"
-                target="_blank"
-                rel="noopener noreferrer"
-                data-store-pro
-                >Get Brevier Pro</a
-              >
+              <a class="btn btn-secondary" href="account/" data-account-link>Get Brevier Pro</a>
             </article>
           </div>
-          <p class="section-footnote">Already on the old yearly Patron plan? Brevier Pro is included at your current price.</p>
-          <p class="section-footnote">The extension detects your currency from your browser's time zone and region and charges it (EUR, USD, GBP, CAD, AUD, CNY, JPY, INR, KRW or BRL); if your local currency is not one of those, it shows the nearest familiar one — EUR in Europe, AUD in New Zealand and the Pacific, USD elsewhere. You can swap it on the pricing card or in the checkout dialog. Brevier is sold by its developer, not Google; ExtensionPay and Stripe handle checkout. Monthly and yearly Brevier Pro plans renew until cancelled; the lifetime plan (€99.99 in EUR, local pricing in the same currencies, $113.99 USD in Korea) is a one-time payment. A 7-day free trial is available in the extension: no card required, confirmed by email. Refund requests are reviewed case by case within 14 days — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote">Prices are in EUR. Stripe Adaptive Pricing automatically shows your local currency at checkout. Brevier is sold by its developer, not Google; Stripe handles checkout and billing. Monthly and yearly Brevier Pro plans include a 7-day free trial (card required) and renew automatically until cancelled; the lifetime plan (€99.99) is a one-time payment. The same licence key works in the extension and the Web Studio; manage or cancel from the account page or the extension popup. Refund requests are reviewed case by case within 14 days — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 
@@ -798,7 +799,8 @@
               Desktop Chrome 131 or newer for the extension (current Chromium-based desktop browsers such as Edge,
               Brave, Opera and Vivaldi also work). Chrome's built-in translator and AI summaries need Chrome 138 or
               newer; in the Web Studio, built-in AI summaries need Chrome 148 or newer, and file transcription also
-              works in current Firefox. Hy-MT3 translation runs on WebGPU and is selected automatically when the
+              works in current Firefox. The Web Studio also runs in other current browsers and installs as an app on
+              phones, tablets and desktop. Hy-MT3 translation runs on WebGPU and is selected automatically when the
               built-in translator isn't available; without WebGPU, Chrome's built-in translator is used. Speech models also prefer WebGPU and fall back to CPU. WebGPU is recommended for live speed.
             </p>
           </details>
@@ -824,10 +826,24 @@
           <details>
             <summary>Can I use Studio without installing the extension?</summary>
             <p>
-              Yes. The <a href="studio/">Web Studio</a> at /studio/ runs the free plan directly in Chrome: two file
-              transcriptions a month, one run a month of playback while transcribing, two transcript translations a month, three
-              AI summaries a month shared by Studio and Notes, local history and every export. Brevier Pro is bought
-              and activated in the Chrome extension. Your files stay on your device either way.
+              Yes. The <a href="studio/">Web Studio</a> at /studio/ runs the free plan directly in the browser — no
+              extension needed. It works in current Chrome, Edge, Firefox and other desktop browsers and can be
+              installed as an app on phones, tablets and desktop: two file transcriptions a month, one run a month of
+              playback while transcribing, two transcript translations a month, three AI summaries a month shared by
+              Studio and Notes, local history and every export. Brevier Pro can also be bought on the
+              <a href="account/">account page</a> in this browser, or restored there with a licence key from the
+              extension. Your files stay on your device either way.
+            </p>
+          </details>
+
+          <details>
+            <summary>Can I use Brevier Studio on a phone or tablet?</summary>
+            <p>
+              Yes. Open the <a href="studio/">Web Studio</a> and install it as an app: in Chrome on Android (or
+              ChromeOS and desktop) choose <strong>Install app</strong> in the Studio header; on iPhone and iPad open
+              it in Safari and choose Share, then Add to Home Screen. It runs the free plan, files are processed on
+              this device, and the installed app opens offline after the first visit. The speech model downloads once
+              (about 442–588 MB) and works best on recent devices with enough memory.
             </p>
           </details>
 
@@ -836,8 +852,8 @@
             <p>
               After the first model download, yes. Models are cached locally and reused — roughly 442–588 MB
               depending on the speech model, plus about 121–398 MB if you turn on speaker detection. The Web
-              Studio caches its models the same way; the page itself still needs a connection the first time it
-              loads.
+              Studio caches its models the same way; install it as an app to open its shell without a connection
+              (the first load and model download still need one).
             </p>
           </details>
 
@@ -914,13 +930,14 @@
             <summary>What is Brevier Pro?</summary>
             <p>
               Brevier Pro is the optional paid upgrade for transcription and notes: €4.99 per month or €44.99 per year,
-              with local pricing in USD, GBP, CAD, AUD, CNY, JPY, INR, KRW and BRL, or a one-time lifetime purchase
-              priced in local currencies (€99.99 in EUR; $113.99 USD in Korea). A 7-day free trial is available in the
-              extension (no card; confirmed by email). The free plan includes two Studio file transcriptions a month,
+              or a one-time €99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing shows your local
+              currency at checkout. Monthly and yearly plans include a 7-day free trial: a card is required and the
+              plan renews automatically until cancelled. The free plan includes two Studio file transcriptions a month,
               one run a month of playback while transcribing, video captions for two recorded videos a day, two transcript translations
               a month and three AI summaries a month shared by Studio and Notes, with local history and every export
               free. Brevier Pro adds unlimited transcriptions, playback while transcribing, video captions for recorded videos, transcript
-              translations and AI summaries, plus styles, length, focus and formatted HTML reports. Live captions,
+              translations and AI summaries, plus styles, length, focus and formatted HTML reports. Buy or restore it on
+              the account page; the same licence key works in the extension and the Web Studio. Live captions,
               all 39 languages, bilingual captions and
               live on-device translation remain free.
             </p>
@@ -929,8 +946,8 @@
           <details>
             <summary>How is Brevier funded?</summary>
             <p>
-              Live captions are free. Brevier Pro subscriptions fund development of the on-device speech models.
-              Existing yearly Patrons keep Brevier Pro access at their current price. Checkout is handled by ExtensionPay.
+              Live captions are free. Brevier Pro subscriptions and lifetime purchases fund development of the
+              on-device speech models. Brevier is sold by its developer, not Google; Stripe handles checkout and billing.
             </p>
           </details>
 
@@ -995,53 +1012,6 @@
         </div>
       </div>
     </footer>
-
-    <dialog
-      class="pro-dialog"
-      id="proDialog"
-      aria-labelledby="proDialogHeading"
-      aria-describedby="proDialogLead"
-    >
-      <form method="dialog" class="pro-dialog-dismiss">
-        <button class="pro-dialog-close" type="submit" aria-label="Close">×</button>
-      </form>
-      <span class="pro-dialog-tag">Support Development</span>
-      <h2 id="proDialogHeading" tabindex="-1">Choose your plan</h2>
-      <p class="pro-dialog-lead" id="proDialogLead">
-        Buying Brevier Pro supports development and removes the free-plan limits. Live captions stay free.
-      </p>
-      <div class="pro-dialog-currency-row">
-        <label class="pro-dialog-currency" for="proDialogCurrencySelect">
-          <span>Prices in</span>
-          <select id="proDialogCurrencySelect" class="price-currency-select" aria-label="Currency"></select>
-        </label>
-      </div>
-      <div class="pro-dialog-plans">
-        <button id="proDialogMonthly" class="pro-plan" type="button">
-          <span class="pro-plan-head"><span class="pro-plan-name">Monthly</span></span>
-          <strong id="proDialogMonthlyPrice" class="pro-plan-price"></strong>
-          <span class="pro-plan-term">per month</span>
-          <span class="pro-plan-action">Choose Monthly</span>
-        </button>
-        <button id="proDialogYearly" class="pro-plan is-featured" type="button">
-          <span class="pro-plan-head">
-            <span class="pro-plan-name">Yearly</span>
-            <span class="pro-plan-badge">Save ~25%</span>
-          </span>
-          <strong id="proDialogYearlyPrice" class="pro-plan-price"></strong>
-          <span class="pro-plan-term">per year</span>
-          <span id="proDialogYearlyMonthly" class="pro-plan-monthly"></span>
-          <span class="pro-plan-action">Choose Yearly</span>
-        </button>
-      </div>
-      <button id="proDialogLifetime" class="pro-dialog-lifetime" type="button">
-        <span class="pro-plan-name">Lifetime</span>
-        <strong id="proDialogLifetimePrice">€99.99</strong>
-        <span>one-time · keep Brevier Pro forever</span>
-      </button>
-      <p class="pro-dialog-support">Your purchase directly funds Brevier's development.</p>
-      <p class="pro-dialog-note">Checkout opens in the Brevier extension with Stripe. Recurring plans can be cancelled anytime.</p>
-    </dialog>
 
     <dialog class="shot-dialog" aria-label="Full-size screenshot">
       <form method="dialog">

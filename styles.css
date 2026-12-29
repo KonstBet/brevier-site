@@ -269,6 +269,47 @@ ol {
   color: var(--accent-hover);
 }
 
+/* Web Studio app hint (shown by site.js on phones and non-Chromium browsers) */
+
+.web-studio-hint {
+  background: rgba(14, 165, 233, 0.12);
+  border-bottom: 1px solid rgba(14, 165, 233, 0.3);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.web-studio-hint-inner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  text-align: center;
+}
+
+.web-studio-hint-inner > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.web-studio-hint strong {
+  color: var(--accent-hover);
+}
+
+.web-studio-hint-close {
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.web-studio-hint-close:hover {
+  color: var(--text-heading);
+}
+
 /* Buttons */
 
 .btn {
@@ -475,7 +516,7 @@ ol {
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.14);
   color: var(--support-hover);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -596,7 +637,7 @@ ol {
   border-radius: 999px;
   background: var(--support);
   color: var(--on-support);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 750;
   white-space: nowrap;
 }
@@ -982,7 +1023,7 @@ main[id] {
   border-radius: 999px;
   background: rgba(245, 158, 11, 0.14);
   color: var(--support-hover);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 750;
   letter-spacing: 0.05em;
   text-transform: uppercase;
