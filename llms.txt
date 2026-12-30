@@ -36,7 +36,7 @@ Chrome Web Store: https://chromewebstore.google.com/detail/brevier-%E2%80%94-pri
 
 - Free: live captions, all 39 languages, bilingual captions, both translators, every appearance setting, video captions for 2 recorded videos a day, 2 Studio file transcriptions a month, 1 run a month of playback while transcribing, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes, unlimited notes, local history and every export.
 - Brevier Pro: unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports.
-- Pricing: ?4.99/month, ?44.99/year or a one-time ?99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing shows local currency at checkout. Monthly and yearly plans include a 7-day free trial (card required, auto-renews until cancelled). Stripe handles checkout and billing; Brevier is sold by its developer, not Google or Microsoft.
+- Pricing: €4.99/month, €44.99/year or a one-time €99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing shows local currency at checkout. Signing in with an email one-time code starts a 7-day free trial with no card needed; after 7 days choose a monthly or yearly plan to keep Brevier Pro. Monthly and yearly plans renew automatically until cancelled once purchased. Stripe handles checkout and billing; Brevier is sold by its developer, not Google or Microsoft.
 - Brevier Pro can be bought in the browser on /account/ or from the extension popup, Sign in with the same email in both to unlock Pro; the Web Studio at /studio/ uses that email account and can be installed as an app.
 
 ## Requirements

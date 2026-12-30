@@ -3,11 +3,12 @@
  *
  * Customers sign in with an email one-time code. The session token and
  * account live in this origin's localStorage; the Worker holds the entitlement
- * keyed by the verified email. Clicking a plan or Sign in replaces the plans
+ * keyed by the verified email and starts the 7-day email trial on first
+ * verification. Clicking a plan while signed out or Sign in replaces the plans
  * with a focused in-page step: email address first, then the 6-digit code.
- * After verification a plan flow opens the Stripe Payment Link for the
- * signed-in account, and the account section shows the current plan and the
- * Stripe Customer Portal button for subscriptions.
+ * Signed-in visitors click a plan to open the Stripe Payment Link directly;
+ * the account section shows the current plan and the Stripe Customer Portal
+ * button for subscriptions.
  */
 (function () {
   'use strict';
@@ -28,6 +29,7 @@
 
   const $ = (id) => document.getElementById(id);
   const statusPill = $('statusPill');
+  const pageLead = $('pageLead');
   const signedOutView = $('signedOutView');
   const signedInView = $('signedInView');
   const signedInTitle = $('signedInTitle');
@@ -52,9 +54,6 @@
   const flowDotEmail = $('flowDotEmail');
   const flowDotCode = $('flowDotCode');
   const planSummary = $('planSummary');
-  const planSummaryName = $('planSummaryName');
-  const planSummaryPrice = $('planSummaryPrice');
-  const planSummaryBadge = $('planSummaryBadge');
   const flowTitle = $('flowTitle');
   const flowDetail = $('flowDetail');
   const authForm = $('authForm');
@@ -78,7 +77,6 @@
   }
   let entitlement = token !== null ? readCache() : null;
   let flowOpen = false;
-  let modalPlan = null;
   let pendingEmail = '';
   let step = 'email';
   let flowRun = 0;
@@ -117,12 +115,6 @@
     return CODE_PATTERN.test(trimmed) ? trimmed : null;
   }
 
-  function formatPrice(amountEur) {
-    const currency = window.BrevierCurrency;
-    if (currency && typeof currency.format === 'function') return currency.format(amountEur);
-    return '€' + amountEur.toFixed(2);
-  }
-
   function updateCurrencyCopy() {
     if (!planFootnoteCurrency) return;
     const display = window.BrevierCurrency && window.BrevierCurrency.get
@@ -132,20 +124,6 @@
       display && display.approximate
         ? `Prices shown in ${display.currency} are approximate — Stripe Checkout shows the final amount.`
         : 'Prices in EUR — local currency shown at checkout.';
-  }
-
-  function planMeta(planId) {
-    if (planId === 'lifetime') {
-      return { name: 'Lifetime', price: `${formatPrice(99.99)} one-time`, badge: '' };
-    }
-    if (planId === 'yearly') {
-      return {
-        name: 'Yearly',
-        price: `${formatPrice(44.99)} / year`,
-        badge: '7 days free · save ~25%',
-      };
-    }
-    return { name: 'Monthly', price: `${formatPrice(4.99)} / month`, badge: '7 days free' };
   }
 
   function checkoutUrlFor(planId) {
@@ -386,32 +364,16 @@
   }
 
   function renderFlow() {
-    const meta = modalPlan ? planMeta(modalPlan) : null;
     const codeStep = step === 'code';
-    const signInFlow = meta === null;
+    planSummary.classList.add('hidden');
+    flowStepCheckout.classList.add('hidden');
 
-    planSummary.classList.toggle('hidden', signInFlow);
-    if (meta) {
-      planSummaryName.textContent = meta.name;
-      planSummaryPrice.textContent = meta.price;
-      planSummaryBadge.textContent = meta.badge;
-      planSummaryBadge.classList.toggle('hidden', meta.badge === '');
-    }
-
-    flowBack.textContent = signInFlow ? '← Back' : '← Change plan';
-    flowTitle.textContent = codeStep
-      ? 'Check your email'
-      : signInFlow
-        ? 'Sign in'
-        : `Continue with ${meta.name}`;
+    flowBack.textContent = '← Back';
+    flowTitle.textContent = codeStep ? 'Check your email' : 'Sign in with your email';
     flowDetail.textContent = codeStep
-      ? `We sent a 6-digit code to ${pendingEmail}.` +
-        (signInFlow ? '' : ' Enter it to open secure checkout.')
-      : signInFlow
-        ? "Enter your email and we'll send you a 6-digit code."
-        : "Enter your email. We'll send you a 6-digit code, then open secure checkout.";
+      ? `We sent a 6-digit code to ${pendingEmail}.`
+      : "Enter your email and we'll send you a 6-digit code. New accounts start a 7-day free trial — no card needed.";
 
-    flowStepCheckout.classList.toggle('hidden', signInFlow);
     flowStepEmail.classList.toggle('is-current', !codeStep);
     flowStepEmail.classList.toggle('is-done', codeStep);
     flowStepCode.classList.toggle('is-current', codeStep);
@@ -429,7 +391,7 @@
     authEmailStep.classList.toggle('hidden', codeStep);
     authCodeStep.classList.toggle('hidden', !codeStep);
     authCodeActions.classList.toggle('hidden', !codeStep);
-    verifyCodeButton.textContent = signInFlow ? 'Verify' : 'Verify and continue';
+    verifyCodeButton.textContent = 'Verify';
     paintAuthNote();
     setBusy(busy);
   }
@@ -437,7 +399,6 @@
   function resetFlowState() {
     flowRun += 1;
     flowOpen = false;
-    modalPlan = null;
     pendingEmail = '';
     step = 'email';
     authMessage = '';
@@ -448,9 +409,8 @@
     codeInput.value = '';
   }
 
-  function openFlow(planId) {
+  function openFlow() {
     if (signedIn() || busy || flowOpen) return;
-    modalPlan = planId || null;
     flowOpen = true;
     flowRun += 1;
     pendingEmail = '';
@@ -476,8 +436,7 @@
 
   function closeFlow(fromPopState = false) {
     if (!flowOpen) return;
-    const plan = modalPlan;
-    const returnTarget = plan ? document.querySelector(`[data-plan="${plan}"]`) : signInButton;
+    const returnTarget = signInButton;
     resetFlowState();
     flowCard.classList.add('hidden');
     render();
@@ -508,6 +467,9 @@
     const signed = signedIn();
     signedOutView.classList.toggle('hidden', signed);
     signedInView.classList.toggle('hidden', !signed);
+    pageLead.textContent = signed
+      ? 'Your Brevier Pro plan, trial and subscription in one place.'
+      : 'Sign in with your email to start your 7-day free trial — no card needed. Choose a plan anytime to keep Brevier Pro.';
 
     if (!signed) {
       setPill('Signed out', '');
@@ -544,7 +506,9 @@
       const days = trialDaysLeft(entitlement, now);
       setPill('Free trial', 'trial');
       signedInTitle.textContent = `Free trial · ${days} ${days === 1 ? 'day' : 'days'} left`;
-      signedInDetail.textContent = 'All Pro features are unlocked.';
+      signedInDetail.textContent = subscriber
+        ? 'All Pro features are unlocked.'
+        : 'All Pro features are unlocked. Choose a plan to keep Brevier Pro.';
     } else if (pro) {
       setPill('Active', 'pro');
       if (nickname === 'lifetime') {
@@ -575,7 +539,9 @@
 
     manageButton.classList.toggle('hidden', !subscriber);
     manageButton.disabled = false;
-    plansCard.classList.toggle('hidden', pro || subscriber);
+    // Email-trial accounts have no Stripe subscription yet, so keep plans
+    // visible to let them pay early; paid, lifetime and Stripe-trial accounts hide them.
+    plansCard.classList.toggle('hidden', subscriber || (pro && !trial));
     paintPlanLinks();
   }
 
@@ -632,10 +598,9 @@
       return;
     }
     const runId = flowRun;
-    const plan = modalPlan;
     setBusy(true);
     showAuthNote('Verifying…');
-    let outcome = null;
+    let verified = false;
     try {
       const data = await api('/v1/auth/verify-code', { method: 'POST', body: { email, code } });
       if (runId !== flowRun || !flowOpen) return;
@@ -663,47 +628,20 @@
         // Storage can be blocked; the page keeps working for this visit.
       }
       writeCache(entitlement);
-      const now = Date.now();
-      if (plan !== null) {
-        if (hasPro(entitlement, now) || entitlement.subscriber) {
-          outcome = { kind: 'existing' };
-        } else {
-          outcome = { kind: 'checkout', url: checkoutUrlFor(plan) };
-        }
-      } else {
-        outcome = { kind: 'signed-in' };
-      }
+      verified = true;
     } catch (error) {
       if (runId !== flowRun || !flowOpen) return;
       showAuthNote(error.message || 'That code is invalid or has expired. Request a new code.', 'error');
     }
     if (runId !== flowRun || !flowOpen) return;
 
-    if (outcome && outcome.kind === 'checkout') {
-      setBusy(false);
-      showAuthNote('Signed in. Opening secure checkout…', 'ok');
-      renderFlow();
-      window.location.href = outcome.url;
-      return;
-    }
-
     setBusy(false);
-    if (outcome) {
+    if (verified) {
       loadError = null;
       paidFollowUp = '';
-      if (outcome.kind === 'existing') {
-        const now = Date.now();
-        showStatusNote(
-          hasPro(entitlement, now)
-            ? 'You already have Brevier Pro — no need to buy again.'
-            : 'You already have a Brevier subscription — use Manage subscription below.',
-          'ok'
-        );
-      } else {
-        showStatusNote('', '');
-      }
+      showStatusNote('', '');
       closeFlow();
-      if (outcome.kind === 'signed-in' && params.has('paid')) void pollAfterCheckout();
+      if (params.has('paid')) void pollAfterCheckout();
     } else {
       renderFlow();
       if (authMessageKind === 'error') {
@@ -873,7 +811,7 @@
     if (busy) return;
     closeFlow();
   });
-  signInButton.addEventListener('click', () => openFlow(null));
+  signInButton.addEventListener('click', () => openFlow());
   signOutButton.addEventListener('click', signOut);
   refreshButton.addEventListener('click', () => {
     if (refreshing || confirming) return;
@@ -886,9 +824,7 @@
       if (signedIn()) return;
       event.preventDefault();
       if (busy || flowOpen) return;
-      const planId = tile.getAttribute('data-plan');
-      if (!planId) return;
-      openFlow(planId);
+      openFlow();
     });
   }
   window.addEventListener('popstate', () => {

@@ -3,6 +3,7 @@
   "name": "Brevier Studio",
   "short_name": "Brevier",
   "description": "Private on-device transcription of audio and video files in your browser. Free plan, no uploads.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -30,6 +31,15 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/studio-wide.png",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Brevier Studio transcribing a video while showing timed captions"
     }
   ]
 }

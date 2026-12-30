@@ -464,6 +464,11 @@ function isTrialActive(state, now = Date.now()) {
 function hasProAccess(state, now = Date.now()) {
   return state.status === "pro" || isTrialActive(state, now);
 }
+function trialIsAvailable(state) {
+  if (state === null || state === void 0) return true;
+  if (state.status === "pro" || state.subscriber) return false;
+  return state.trialStartedAt === 0 && state.paidAt === 0;
+}
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
@@ -1064,11 +1069,27 @@ function recordSupportActivityInState(state, elapsedMs, now = Date.now(), live =
   if (next === state) return state;
   return withDue(next, now);
 }
-const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free. Brevier Pro includes a 7-day free trial (card required).";
+const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free.";
+const PRO_PROMPT_TRIAL = "Brevier Pro starts with a 7-day free trial — sign in with your email, no card needed.";
 const PRO_REMINDER_COPY = {
-  live: PRO_PROMPT_BODY,
-  preloaded: PRO_PROMPT_BODY,
-  studio: PRO_PROMPT_BODY
+  live: {
+    title: "Live captions stay free",
+    tag: "Brevier Pro",
+    body: "Unlimited recorded-video captions, file transcripts and AI summaries.",
+    trial: "7 days free — no card."
+  },
+  preloaded: {
+    title: "Brevier Pro",
+    tag: "Support Development",
+    body: PRO_PROMPT_BODY,
+    trial: PRO_PROMPT_TRIAL
+  },
+  studio: {
+    title: "Brevier Pro",
+    tag: "Support Development",
+    body: PRO_PROMPT_BODY,
+    trial: PRO_PROMPT_TRIAL
+  }
 };
 const HOST_ID = "brevier-pro-toast-host";
 const STYLES = `
@@ -1121,6 +1142,15 @@ const STYLES = `
     line-height: 1.45;
     color: #cbd5e1;
   }
+  .copy,
+  .trial {
+    display: block;
+  }
+  .trial {
+    margin-top: 4px;
+    color: #fbbf24;
+    font-weight: 650;
+  }
   .head {
     display: flex;
     flex-wrap: wrap;
@@ -1164,6 +1194,19 @@ const STYLES = `
     font-weight: 700;
   }
   .upgrade:hover { background: #fcd34d; }
+  .later {
+    padding: 6px 10px;
+    border: 1px solid rgba(148, 163, 184, 0.38);
+    border-radius: 7px;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .later:hover {
+    background: rgba(148, 163, 184, 0.14);
+    color: #f8fafc;
+  }
   .dismiss {
     position: absolute;
     top: 7px;
@@ -1272,6 +1315,7 @@ class ProToast {
           <span class="support-tag">Support Development</span>
         </div>
         <span class="copy"></span>
+        <span class="trial"></span>
       </div>
       <button
         class="info pro-info-toggle"
@@ -1282,20 +1326,25 @@ class ProToast {
       >${PRO_INFO_ICON_SVG}</button>
       <button class="dismiss" type="button" aria-label="Dismiss Brevier Pro message">×</button>
       <div class="actions">
-        <button class="upgrade" type="button">Get Brevier Pro</button>
+        <button class="upgrade" type="button">See Brevier Pro</button>
+        <button class="later" type="button">Not now</button>
       </div>
     `;
     root.append(style, this.toastEl);
     this.titleEl = this.find(".title");
+    this.tagEl = this.find(".support-tag");
     this.bodyEl = this.find(".copy");
+    this.trialEl = this.find(".trial");
     this.barEl = this.find(".bar span");
     this.upgradeButton = this.find(".upgrade");
+    this.laterButton = this.find(".later");
     this.dismissButton = this.find(".dismiss");
     this.infoButton = this.find(".info");
     this.upgradeButton.addEventListener("click", () => {
       this.hide();
       this.onUpgrade();
     });
+    this.laterButton.addEventListener("click", () => this.hide());
     this.dismissButton.addEventListener("click", () => this.hide());
     this.infoButton.addEventListener("click", () => this.openInfoDialog());
     this.toastEl.addEventListener("pointerenter", () => {
@@ -1324,9 +1373,12 @@ class ProToast {
   hostEl;
   toastEl;
   titleEl;
+  tagEl;
   bodyEl;
+  trialEl;
   barEl;
   upgradeButton;
+  laterButton;
   dismissButton;
   infoButton;
   timer = null;
@@ -1365,8 +1417,11 @@ class ProToast {
     });
   }
   show(feature, topOffset = 12) {
-    this.titleEl.textContent = "Brevier Pro";
-    this.bodyEl.textContent = PRO_REMINDER_COPY[feature];
+    const copy = PRO_REMINDER_COPY[feature];
+    this.titleEl.textContent = copy.title;
+    this.tagEl.textContent = copy.tag;
+    this.bodyEl.textContent = copy.body;
+    this.trialEl.textContent = copy.trial;
     this.hostEl.style.setProperty("--toast-top", `${Math.max(12, Math.round(topOffset))}px`);
     this.infoOpen = false;
     this.hovered = false;
@@ -1616,6 +1671,15 @@ function startSupportActivityTicker(options2) {
   let lastAt = 0;
   let busy2 = false;
   let active = false;
+  let stopped = false;
+  const claimAndShow = async (feature) => {
+    if (stopped || !options2.canShow()) return false;
+    const request = { type: "support:claim" };
+    const reply = await chrome.runtime.sendMessage(request);
+    if (stopped || reply?.show !== true || !options2.canShow()) return false;
+    options2.onReminder(feature);
+    return true;
+  };
   const tick = async () => {
     if (!active || busy2) return;
     const now = Date.now();
@@ -1624,12 +1688,11 @@ function startSupportActivityTicker(options2) {
     if (elapsed <= 0) return;
     busy2 = true;
     try {
-      const state = await recordSupportActivity(elapsed, options2.feature() === "live");
+      const feature = options2.feature();
+      const state = await recordSupportActivity(elapsed, feature === "live");
       if (!active || !state.pro.due || !options2.canShow()) return;
-      const request = { type: "support:claim" };
-      const reply = await chrome.runtime.sendMessage(request);
-      if (!active || reply?.show !== true || !options2.canShow()) return;
-      options2.onReminder(options2.feature());
+      if (options2.deferReminder?.(feature) === true) return;
+      await claimAndShow(feature);
     } catch {
     } finally {
       busy2 = false;
@@ -1649,7 +1712,15 @@ function startSupportActivityTicker(options2) {
       lastAt = Date.now();
       timer = globalThis.setInterval(() => void tick(), SUPPORT_ACTIVITY_TICK_MS);
     },
+    async remindIfDue(feature) {
+      try {
+        return await claimAndShow(feature ?? options2.feature());
+      } catch {
+        return false;
+      }
+    },
     stop() {
+      stopped = true;
       active = false;
       clear();
     }
@@ -2225,7 +2296,7 @@ function describeSummaryCard(input) {
     detail = "Chrome is downloading it once.";
   } else if (!allowed) {
     status = `You've used this month's ${quota.limit} free ${noun}.`;
-    detail = `Resets ${reset}. Brevier Pro removes the limit.`;
+    detail = input.trialAvailable === false ? `Resets ${reset}. Brevier Pro removes the limit — choose a plan to keep Pro.` : `Resets ${reset}. Brevier Pro removes the limit — start a 7-day free trial, no card needed.`;
   } else if (failed) {
     status = "Couldn't write the summary.";
     detail = "Try again, or use a shorter transcript.";
@@ -3859,7 +3930,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Cx-0QcH3.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D54p-DOT.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -5041,7 +5112,6 @@ class HistoryView {
 }
 const BILLING_API_ORIGIN = "https://brevier-api.brevier-payments.workers.dev";
 const BILLING_ACCOUNT_URL = "https://konstbet.github.io/brevier-site/account/";
-const TRIAL_DAYS = 7;
 const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1e3;
 const PAYMENT_LINKS = {
   monthly: "https://buy.stripe.com/cNicMZf8u0yi5LofNJ0RG00",
@@ -5060,8 +5130,8 @@ const plan = (id, price, interval, trialDays) => ({
   paymentLink: PAYMENT_LINKS[id]
 });
 const BILLING_PLANS = [
-  plan("monthly", 4.99, "month", TRIAL_DAYS),
-  plan("yearly", 44.99, "year", TRIAL_DAYS),
+  plan("monthly", 4.99, "month", 0),
+  plan("yearly", 44.99, "year", 0),
   plan("lifetime", 99.99, "once", 0)
 ];
 new Map(
@@ -5159,10 +5229,15 @@ async function fetchBillingEntitlement(token, options2 = {}) {
   return (await fetchBillingState(token, options2)).entitlement;
 }
 const INSTALL_HINT_KEY = "brevier:pwaInstallHintDismissed";
+const INSTALL_INTENT_PARAM = "install";
+let engagedListener = null;
 function initWebPwa() {
   registerWorker();
   wireInstallControls();
   wireProNotice();
+}
+function notifyStudioEngaged() {
+  engagedListener?.();
 }
 function wireProNotice() {
   const notice = document.querySelector("#proNotice");
@@ -5201,6 +5276,8 @@ function isIos() {
 function wireInstallControls() {
   const button = document.querySelector("#installApp");
   const hint = document.querySelector("#installHint");
+  const hintText = document.querySelector("#installHintText");
+  const hintInstall = document.querySelector("#installHintInstall");
   const dismiss = document.querySelector("#installHintClose");
   if (!button && !hint) return;
   const ios = isIos();
@@ -5209,40 +5286,75 @@ function wireInstallControls() {
     hint?.classList.add("hidden");
     return;
   }
+  let wantsInstall = false;
+  try {
+    wantsInstall = new URL(window.location.href).searchParams.get(INSTALL_INTENT_PARAM) === "1";
+  } catch {
+  }
+  let dismissed = false;
+  try {
+    dismissed = globalThis.localStorage?.getItem(INSTALL_HINT_KEY) === "1";
+  } catch {
+  }
   let promptEvent = null;
+  const instructions = () => ios ? "To install Brevier Studio, tap Share, then Add to Home Screen." : "To install Brevier Studio, open your browser menu and choose Install app (or Add to Home screen).";
+  const paintHint = () => {
+    if (hintText) {
+      hintText.textContent = promptEvent ? "Install Brevier Studio for its own app window and an offline app shell." : instructions();
+    }
+    hintInstall?.classList.toggle("hidden", !promptEvent);
+  };
+  const showHint = () => {
+    if (!hint) return;
+    paintHint();
+    hint.classList.remove("hidden");
+  };
+  const hideHint = () => hint?.classList.add("hidden");
+  const promptInstall = () => {
+    const event = promptEvent;
+    if (!event) {
+      showHint();
+      return;
+    }
+    promptEvent = null;
+    button?.classList.add("hidden");
+    hintInstall?.classList.add("hidden");
+    void event.prompt().catch(() => void 0);
+    const choice = event.userChoice;
+    if (!choice) {
+      hideHint();
+      return;
+    }
+    void choice.catch(() => ({ outcome: "dismissed" })).then(() => hideHint());
+  };
   window.addEventListener("beforeinstallprompt", (event) => {
+    if (ios || isStandalone()) return;
     event.preventDefault();
     promptEvent = event;
-    if (ios || isStandalone()) return;
     button?.classList.remove("hidden");
+    if (hint && !hint.classList.contains("hidden")) paintHint();
   });
-  button?.addEventListener("click", () => {
-    const event = promptEvent;
-    if (!event) return;
-    promptEvent = null;
-    button.classList.add("hidden");
-    void event.prompt().catch(() => void 0);
-    void event.userChoice?.catch(() => void 0);
-  });
-  window.addEventListener("appinstalled", () => {
-    button?.classList.add("hidden");
-    hint?.classList.add("hidden");
-  });
-  if (hint && ios) {
-    let dismissed = false;
+  button?.addEventListener("click", promptInstall);
+  hintInstall?.addEventListener("click", promptInstall);
+  dismiss?.addEventListener("click", () => {
+    dismissed = true;
+    hideHint();
     try {
-      dismissed = globalThis.localStorage?.getItem(INSTALL_HINT_KEY) === "1";
+      globalThis.localStorage?.setItem(INSTALL_HINT_KEY, "1");
     } catch {
     }
-    if (!dismissed) hint.classList.remove("hidden");
-    dismiss?.addEventListener("click", () => {
-      hint.classList.add("hidden");
-      try {
-        globalThis.localStorage?.setItem(INSTALL_HINT_KEY, "1");
-      } catch {
-      }
-    });
-  }
+  });
+  window.addEventListener("appinstalled", () => {
+    promptEvent = null;
+    button?.classList.add("hidden");
+    hideHint();
+  });
+  if (wantsInstall) showHint();
+  engagedListener = () => {
+    if (!ios || isStandalone() || promptEvent) return;
+    if (dismissed) return;
+    showHint();
+  };
 }
 function createAccessStore({
   storage,
@@ -6538,6 +6650,7 @@ const ui = {
   upgradeButton: element("upgradeButton"),
   limitRow: element("limitRow"),
   introSupport: element("introSupport"),
+  introTrial: element("introTrial"),
   proInfoToggle: element("studioProInfoToggle"),
   dropZone: element("dropZone"),
   pickFile: element("pickFile"),
@@ -6693,9 +6806,24 @@ const summaryCardUi = {
 };
 const host = createStudioHost();
 const isDev = host.isDev;
-const FREE_TRANSLATIONS_EXHAUSTED = "You have used this month's free transcript translations. Brevier Pro makes translations unlimited (7-day free trial).";
-const FREE_RUNS_EXHAUSTED = "You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited (7-day free trial).";
-const PLAYBACK_LIMIT_REACHED = "You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited.";
+function proTrialClause() {
+  return trialIsAvailable(entitlement) ? "start a 7-day free trial, no card needed" : "choose a plan to keep Pro";
+}
+function proTrialHint() {
+  return trialIsAvailable(entitlement) ? " Brevier Pro starts with a 7-day free trial — no card needed." : " Choose a plan to keep Brevier Pro.";
+}
+function freeTranslationsExhausted() {
+  return `You have used this month's free transcript translations. Brevier Pro makes translations unlimited — ${proTrialClause()}.`;
+}
+function freeRunsExhausted() {
+  return `You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited — ${proTrialClause()}.`;
+}
+function playbackLimitReached() {
+  return `You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited — ${proTrialClause()}.`;
+}
+function updateIntroTrialCopy() {
+  ui.introTrial.textContent = trialIsAvailable(entitlement) ? "Start with a 7-day free trial — sign in with your email, no card needed." : "Choose a plan to keep Brevier Pro.";
+}
 let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
@@ -6813,7 +6941,10 @@ function showStudioProToast(feature) {
   studioProToast.show(feature, 12);
 }
 function noteReviewSuccess() {
-  if (host.kind !== "extension") return;
+  if (host.kind !== "extension") {
+    if (host.kind === "web") notifyStudioEngaged();
+    return;
+  }
   void recordReviewSuccess().catch(() => void 0);
 }
 const historyQueue = new HistorySaveQueue({
@@ -6928,6 +7059,7 @@ function renderSummary() {
     saved,
     quota: summaryQuota(usage, host.access.limits),
     pro,
+    trialAvailable: trialIsAvailable(entitlement),
     ai: summaryAi,
     aiChecked: summaryAiChecked,
     running: summaryRunning,
@@ -7318,7 +7450,7 @@ function freeTranslationHint(provider) {
   const left = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (pro) return providerHint(provider);
   if (left === 0) {
-    return `No free transcript translations left this month · resets ${summaryResetLabel()}. Brevier Pro makes translations unlimited (7-day free trial).`;
+    return `No free transcript translations left this month · resets ${summaryResetLabel()}. Brevier Pro makes translations unlimited — ${proTrialClause()}.`;
   }
   return `${translationCount(left)} left this month · ${providerHint(provider)}`;
 }
@@ -7401,7 +7533,7 @@ function paintQuota() {
 }
 function updatePlaybackOption() {
   const left = pro ? 1 : meterLeft(usage, host.access.limits, "studioPlayback") ?? 0;
-  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · playback while transcribing needs a playable file." : pro ? "Brevier Pro · unlimited playback while transcribing." : left > 0 ? "Free plan: 1 run a month · Brevier Pro makes it unlimited." : "This month's free run is used · Brevier Pro makes it unlimited.";
+  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · playback while transcribing needs a playable file." : pro ? "Brevier Pro · unlimited playback while transcribing." : left > 0 ? "Free plan: 1 run a month · Brevier Pro makes it unlimited." : `This month's free run is used · Brevier Pro makes it unlimited — ${proTrialClause()}.`;
   if (previewUnavailable || !pro && left <= 0 && !busy) ui.studioPlayback.checked = false;
 }
 function paintAccess() {
@@ -7417,6 +7549,7 @@ function paintAccess() {
 }
 function applyEntitlement(next) {
   if (next) entitlement = next;
+  updateIntroTrialCopy();
   const nextPro = entitlement !== null && hasProAccess(entitlement);
   if (nextPro === pro) return;
   pro = nextPro;
@@ -7449,7 +7582,7 @@ function updateLimitNote() {
   const left = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
   const translations = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
   if (!pro && left === 0) {
-    const proHint = "";
+    const proHint = proTrialHint();
     ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left this month · ${translationCount(
       translations
     )} left.${proHint}` : `${length} · No free file transcriptions left this month · resets ${summaryResetLabel()}.${proHint}`;
@@ -7991,7 +8124,7 @@ async function startBatch() {
       paintAccess();
       void openUpgrade();
       setBatchStatus(
-        "No free file transcriptions left this month. Brevier Pro runs the whole queue (7-day free trial)."
+        `No free file transcriptions left this month. Brevier Pro runs the whole queue — ${proTrialClause()}.`
       );
       updateBatchState();
       return;
@@ -8038,7 +8171,7 @@ async function startBatch() {
           paintAccess();
           void openUpgrade();
           setBatchStatus(
-            "Free transcriptions used. The rest of the queue needs Brevier Pro."
+            `Free transcriptions used. The rest of the queue needs Brevier Pro — ${proTrialClause()}.`
           );
           break;
         }
@@ -8732,13 +8865,13 @@ async function startTranscription() {
       ui.studioPlayback.checked = false;
       paintAccess();
       hideProgress();
-      setStatus(PLAYBACK_LIMIT_REACHED);
+      setStatus(playbackLimitReached());
       void openUpgrade();
     } else if (error instanceof FreeRunsExhaustedError) {
       paintAccess();
       hideProgress();
       void openUpgrade();
-      setStatus(FREE_RUNS_EXHAUSTED);
+      setStatus(freeRunsExhausted());
     } else if (cancelRequested || error instanceof TranscriptionCancelledError) {
       setStatus(
         segments.length > 0 ? `Transcription cancelled · ${lineCount(segments.length)} kept.` : "Transcription cancelled."
@@ -8791,7 +8924,7 @@ async function startTranscriptTranslation() {
     return;
   }
   if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-    ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+    ui.translateStatus.textContent = freeTranslationsExhausted();
     void openUpgrade();
     return;
   }
@@ -8848,7 +8981,7 @@ async function startTranscriptTranslation() {
     applyEntitlement(await lease.acquire());
     usage = await host.access.read();
     if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-      ui.translateStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+      ui.translateStatus.textContent = freeTranslationsExhausted();
       void openUpgrade();
       return;
     }
@@ -8951,7 +9084,7 @@ function closeTextPanel() {
 async function startTextTranslation() {
   if (translationBusy || busy || summaryRunning || combineMode !== "off") return;
   if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-    ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+    ui.textStatus.textContent = freeTranslationsExhausted();
     void openUpgrade();
     return;
   }
@@ -8994,7 +9127,7 @@ async function startTextTranslation() {
     applyEntitlement(await lease.acquire());
     usage = await host.access.read();
     if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-      ui.textStatus.textContent = FREE_TRANSLATIONS_EXHAUSTED;
+      ui.textStatus.textContent = freeTranslationsExhausted();
       void openUpgrade();
       return;
     }
@@ -9145,7 +9278,7 @@ function wireEvents() {
     if (!ui.studioPlayback.checked || pro) return;
     if (canUseMeter(usage, host.access.limits, "studioPlayback", pro)) return;
     ui.studioPlayback.checked = false;
-    setStatus(PLAYBACK_LIMIT_REACHED);
+    setStatus(playbackLimitReached());
     void openUpgrade();
   });
   ui.studioSpeakers.addEventListener("change", () => {

@@ -568,7 +568,7 @@
 
       <p class="eyebrow">Brevier Pro</p>
       <h1>Brevier Pro</h1>
-      <p class="lead">Choose a plan, or sign in if you already have Brevier Pro.</p>
+      <p class="lead" id="pageLead">Sign in with your email to start your 7-day free trial — no card needed. Choose a plan anytime to keep Brevier Pro.</p>
 
       <section id="plansCard" class="card" aria-labelledby="plansHeading">
         <h2 id="plansHeading" class="hidden">Choose a plan</h2>
@@ -577,14 +577,13 @@
             <span class="plan-name">Monthly</span>
             <span class="plan-price" data-eur="4.99">€4.99</span>
             <span class="plan-term">per month</span>
-            <span class="plan-badge">7 days free</span>
             <span class="plan-cta">Choose Monthly</span>
           </a>
           <a class="plan is-featured" data-plan="yearly" href="#">
             <span class="plan-name">Yearly</span>
             <span class="plan-price" data-eur="44.99">€44.99</span>
             <span class="plan-term">per year · ≈ <span data-eur="3.749">€3.75</span>/month</span>
-            <span class="plan-badge">7 days free · save ~25%</span>
+            <span class="plan-badge">Save ~25%</span>
             <span class="plan-cta">Choose Yearly</span>
           </a>
           <a class="plan" data-plan="lifetime" href="#">
@@ -595,14 +594,14 @@
           </a>
         </div>
         <p class="plan-footnote">
-          7-day free trial on monthly and yearly plans; card required, renews automatically.
+          Your 7-day free trial starts with email sign-in — no card needed. Plans renew automatically and can be cancelled anytime.
           <span id="planFootnoteCurrency">Prices in EUR — local currency shown at checkout.</span>
         </p>
       </section>
 
       <section id="flowCard" class="card flow-card hidden" aria-labelledby="flowTitle">
         <div class="flow-top">
-          <button id="flowBack" class="flow-back" type="button">← Change plan</button>
+          <button id="flowBack" class="flow-back" type="button">← Back</button>
           <ol id="flowSteps" class="flow-steps" aria-label="Progress">
             <li id="flowStepEmail" class="flow-step is-current" aria-current="step">
               <span id="flowDotEmail" class="flow-dot">1</span>Email
@@ -610,7 +609,7 @@
             <li id="flowStepCode" class="flow-step">
               <span id="flowDotCode" class="flow-dot">2</span>Code
             </li>
-            <li id="flowStepCheckout" class="flow-step">
+            <li id="flowStepCheckout" class="flow-step hidden">
               <span class="flow-dot">3</span>Checkout
             </li>
           </ol>
@@ -620,7 +619,7 @@
           <span id="planSummaryPrice" class="plan-summary-price"></span>
           <span id="planSummaryBadge" class="plan-summary-badge"></span>
         </div>
-        <h2 id="flowTitle" class="flow-title" tabindex="-1">Continue with Monthly</h2>
+        <h2 id="flowTitle" class="flow-title" tabindex="-1">Sign in with your email</h2>
         <p id="flowDetail" class="flow-detail"></p>
         <form id="authForm" novalidate>
           <div id="authEmailStep" class="flow-step-body">
@@ -647,7 +646,7 @@
               maxlength="6"
               spellcheck="false"
             />
-            <button id="verifyCodeButton" class="btn btn-amber btn-wide" type="submit">Verify and continue</button>
+            <button id="verifyCodeButton" class="btn btn-amber btn-wide" type="submit">Verify</button>
           </div>
           <p id="authNote" class="note hidden" role="status" aria-live="polite"></p>
           <div id="authCodeActions" class="flow-actions hidden">
@@ -666,7 +665,7 @@
 
         <div id="signedOutView">
           <h3 id="signedOutTitle">Already have Brevier Pro?</h3>
-          <p class="muted">Sign in with your email to see your plan.</p>
+          <p class="muted">Sign in with your email to see your plan or start your free trial.</p>
           <p id="signedOutNote" class="note hidden" role="status"></p>
           <button id="signInButton" class="btn" type="button">Sign in</button>
         </div>

@@ -193,27 +193,54 @@ button {
   gap: 8px;
 }
 
+.button.install-app {
+  border-color: color-mix(in srgb, var(--lc-accent) 62%, var(--lc-border-control));
+  background: color-mix(in srgb, var(--lc-accent) 16%, var(--lc-surface-raised));
+  color: var(--lc-text);
+}
+
+.button.install-app:hover:not(:disabled) {
+  border-color: var(--lc-accent-hover);
+  background: color-mix(in srgb, var(--lc-accent) 26%, var(--lc-surface-raised));
+}
+
+.install-app-icon {
+  width: 1rem;
+  height: 1rem;
+  flex: none;
+}
+
 .install-hint {
-  border-bottom: 1px solid var(--lc-border);
-  background: color-mix(in srgb, var(--lc-accent) 8%, transparent);
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 30;
+  width: min(24rem, calc(100vw - 36px));
+  border: 1px solid color-mix(in srgb, var(--lc-accent) 45%, var(--lc-border-control));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--lc-surface) 92%, var(--lc-accent));
+  box-shadow: 0 12px 32px rgb(2 6 23 / 55%);
   color: var(--lc-text-secondary);
   font-size: var(--lc-meta-size);
 }
 
 .install-hint-inner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  max-width: 77.5rem;
-  margin: 0 auto;
-  padding: 8px 28px;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.install-hint-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .install-hint .button {
-  flex: none;
   min-height: 0;
-  padding: 4px 10px;
+  padding: 6px 12px;
 }
 
 .access-badge {
@@ -288,6 +315,11 @@ button {
   color: var(--lc-text-secondary);
   font-size: var(--lc-label-size);
   line-height: 1.55;
+}
+
+.pro-notice-text .pro-notice-trial {
+  color: var(--lc-support-hover);
+  font-weight: 650;
 }
 
 .pro-notice-note {
@@ -390,6 +422,11 @@ button {
 
 .intro > .intro-support .support-copy {
   color: inherit;
+}
+
+.intro > .intro-support .support-trial {
+  flex-basis: 100%;
+  color: var(--lc-text-secondary);
 }
 
 .intro-support .pro-info-toggle {
@@ -2328,10 +2365,6 @@ summary:focus-visible {
     justify-content: flex-end;
   }
 
-  .install-hint-inner {
-    padding: 8px 18px;
-  }
-
   .studio-main {
     padding: 10px 18px 30px;
   }
@@ -2346,6 +2379,13 @@ summary:focus-visible {
 }
 
 @media (max-width: 38.75rem) {
+  .install-hint {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    width: auto;
+  }
+
   .studio-header {
     flex-direction: column;
     gap: 12px;

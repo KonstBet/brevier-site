@@ -262,9 +262,9 @@
             notifications. When you sign in, Brevier's billing service stores your email address, a hash of the
             one-time login code and a hash of your session token in Cloudflare D1, and sends the 6-digit sign-in
             code to your email through <a href="https://www.brevo.com/privacy/" target="_blank" rel="noopener">Brevo</a>
-            (which receives your email address and the code for delivery). For Pro purchases it also stores your
-            Stripe customer and subscription identifiers, plan, subscription status and trial/period timestamps so
-            it can verify Pro in the extension and Web Studio. Stripe (and Link, its checkout) collects the email
+            (which receives your email address and the code for delivery). It records when your one email trial started;
+            for Pro purchases it also stores your Stripe customer and subscription identifiers, plan, subscription
+            status and trial/period timestamps so it can verify Pro in the extension and Web Studio. Stripe (and Link, its checkout) collects the email
             address and payment details you enter there for receipts and billing; Brevier never receives your card
             details.
           </p>

@@ -10,12 +10,12 @@
     plans: {
       monthly: {
         price: 4.99,
-        trialDays: 7,
+        trialDays: 0,
         link: 'https://buy.stripe.com/cNicMZf8u0yi5LofNJ0RG00',
       },
       yearly: {
         price: 44.99,
-        trialDays: 7,
+        trialDays: 0,
         link: 'https://buy.stripe.com/7sYfZb2lI3Kub5I6d90RG01',
       },
       lifetime: {
