@@ -267,6 +267,8 @@
         ]
       }
     </script>
+    <script src="billing-config.js" defer></script>
+    <script src="currency.js" defer></script>
     <script src="site.js" defer></script>
   </head>
   <body>
@@ -747,9 +749,9 @@
                 <h3>Brevier Pro</h3>
                 <span class="price-support-tag">Support Development</span>
               </div>
-              <p class="price"><b>€4.99</b> <span>per month</span></p>
-              <p class="price-note">Or <b>€44.99</b> per year · save ~25%</p>
-              <p class="price-note">Or <b>€99.99</b> once for lifetime access</p>
+              <p class="price"><b data-eur="4.99">€4.99</b> <span>per month</span></p>
+              <p class="price-note">Or <b data-eur="44.99">€44.99</b> per year · save ~25%</p>
+              <p class="price-note">Or <b data-eur="99.99">€99.99</b> once for lifetime access</p>
               <p class="price-note">7-day free trial on monthly and yearly plans; card required, renews automatically.</p>
               <p class="price-support-note">Buying Brevier Pro supports development of the project.</p>
               <ul>
@@ -761,7 +763,7 @@
               <a class="btn btn-secondary" href="account/" data-account-link>Get Brevier Pro</a>
             </article>
           </div>
-          <p class="section-footnote">Prices are in EUR. Stripe Adaptive Pricing automatically shows your local currency at checkout. Brevier is sold by its developer, not Google; Stripe handles checkout and billing. Monthly and yearly Brevier Pro plans include a 7-day free trial (card required) and renew automatically until cancelled; the lifetime plan (€99.99) is a one-time payment. The same email account works in the extension and the Web Studio; manage or cancel from the account page or the extension popup. Refund requests are reviewed case by case within 14 days — see <a href="support.html">Support</a>. Live captions remain free.</p>
+          <p class="section-footnote"><span id="pricingCurrencyNote">Prices are in EUR. Stripe Adaptive Pricing automatically shows your local currency at checkout.</span> Brevier is sold by its developer, not Google; Stripe handles checkout and billing. Monthly and yearly Brevier Pro plans include a 7-day free trial (card required) and renew automatically until cancelled; the lifetime plan (€99.99) is a one-time payment. The same email account works in the extension and the Web Studio; manage or cancel from the account page or the extension popup. Refund requests are reviewed case by case within 14 days — see <a href="support.html">Support</a>. Live captions remain free.</p>
         </div>
       </section>
 

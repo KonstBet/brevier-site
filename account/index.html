@@ -17,7 +17,6 @@
         --muted: #94a3b8;
         --faint: #7d8ca3;
         --amber: #fbbf24;
-        --amber-strong: #f59e0b;
         --amber-soft: rgba(251, 191, 36, 0.12);
         --green: #4ade80;
         --blue: #7dd3fc;
@@ -74,13 +73,13 @@
         text-transform: uppercase;
       }
       h1 {
-        margin: 0 0 10px;
+        margin: 0 0 8px;
         font-size: clamp(28px, 5vw, 38px);
         line-height: 1.15;
         letter-spacing: -0.02em;
       }
       .lead {
-        margin: 0 0 26px;
+        margin: 0 0 24px;
         color: #cbd5e1;
         font-size: 16px;
       }
@@ -92,10 +91,11 @@
         background: rgba(15, 23, 42, 0.9);
       }
       .card h2 {
-        margin: 0 0 4px;
+        margin: 0 0 6px;
         font-size: 18px;
       }
       .muted {
+        margin: 0;
         color: var(--muted);
         font-size: 14px;
       }
@@ -108,7 +108,10 @@
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        margin-bottom: 6px;
+        margin-bottom: 10px;
+      }
+      .status-head h2 {
+        margin: 0;
       }
       .pill {
         display: inline-flex;
@@ -137,17 +140,22 @@
         background: rgba(248, 113, 113, 0.1);
         color: var(--red);
       }
-      #signedInTitle,
-      #authTitle {
+      #signedOutTitle,
+      #signedInTitle {
         margin: 0 0 4px;
-        font-size: 22px;
+        font-size: 21px;
         line-height: 1.25;
       }
-      #signedInDetail,
-      #authDetail {
+      #signedInDetail {
         margin: 0;
         color: #cbd5e1;
         font-size: 14.5px;
+      }
+      #signedInTitle:focus {
+        outline: none;
+      }
+      #signedOutView .muted {
+        margin-bottom: 16px;
       }
       .account-row {
         display: flex;
@@ -166,38 +174,7 @@
       .account-row .btn {
         margin-left: auto;
       }
-      .auth-form {
-        margin-top: 14px;
-      }
-      .auth-row {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        margin-top: 10px;
-      }
-      input[type='email'],
-      input[type='text'] {
-        flex: 1;
-        min-width: min(240px, 100%);
-        min-height: 40px;
-        padding: 8px 11px;
-        border: 1px solid var(--line-strong);
-        border-radius: 9px;
-        background: #0a1222;
-        color: var(--text);
-        font: inherit;
-        font-size: 14px;
-      }
-      input[type='email']::placeholder,
-      input[type='text']::placeholder {
-        color: #64748b;
-      }
-      input[inputmode='numeric'] {
-        letter-spacing: 0.16em;
-        font-variant-numeric: tabular-nums;
-      }
-      button,
-      .plan {
+      button {
         font: inherit;
         cursor: pointer;
       }
@@ -224,7 +201,9 @@
       }
       .btn:focus-visible,
       input:focus-visible,
-      .plan:focus-visible {
+      .plan:focus-visible,
+      .flow-back:focus-visible,
+      .link-btn:focus-visible {
         outline: 2px solid var(--blue);
         outline-offset: 2px;
       }
@@ -244,6 +223,12 @@
         background: #fcd34d;
         color: #231303;
       }
+      .btn-wide {
+        width: 100%;
+        min-height: 46px;
+        margin-top: 14px;
+        font-size: 15px;
+      }
       .btn-small {
         min-height: 32px;
         padding: 5px 10px;
@@ -254,14 +239,13 @@
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: 12px;
-        margin-top: 14px;
       }
       .plan {
         display: flex;
         flex-direction: column;
         align-items: flex-start;
         gap: 4px;
-        min-height: 168px;
+        min-height: 172px;
         padding: 16px;
         border: 1px solid var(--line-strong);
         border-radius: 14px;
@@ -274,10 +258,14 @@
       .plan:hover {
         border-color: var(--amber);
         background: #1b2942;
+        transform: translateY(-1px);
       }
       .plan.is-featured {
         border-color: rgba(251, 191, 36, 0.7);
         background: linear-gradient(180deg, rgba(251, 191, 36, 0.14), rgba(22, 34, 58, 0.95));
+      }
+      .plan:focus-visible {
+        border-color: var(--amber);
       }
       .plan-name {
         color: var(--muted);
@@ -320,6 +308,11 @@
         background: var(--amber);
         color: #231303;
       }
+      .plan-footnote {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
       .actions {
         display: flex;
         flex-wrap: wrap;
@@ -327,7 +320,7 @@
         margin-top: 14px;
       }
       .note {
-        margin: 10px 0 0;
+        margin: 12px 0 0;
         color: var(--muted);
         font-size: 13.5px;
       }
@@ -340,21 +333,228 @@
       .hidden {
         display: none !important;
       }
-      .steps {
-        margin: 12px 0 0;
-        padding-left: 20px;
+
+      /* Focused in-page email / code step */
+      .flow-card {
+        width: min(520px, 100%);
+        margin: 0 auto;
+        padding: 26px;
+        border-radius: 18px;
+        background: linear-gradient(180deg, #131f36, var(--panel));
+        box-shadow: 0 24px 70px rgba(2, 6, 23, 0.35);
+      }
+      .flow-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px 12px;
+        margin-bottom: 18px;
+      }
+      .flow-back {
+        padding: 4px 2px;
+        border: 0;
+        border-radius: 6px;
+        background: none;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .flow-back:hover {
+        color: var(--text);
+      }
+      .flow-back:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      .flow-steps {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        color: var(--faint);
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .flow-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        white-space: nowrap;
+      }
+      .flow-step + .flow-step::before {
+        content: '›';
+        margin-right: 1px;
+        color: var(--faint);
+        font-weight: 600;
+      }
+      .flow-dot {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 18px;
+        height: 18px;
+        border: 1px solid var(--line-strong);
+        border-radius: 50%;
+        font-size: 11px;
+        font-weight: 750;
+        line-height: 1;
+      }
+      .flow-step.is-current {
+        color: var(--text);
+      }
+      .flow-step.is-current .flow-dot {
+        border-color: var(--amber);
+        background: var(--amber);
+        color: #231303;
+      }
+      .flow-step.is-done {
+        color: var(--muted);
+      }
+      .flow-step.is-done .flow-dot {
+        border-color: rgba(74, 222, 128, 0.5);
+        background: rgba(74, 222, 128, 0.12);
+        color: var(--green);
+      }
+      .plan-summary {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 6px;
+        margin: 0 0 14px;
+        padding: 6px 10px;
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        border-radius: 10px;
+        background: var(--amber-soft);
+        font-size: 13px;
+      }
+      .plan-summary-name {
+        color: var(--amber);
+        font-size: 12px;
+        font-weight: 750;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .plan-summary-price {
+        color: var(--text);
+        font-weight: 650;
+      }
+      .plan-summary-badge {
+        color: var(--muted);
+      }
+      .plan-summary-badge:not(:empty)::before {
+        content: '·';
+        margin-right: 6px;
+        color: var(--faint);
+      }
+      .flow-title {
+        margin: 0 0 6px;
+        font-size: 24px;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+      .flow-title:focus {
+        outline: none;
+      }
+      .flow-detail {
+        margin: 0 0 18px;
         color: #cbd5e1;
-        font-size: 14px;
+        font-size: 14.5px;
+        line-height: 1.5;
       }
-      .steps li + li {
-        margin-top: 6px;
+      .flow-step-body {
+        animation: flow-in 160ms ease both;
       }
+      @keyframes flow-in {
+        from {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .field-label {
+        display: block;
+        margin: 0 0 6px;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .field-input {
+        width: 100%;
+        min-height: 46px;
+        padding: 10px 12px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: #0a1222;
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        caret-color: var(--amber);
+      }
+      .field-input::placeholder {
+        color: #64748b;
+      }
+      .code-input {
+        padding: 8px 12px;
+        font-size: 24px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.35em;
+        text-indent: 0.35em;
+        text-align: center;
+      }
+      .flow-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 8px;
+        margin-top: 12px;
+      }
+      .link-btn {
+        padding: 2px 4px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        color: var(--blue);
+        font-size: 13px;
+        font-weight: 650;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+      .link-btn:hover {
+        color: #bae6fd;
+      }
+      .link-btn:disabled {
+        color: var(--faint);
+        text-decoration: none;
+        cursor: default;
+      }
+      .flow-sep {
+        color: var(--faint);
+        font-size: 13px;
+      }
+
       @media (max-width: 640px) {
         .plans {
           grid-template-columns: 1fr;
         }
         .plan {
           min-height: 0;
+        }
+        .flow-card {
+          padding: 20px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .flow-step-body {
+          animation: none;
         }
       }
     </style>
@@ -367,56 +567,108 @@
       </div>
 
       <p class="eyebrow">Brevier Pro</p>
-      <h1>Your Brevier Pro account</h1>
-      <p class="lead">
-        Sign in with your email to unlock Brevier Pro in the extension and Web Studio, buy a plan
-        and manage your subscription. No password or key to save.
-      </p>
+      <h1>Brevier Pro</h1>
+      <p class="lead">Choose a plan, or sign in if you already have Brevier Pro.</p>
 
-      <section class="card" aria-labelledby="statusHeading">
+      <section id="plansCard" class="card" aria-labelledby="plansHeading">
+        <h2 id="plansHeading" class="hidden">Choose a plan</h2>
+        <div class="plans">
+          <a class="plan" data-plan="monthly" href="#">
+            <span class="plan-name">Monthly</span>
+            <span class="plan-price" data-eur="4.99">€4.99</span>
+            <span class="plan-term">per month</span>
+            <span class="plan-badge">7 days free</span>
+            <span class="plan-cta">Choose Monthly</span>
+          </a>
+          <a class="plan is-featured" data-plan="yearly" href="#">
+            <span class="plan-name">Yearly</span>
+            <span class="plan-price" data-eur="44.99">€44.99</span>
+            <span class="plan-term">per year · ≈ <span data-eur="3.749">€3.75</span>/month</span>
+            <span class="plan-badge">7 days free · save ~25%</span>
+            <span class="plan-cta">Choose Yearly</span>
+          </a>
+          <a class="plan" data-plan="lifetime" href="#">
+            <span class="plan-name">Lifetime</span>
+            <span class="plan-price" data-eur="99.99">€99.99</span>
+            <span class="plan-term">one-time payment</span>
+            <span class="plan-cta">Choose Lifetime</span>
+          </a>
+        </div>
+        <p class="plan-footnote">
+          7-day free trial on monthly and yearly plans; card required, renews automatically.
+          <span id="planFootnoteCurrency">Prices in EUR — local currency shown at checkout.</span>
+        </p>
+      </section>
+
+      <section id="flowCard" class="card flow-card hidden" aria-labelledby="flowTitle">
+        <div class="flow-top">
+          <button id="flowBack" class="flow-back" type="button">← Change plan</button>
+          <ol id="flowSteps" class="flow-steps" aria-label="Progress">
+            <li id="flowStepEmail" class="flow-step is-current" aria-current="step">
+              <span id="flowDotEmail" class="flow-dot">1</span>Email
+            </li>
+            <li id="flowStepCode" class="flow-step">
+              <span id="flowDotCode" class="flow-dot">2</span>Code
+            </li>
+            <li id="flowStepCheckout" class="flow-step">
+              <span class="flow-dot">3</span>Checkout
+            </li>
+          </ol>
+        </div>
+        <div id="planSummary" class="plan-summary hidden">
+          <span id="planSummaryName" class="plan-summary-name"></span>
+          <span id="planSummaryPrice" class="plan-summary-price"></span>
+          <span id="planSummaryBadge" class="plan-summary-badge"></span>
+        </div>
+        <h2 id="flowTitle" class="flow-title" tabindex="-1">Continue with Monthly</h2>
+        <p id="flowDetail" class="flow-detail"></p>
+        <form id="authForm" novalidate>
+          <div id="authEmailStep" class="flow-step-body">
+            <label class="field-label" for="emailInput">Email</label>
+            <input
+              id="emailInput"
+              class="field-input"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              spellcheck="false"
+              placeholder="you@example.com"
+            />
+            <button id="sendCodeButton" class="btn btn-amber btn-wide" type="submit">Send code</button>
+          </div>
+          <div id="authCodeStep" class="flow-step-body hidden">
+            <label class="field-label" for="codeInput">6-digit code</label>
+            <input
+              id="codeInput"
+              class="field-input code-input"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              maxlength="6"
+              spellcheck="false"
+            />
+            <button id="verifyCodeButton" class="btn btn-amber btn-wide" type="submit">Verify and continue</button>
+          </div>
+          <p id="authNote" class="note hidden" role="status" aria-live="polite"></p>
+          <div id="authCodeActions" class="flow-actions hidden">
+            <button id="resendCodeButton" class="link-btn" type="button">Resend code</button>
+            <span class="flow-sep" aria-hidden="true">·</span>
+            <button id="changeEmailButton" class="link-btn" type="button">Use another email</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="accountCard" class="card" aria-labelledby="statusHeading">
         <div class="status-head">
           <span id="statusPill" class="pill">Signed out</span>
-          <h2 id="statusHeading">Account status</h2>
+          <h2 id="statusHeading">Account</h2>
         </div>
 
         <div id="signedOutView">
-          <h3 id="authTitle">Sign in with your email</h3>
-          <p id="authDetail">
-            We'll email you a 6-digit code. New here? Verifying your email creates your Brevier Pro
-            account automatically.
-          </p>
-          <div class="auth-form">
-            <div id="authEmailRow" class="auth-row">
-              <input
-                id="emailInput"
-                type="email"
-                inputmode="email"
-                autocomplete="email"
-                spellcheck="false"
-                placeholder="you@example.com"
-                aria-label="Email address"
-              />
-              <button id="sendCodeButton" class="btn btn-amber" type="button">Send code</button>
-            </div>
-            <div id="authCodeRow" class="auth-row hidden">
-              <input
-                id="codeInput"
-                type="text"
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                spellcheck="false"
-                placeholder="6-digit code"
-                aria-label="6-digit email code"
-              />
-              <button id="verifyCodeButton" class="btn btn-amber" type="button">Verify &amp; sign in</button>
-            </div>
-            <div id="authCodeActions" class="actions hidden">
-              <button id="resendCodeButton" class="btn btn-small" type="button">Resend code</button>
-              <button id="changeEmailButton" class="btn btn-small" type="button">Use another email</button>
-            </div>
-            <p id="authNote" class="note hidden" role="status"></p>
-          </div>
+          <h3 id="signedOutTitle">Already have Brevier Pro?</h3>
+          <p class="muted">Sign in with your email to see your plan.</p>
+          <p id="signedOutNote" class="note hidden" role="status"></p>
+          <button id="signInButton" class="btn" type="button">Sign in</button>
         </div>
 
         <div id="signedInView" class="hidden">
@@ -425,7 +677,7 @@
             <strong id="accountEmail"></strong>
             <button id="signOutButton" class="btn btn-small" type="button">Sign out</button>
           </div>
-          <h3 id="signedInTitle">Checking your account…</h3>
+          <h3 id="signedInTitle" tabindex="-1">Checking your account…</h3>
           <p id="signedInDetail"></p>
           <p id="statusNote" class="note hidden" role="status"></p>
           <div class="actions">
@@ -437,60 +689,13 @@
         </div>
       </section>
 
-      <section id="plansCard" class="card" aria-labelledby="plansHeading">
-        <h2 id="plansHeading">Choose a plan</h2>
-        <p class="muted">
-          Secure Stripe checkout. Prices are in EUR; Stripe Adaptive Pricing shows your local
-          currency at checkout. Monthly and yearly plans include a 7-day free trial — a card is
-          required and the plan renews automatically until cancelled. Click a plan and we will
-          email you a 6-digit sign-in code once, then open checkout with your email prefilled.
-        </p>
-        <div class="plans">
-          <a class="plan" data-plan="monthly" href="#">
-            <span class="plan-name">Monthly</span>
-            <span class="plan-price">€4.99</span>
-            <span class="plan-term">per month</span>
-            <span class="plan-badge">7 days free</span>
-            <span class="plan-cta">Choose Monthly</span>
-          </a>
-          <a class="plan is-featured" data-plan="yearly" href="#">
-            <span class="plan-name">Yearly</span>
-            <span class="plan-price">€44.99</span>
-            <span class="plan-term">per year · ≈ €3.75/month</span>
-            <span class="plan-badge">7 days free · save ~25%</span>
-            <span class="plan-cta">Choose Yearly</span>
-          </a>
-          <a class="plan" data-plan="lifetime" href="#">
-            <span class="plan-name">Lifetime</span>
-            <span class="plan-price">€99.99</span>
-            <span class="plan-term">one-time payment</span>
-            <span class="plan-cta">Choose Lifetime</span>
-          </a>
-        </div>
-        <p id="plansNote" class="note hidden" role="status"></p>
-      </section>
-
-      <section class="card" aria-labelledby="howHeading">
-        <h2 id="howHeading">How email sign-in works</h2>
-        <ol class="steps">
-          <li>Click a plan (or use the sign-in form above), enter your email, and enter the 6-digit code we email you — secure checkout opens automatically with your email prefilled.</li>
-          <li>Your Brevier Pro plan is tied to that email — there is no password or licence key to save.</li>
-          <li>
-            Use the same email on another device or in Web Studio whenever you need to sign in
-            again. One account works everywhere.
-          </li>
-          <li>
-            Receipts and invoices are sent by Stripe/Link to your checkout email. Use
-            <strong>Manage subscription</strong> to update your card, view invoices or cancel.
-          </li>
-        </ol>
-        <p class="fine" style="margin-top: 12px">
-          Need help with a refund or billing question? Contact support from the
-          <a href="../support.html">Support page</a> using the email on your Stripe receipt.
-        </p>
-      </section>
+      <p class="fine" style="margin-top: 16px">
+        Need help? <a href="../support.html">Support</a>
+      </p>
     </div>
+
     <script src="../billing-config.js"></script>
+    <script src="../currency.js"></script>
     <script src="./account.js"></script>
   </body>
 </html>

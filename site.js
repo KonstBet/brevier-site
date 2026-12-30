@@ -38,6 +38,22 @@
     linkTo(link, ACCOUNT_URL, false);
   }
 
+  // Local-currency display: the conversion library rewrites data-eur values;
+  // keep the footnote honest about converted amounts being approximate.
+  const currencyNote = document.getElementById('pricingCurrencyNote');
+  function paintCurrencyNote() {
+    if (!currencyNote) return;
+    const display = window.BrevierCurrency?.get?.();
+    currencyNote.textContent =
+      display && display.approximate
+        ? `Prices shown in ${display.currency} are approximate; Stripe Checkout shows the final amount in your local currency.`
+        : 'Prices are in EUR. Stripe Adaptive Pricing automatically shows your local currency at checkout.';
+  }
+  if (window.BrevierCurrency?.onChange) {
+    window.BrevierCurrency.onChange(paintCurrencyNote);
+    paintCurrencyNote();
+  }
+
   for (const el of document.querySelectorAll('[data-preview-only]')) {
     el.hidden = Boolean(STORE_URL);
   }

@@ -3,9 +3,11 @@
  *
  * Customers sign in with an email one-time code. The session token and
  * account live in this origin's localStorage; the Worker holds the entitlement
- * keyed by the verified email. This page requests codes, verifies them, reads
- * the entitlement, opens Stripe Payment Links for the signed-in account and
- * opens the Stripe Customer Portal.
+ * keyed by the verified email. Clicking a plan or Sign in replaces the plans
+ * with a focused in-page step: email address first, then the 6-digit code.
+ * After verification a plan flow opens the Stripe Payment Link for the
+ * signed-in account, and the account section shows the current plan and the
+ * Stripe Customer Portal button for subscriptions.
  */
 (function () {
   'use strict';
@@ -22,15 +24,42 @@
   const OFFLINE_GRACE_MS = 7 * 24 * 60 * 60 * 1000;
   const POLL_ATTEMPTS = 10;
   const POLL_DELAY_MS = 1500;
+  const RESEND_COOLDOWN_MS = 30_000;
 
   const $ = (id) => document.getElementById(id);
   const statusPill = $('statusPill');
   const signedOutView = $('signedOutView');
   const signedInView = $('signedInView');
-  const authTitle = $('authTitle');
-  const authDetail = $('authDetail');
-  const authEmailRow = $('authEmailRow');
-  const authCodeRow = $('authCodeRow');
+  const signedInTitle = $('signedInTitle');
+  const signedInDetail = $('signedInDetail');
+  const statusNote = $('statusNote');
+  const signedOutNote = $('signedOutNote');
+  const signInButton = $('signInButton');
+  const accountEmail = $('accountEmail');
+  const signOutButton = $('signOutButton');
+  const manageButton = $('manageButton');
+  const refreshButton = $('refreshButton');
+  const plansCard = $('plansCard');
+  const accountCard = $('accountCard');
+  const planFootnoteCurrency = $('planFootnoteCurrency');
+  const planLinks = Array.from(document.querySelectorAll('[data-plan]'));
+
+  const flowCard = $('flowCard');
+  const flowBack = $('flowBack');
+  const flowStepEmail = $('flowStepEmail');
+  const flowStepCode = $('flowStepCode');
+  const flowStepCheckout = $('flowStepCheckout');
+  const flowDotEmail = $('flowDotEmail');
+  const flowDotCode = $('flowDotCode');
+  const planSummary = $('planSummary');
+  const planSummaryName = $('planSummaryName');
+  const planSummaryPrice = $('planSummaryPrice');
+  const planSummaryBadge = $('planSummaryBadge');
+  const flowTitle = $('flowTitle');
+  const flowDetail = $('flowDetail');
+  const authForm = $('authForm');
+  const authEmailStep = $('authEmailStep');
+  const authCodeStep = $('authCodeStep');
   const authCodeActions = $('authCodeActions');
   const emailInput = $('emailInput');
   const sendCodeButton = $('sendCodeButton');
@@ -39,16 +68,6 @@
   const resendCodeButton = $('resendCodeButton');
   const changeEmailButton = $('changeEmailButton');
   const authNote = $('authNote');
-  const accountEmail = $('accountEmail');
-  const signOutButton = $('signOutButton');
-  const signedInTitle = $('signedInTitle');
-  const signedInDetail = $('signedInDetail');
-  const statusNote = $('statusNote');
-  const manageButton = $('manageButton');
-  const refreshButton = $('refreshButton');
-  const plansCard = $('plansCard');
-  const plansNote = $('plansNote');
-  const planLinks = Array.from(document.querySelectorAll('[data-plan]'));
 
   const params = new URLSearchParams(window.location.search);
   let token = readToken();
@@ -58,18 +77,24 @@
     account = null;
   }
   let entitlement = token !== null ? readCache() : null;
+  let flowOpen = false;
+  let modalPlan = null;
   let pendingEmail = '';
   let step = 'email';
+  let flowRun = 0;
   let busy = false;
   let refreshing = false;
   let confirming = false;
   let loadError = null;
   let paidFollowUp = '';
-  let pendingPlan = null;
   let statusMessage = '';
   let statusMessageKind = '';
+  let signedOutMessage = '';
+  let signedOutMessageKind = '';
   let authMessage = '';
   let authMessageKind = '';
+  let resendUntil = 0;
+  let resendTimer = null;
 
   function isRecord(value) {
     return typeof value === 'object' && value !== null;
@@ -92,10 +117,35 @@
     return CODE_PATTERN.test(trimmed) ? trimmed : null;
   }
 
-  function planLabel(planId) {
-    if (planId === 'lifetime') return 'Lifetime';
-    if (planId === 'yearly') return 'Yearly';
-    return 'Monthly';
+  function formatPrice(amountEur) {
+    const currency = window.BrevierCurrency;
+    if (currency && typeof currency.format === 'function') return currency.format(amountEur);
+    return '€' + amountEur.toFixed(2);
+  }
+
+  function updateCurrencyCopy() {
+    if (!planFootnoteCurrency) return;
+    const display = window.BrevierCurrency && window.BrevierCurrency.get
+      ? window.BrevierCurrency.get()
+      : null;
+    planFootnoteCurrency.textContent =
+      display && display.approximate
+        ? `Prices shown in ${display.currency} are approximate — Stripe Checkout shows the final amount.`
+        : 'Prices in EUR — local currency shown at checkout.';
+  }
+
+  function planMeta(planId) {
+    if (planId === 'lifetime') {
+      return { name: 'Lifetime', price: `${formatPrice(99.99)} one-time`, badge: '' };
+    }
+    if (planId === 'yearly') {
+      return {
+        name: 'Yearly',
+        price: `${formatPrice(44.99)} / year`,
+        badge: '7 days free · save ~25%',
+      };
+    }
+    return { name: 'Monthly', price: `${formatPrice(4.99)} / month`, badge: '7 days free' };
   }
 
   function checkoutUrlFor(planId) {
@@ -103,7 +153,7 @@
     if (!plan || !signedIn()) return null;
     const url = new URL(plan.link);
     url.searchParams.set('client_reference_id', account.accountId);
-    url.searchParams.set('prefilled_email', account.email);
+    url.searchParams.set('locked_prefilled_email', account.email);
     return url.href;
   }
 
@@ -124,7 +174,10 @@
       const parsed = JSON.parse(raw);
       if (!isRecord(parsed)) return null;
       const email = normalizeEmail(parsed.email);
-      const accountId = typeof parsed.accountId === 'string' && TOKEN_PATTERN.test(parsed.accountId) ? parsed.accountId : null;
+      const accountId =
+        typeof parsed.accountId === 'string' && TOKEN_PATTERN.test(parsed.accountId)
+          ? parsed.accountId
+          : null;
       return email && accountId ? { email, accountId } : null;
     } catch {
       return null;
@@ -225,13 +278,30 @@
     statusNote.classList.toggle('hidden', message === '');
   }
 
+  function showSignedOutNote(message, kind) {
+    signedOutMessage = message;
+    signedOutMessageKind = message ? kind || '' : '';
+    paintSignedOutNote();
+  }
+
+  function paintSignedOutNote() {
+    signedOutNote.textContent = signedOutMessage;
+    signedOutNote.classList.toggle('is-error', signedOutMessageKind === 'error');
+    signedOutNote.classList.toggle('is-ok', signedOutMessageKind === 'ok');
+    signedOutNote.classList.toggle('hidden', signedOutMessage === '');
+  }
+
   function showAuthNote(message, kind) {
     authMessage = message;
     authMessageKind = message ? kind || '' : '';
-    authNote.textContent = message;
+    paintAuthNote();
+  }
+
+  function paintAuthNote() {
+    authNote.textContent = authMessage;
     authNote.classList.toggle('is-error', authMessageKind === 'error');
     authNote.classList.toggle('is-ok', authMessageKind === 'ok');
-    authNote.classList.toggle('hidden', message === '');
+    authNote.classList.toggle('hidden', authMessage === '');
   }
 
   function setPill(text, kind) {
@@ -281,31 +351,148 @@
     return data;
   }
 
+  function stopResendTimer() {
+    if (resendTimer !== null) {
+      window.clearInterval(resendTimer);
+      resendTimer = null;
+    }
+  }
+
+  function updateResendButton() {
+    const remaining = Math.max(0, Math.ceil((resendUntil - Date.now()) / 1000));
+    resendCodeButton.disabled = busy || remaining > 0;
+    resendCodeButton.textContent = remaining > 0 ? `Resend code (${remaining}s)` : 'Resend code';
+    if (remaining <= 0 && resendTimer !== null) stopResendTimer();
+  }
+
+  function startResendCountdown() {
+    resendUntil = Date.now() + RESEND_COOLDOWN_MS;
+    stopResendTimer();
+    updateResendButton();
+    resendTimer = window.setInterval(updateResendButton, 1000);
+  }
+
   function setBusy(value) {
     busy = value;
     emailInput.disabled = value;
     sendCodeButton.disabled = value;
     codeInput.disabled = value;
     verifyCodeButton.disabled = value;
-    resendCodeButton.disabled = value;
     changeEmailButton.disabled = value;
     signOutButton.disabled = value;
+    signInButton.disabled = value;
+    flowBack.disabled = value;
+    updateResendButton();
   }
 
-  function renderAuth() {
+  function renderFlow() {
+    const meta = modalPlan ? planMeta(modalPlan) : null;
     const codeStep = step === 'code';
-    authEmailRow.classList.toggle('hidden', codeStep);
-    authCodeRow.classList.toggle('hidden', !codeStep);
+    const signInFlow = meta === null;
+
+    planSummary.classList.toggle('hidden', signInFlow);
+    if (meta) {
+      planSummaryName.textContent = meta.name;
+      planSummaryPrice.textContent = meta.price;
+      planSummaryBadge.textContent = meta.badge;
+      planSummaryBadge.classList.toggle('hidden', meta.badge === '');
+    }
+
+    flowBack.textContent = signInFlow ? '← Back' : '← Change plan';
+    flowTitle.textContent = codeStep
+      ? 'Check your email'
+      : signInFlow
+        ? 'Sign in'
+        : `Continue with ${meta.name}`;
+    flowDetail.textContent = codeStep
+      ? `We sent a 6-digit code to ${pendingEmail}.` +
+        (signInFlow ? '' : ' Enter it to open secure checkout.')
+      : signInFlow
+        ? "Enter your email and we'll send you a 6-digit code."
+        : "Enter your email. We'll send you a 6-digit code, then open secure checkout.";
+
+    flowStepCheckout.classList.toggle('hidden', signInFlow);
+    flowStepEmail.classList.toggle('is-current', !codeStep);
+    flowStepEmail.classList.toggle('is-done', codeStep);
+    flowStepCode.classList.toggle('is-current', codeStep);
+    flowStepCode.classList.remove('is-done');
+    flowStepEmail.removeAttribute('aria-current');
+    flowStepCode.removeAttribute('aria-current');
+    if (codeStep) {
+      flowStepCode.setAttribute('aria-current', 'step');
+    } else {
+      flowStepEmail.setAttribute('aria-current', 'step');
+    }
+    flowDotEmail.textContent = codeStep ? '✓' : '1';
+    flowDotCode.textContent = '2';
+
+    authEmailStep.classList.toggle('hidden', codeStep);
+    authCodeStep.classList.toggle('hidden', !codeStep);
     authCodeActions.classList.toggle('hidden', !codeStep);
-    authTitle.textContent = codeStep ? 'Enter your sign-in code' : 'Sign in with your email';
-    authDetail.textContent = codeStep
-      ? `Enter the 6-digit code sent to ${pendingEmail}. It expires in 10 minutes.`
-      : "We'll email you a 6-digit code. New here? Verifying your email creates your Brevier Pro account automatically.";
-    authNote.textContent = authMessage;
-    authNote.classList.toggle('is-error', authMessageKind === 'error');
-    authNote.classList.toggle('is-ok', authMessageKind === 'ok');
-    authNote.classList.toggle('hidden', authMessage === '');
+    verifyCodeButton.textContent = signInFlow ? 'Verify' : 'Verify and continue';
+    paintAuthNote();
     setBusy(busy);
+  }
+
+  function resetFlowState() {
+    flowRun += 1;
+    flowOpen = false;
+    modalPlan = null;
+    pendingEmail = '';
+    step = 'email';
+    authMessage = '';
+    authMessageKind = '';
+    resendUntil = 0;
+    stopResendTimer();
+    emailInput.value = '';
+    codeInput.value = '';
+  }
+
+  function openFlow(planId) {
+    if (signedIn() || busy || flowOpen) return;
+    modalPlan = planId || null;
+    flowOpen = true;
+    flowRun += 1;
+    pendingEmail = '';
+    step = 'email';
+    authMessage = '';
+    authMessageKind = '';
+    resendUntil = 0;
+    stopResendTimer();
+    emailInput.value = '';
+    codeInput.value = '';
+    plansCard.classList.add('hidden');
+    accountCard.classList.add('hidden');
+    flowCard.classList.remove('hidden');
+    renderFlow();
+    try {
+      window.history.pushState({ brevierFlow: true }, '');
+    } catch {
+      // History can be restricted; the flow still works.
+    }
+    flowCard.scrollIntoView({ block: 'nearest' });
+    emailInput.focus();
+  }
+
+  function closeFlow(fromPopState = false) {
+    if (!flowOpen) return;
+    const plan = modalPlan;
+    const returnTarget = plan ? document.querySelector(`[data-plan="${plan}"]`) : signInButton;
+    resetFlowState();
+    flowCard.classList.add('hidden');
+    render();
+    if (signedIn()) {
+      signedInTitle.focus({ preventScroll: true });
+    } else if (returnTarget instanceof HTMLElement && returnTarget.getClientRects().length > 0) {
+      returnTarget.focus();
+    }
+    if (!fromPopState && window.history.state && window.history.state.brevierFlow) {
+      try {
+        window.history.back();
+      } catch {
+        // Keep the page as-is when history is unavailable.
+      }
+    }
   }
 
   function paintPlanLinks() {
@@ -317,6 +504,7 @@
   }
 
   function render() {
+    accountCard.classList.remove('hidden');
     const signed = signedIn();
     signedOutView.classList.toggle('hidden', signed);
     signedInView.classList.toggle('hidden', !signed);
@@ -324,20 +512,13 @@
     if (!signed) {
       setPill('Signed out', '');
       plansCard.classList.remove('hidden');
-      if (plansNote) {
-        plansNote.textContent = pendingPlan
-          ? `Sign in with your email to continue with ${planLabel(pendingPlan)} — secure checkout opens automatically.`
-          : 'Choose a plan and we will email you a 6-digit code once; secure checkout then opens with your email prefilled.';
-        plansNote.classList.remove('is-error', 'is-ok');
-        plansNote.classList.remove('hidden');
-      }
       paintPlanLinks();
-      renderAuth();
+      paintSignedOutNote();
+      signInButton.disabled = busy;
       return;
     }
 
     accountEmail.textContent = account.email;
-    if (plansNote) plansNote.classList.add('hidden');
     setBusy(busy);
     const now = Date.now();
     const pro = hasPro(entitlement, now);
@@ -348,43 +529,40 @@
     if (confirming) {
       setPill('Confirming', 'trial');
       signedInTitle.textContent = 'Confirming your purchase…';
-      signedInDetail.textContent = 'Waiting for Stripe to confirm the payment. This usually takes a few seconds.';
+      signedInDetail.textContent = 'Waiting for Stripe to confirm the payment.';
     } else if (!entitlement) {
       if (loadError) {
         setPill('Unavailable', 'warn');
         signedInTitle.textContent = 'Could not check your account';
-        signedInDetail.textContent =
-          'The Brevier payment service could not be reached. Check your connection, then press Refresh status.';
+        signedInDetail.textContent = 'Press Refresh status to try again.';
       } else {
         setPill('Checking', '');
-        signedInTitle.textContent = 'Checking your account…';
-        signedInDetail.textContent = 'Reading your Brevier Pro status.';
+        signedInTitle.textContent = 'Checking…';
+        signedInDetail.textContent = '';
       }
     } else if (trial) {
       const days = trialDaysLeft(entitlement, now);
       setPill('Free trial', 'trial');
-      signedInTitle.textContent = `Brevier Pro free trial · ${days} ${days === 1 ? 'day' : 'days'} left`;
-      signedInDetail.textContent =
-        'All Pro features are unlocked. The subscription renews automatically after the trial unless you cancel in Manage subscription.';
+      signedInTitle.textContent = `Free trial · ${days} ${days === 1 ? 'day' : 'days'} left`;
+      signedInDetail.textContent = 'All Pro features are unlocked.';
     } else if (pro) {
       setPill('Active', 'pro');
       if (nickname === 'lifetime') {
         signedInTitle.textContent = 'Brevier Pro lifetime';
-        signedInDetail.textContent = 'One-time purchase — Brevier Pro stays unlocked, with no renewal. Thank you!';
+        signedInDetail.textContent = 'Lifetime access.';
       } else {
         signedInTitle.textContent = 'Brevier Pro is active';
         const planName = nickname === 'yearly' ? 'Yearly plan' : 'Monthly plan';
-        signedInDetail.textContent = `${planName} · renews automatically. Thank you for supporting Brevier!`;
+        signedInDetail.textContent = `${planName} · renews automatically.`;
       }
     } else if (subscriber) {
       setPill('Payment issue', 'warn');
       signedInTitle.textContent = 'Payment needs attention';
-      signedInDetail.textContent =
-        'Stripe could not renew your subscription. Update your payment method in Manage subscription to restore Brevier Pro.';
+      signedInDetail.textContent = 'Update your payment method in Manage subscription.';
     } else {
       setPill('Free', '');
       signedInTitle.textContent = 'Free plan';
-      signedInDetail.textContent = 'Choose a plan below to unlock Brevier Pro on this account.';
+      signedInDetail.textContent = 'Choose a plan to unlock Brevier Pro.';
     }
 
     if (paidFollowUp && !confirming && !pro && !subscriber) {
@@ -403,32 +581,37 @@
 
   async function requestCode(emailOverride) {
     if (busy) return;
+    const resend = typeof emailOverride === 'string';
     const email = normalizeEmail(emailOverride || emailInput.value);
     if (email === null) {
       showAuthNote('Enter a valid email address.', 'error');
       emailInput.focus();
       return;
     }
+    const runId = flowRun;
     pendingEmail = email;
     setBusy(true);
-    showAuthNote('Sending code…');
+    showAuthNote(resend ? 'Sending a new code…' : 'Sending code…');
+    let sent = false;
     try {
       await api('/v1/auth/request-code', { method: 'POST', body: { email } });
+      if (runId !== flowRun || !flowOpen) return;
       step = 'code';
       emailInput.value = email;
       codeInput.value = '';
-      showAuthNote(
-        pendingPlan
-          ? `Code sent to ${email}. Enter it to open secure checkout.`
-          : `Code sent to ${email}. Check your email.`,
-        'ok'
-      );
+      showAuthNote(resend ? `New code sent to ${email}.` : '', resend ? 'ok' : '');
+      startResendCountdown();
+      sent = true;
     } catch (error) {
+      if (runId !== flowRun || !flowOpen) return;
       showAuthNote(error.message || 'Could not send the code. Try again.', 'error');
     } finally {
       setBusy(false);
-      renderAuth();
-      if (step === 'code') codeInput.focus();
+      if (runId === flowRun && flowOpen) {
+        renderFlow();
+        if (sent) codeInput.focus();
+        else if (step === 'email') emailInput.focus();
+      }
     }
   }
 
@@ -444,16 +627,22 @@
     if (email === null) {
       step = 'email';
       showAuthNote('Enter a valid email address.', 'error');
-      renderAuth();
+      renderFlow();
       emailInput.focus();
       return;
     }
+    const runId = flowRun;
+    const plan = modalPlan;
     setBusy(true);
     showAuthNote('Verifying…');
-    let redirectUrl = null;
+    let outcome = null;
     try {
       const data = await api('/v1/auth/verify-code', { method: 'POST', body: { email, code } });
-      const nextToken = isRecord(data) && typeof data.token === 'string' && TOKEN_PATTERN.test(data.token) ? data.token : null;
+      if (runId !== flowRun || !flowOpen) return;
+      const nextToken =
+        isRecord(data) && typeof data.token === 'string' && TOKEN_PATTERN.test(data.token)
+          ? data.token
+          : null;
       const nextEmail = normalizeEmail(isRecord(data) ? data.email : null) || email;
       const nextAccountId =
         isRecord(data) && typeof data.accountId === 'string' && TOKEN_PATTERN.test(data.accountId)
@@ -474,27 +663,52 @@
         // Storage can be blocked; the page keeps working for this visit.
       }
       writeCache(entitlement);
-      const nextPlan = pendingPlan;
-      pendingPlan = null;
-      pendingEmail = '';
-      step = 'email';
-      emailInput.value = '';
-      codeInput.value = '';
-      authMessage = '';
-      authMessageKind = '';
+      const now = Date.now();
+      if (plan !== null) {
+        if (hasPro(entitlement, now) || entitlement.subscriber) {
+          outcome = { kind: 'existing' };
+        } else {
+          outcome = { kind: 'checkout', url: checkoutUrlFor(plan) };
+        }
+      } else {
+        outcome = { kind: 'signed-in' };
+      }
+    } catch (error) {
+      if (runId !== flowRun || !flowOpen) return;
+      showAuthNote(error.message || 'That code is invalid or has expired. Request a new code.', 'error');
+    }
+    if (runId !== flowRun || !flowOpen) return;
+
+    if (outcome && outcome.kind === 'checkout') {
+      setBusy(false);
+      showAuthNote('Signed in. Opening secure checkout…', 'ok');
+      renderFlow();
+      window.location.href = outcome.url;
+      return;
+    }
+
+    setBusy(false);
+    if (outcome) {
       loadError = null;
       paidFollowUp = '';
-      showAuthNote('');
-      if (nextPlan) redirectUrl = checkoutUrlFor(nextPlan);
-    } catch (error) {
-      showAuthNote(error.message || 'That code is invalid or has expired. Request a new code.', 'error');
-    } finally {
-      setBusy(false);
-      render();
-      if (redirectUrl) {
-        window.location.href = redirectUrl;
-      } else if (signedIn() && params.has('paid')) {
-        void pollAfterCheckout();
+      if (outcome.kind === 'existing') {
+        const now = Date.now();
+        showStatusNote(
+          hasPro(entitlement, now)
+            ? 'You already have Brevier Pro — no need to buy again.'
+            : 'You already have a Brevier subscription — use Manage subscription below.',
+          'ok'
+        );
+      } else {
+        showStatusNote('', '');
+      }
+      closeFlow();
+      if (outcome.kind === 'signed-in' && params.has('paid')) void pollAfterCheckout();
+    } else {
+      renderFlow();
+      if (authMessageKind === 'error') {
+        codeInput.focus();
+        codeInput.select();
       }
     }
   }
@@ -503,30 +717,29 @@
     if (busy) return;
     step = 'email';
     pendingEmail = '';
+    resendUntil = 0;
+    stopResendTimer();
     codeInput.value = '';
-    showAuthNote(
-      pendingPlan
-        ? `Enter your email to continue with ${planLabel(pendingPlan)}. We'll send a 6-digit code, then open secure Stripe checkout.`
-        : ''
-    );
-    renderAuth();
+    showAuthNote('', '');
+    renderFlow();
     emailInput.focus();
+    emailInput.select();
   }
 
   function signOut() {
     if (busy) return;
-    pendingPlan = null;
     setBusy(true);
     const previousToken = token;
     const finish = () => {
       clearSession();
+      if (flowOpen) closeFlow();
       loadError = null;
       paidFollowUp = '';
-      statusMessage = '';
-      showAuthNote('');
-      showStatusNote('');
+      showStatusNote('', '');
+      showSignedOutNote('', '');
       setBusy(false);
       render();
+      signInButton.focus();
     };
     if (previousToken === null) {
       finish();
@@ -565,12 +778,14 @@
     } catch (error) {
       if (error && error.status === 401) {
         clearSession();
+        if (flowOpen) closeFlow();
         setPill('Signed out', '');
-        showAuthNote('Your sign-in expired. Enter your email to get a new code.', 'error');
+        showSignedOutNote('Your sign-in expired. Sign in again with your email.', 'error');
         refreshing = false;
         refreshButton.disabled = false;
         refreshButton.textContent = 'Refresh status';
         render();
+        signInButton.focus();
         return;
       }
       loadError = error && error.message ? error.message : 'The payment service could not be reached.';
@@ -625,8 +840,10 @@
     } catch (error) {
       if (error && error.status === 401) {
         clearSession();
-        showAuthNote('Your sign-in expired. Enter your email to get a new code.', 'error');
+        if (flowOpen) closeFlow();
+        showSignedOutNote('Your sign-in expired. Sign in again with your email.', 'error');
         render();
+        signInButton.focus();
         return;
       }
       showStatusNote(
@@ -637,22 +854,26 @@
     }
   }
 
-  sendCodeButton.addEventListener('click', () => void requestCode());
-  emailInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      void requestCode();
-    }
+  authForm.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (busy) return;
+    if (step === 'code') void verifyCode();
+    else void requestCode();
   });
-  verifyCodeButton.addEventListener('click', () => void verifyCode());
-  codeInput.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      void verifyCode();
-    }
+  codeInput.addEventListener('input', () => {
+    if (busy || step !== 'code') return;
+    if (normalizeCode(codeInput.value) !== null) void verifyCode();
   });
-  resendCodeButton.addEventListener('click', () => void requestCode(pendingEmail));
+  resendCodeButton.addEventListener('click', () => {
+    if (busy || Date.now() < resendUntil) return;
+    void requestCode(pendingEmail || undefined);
+  });
   changeEmailButton.addEventListener('click', changeEmail);
+  flowBack.addEventListener('click', () => {
+    if (busy) return;
+    closeFlow();
+  });
+  signInButton.addEventListener('click', () => openFlow(null));
   signOutButton.addEventListener('click', signOut);
   refreshButton.addEventListener('click', () => {
     if (refreshing || confirming) return;
@@ -664,32 +885,52 @@
     tile.addEventListener('click', (event) => {
       if (signedIn()) return;
       event.preventDefault();
+      if (busy || flowOpen) return;
       const planId = tile.getAttribute('data-plan');
       if (!planId) return;
-      pendingPlan = planId;
-      showAuthNote(
-        `Sign in with your email to continue with ${planLabel(planId)}. We'll open secure checkout next.`,
-        'ok'
-      );
-      render();
-      signedOutView.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const focusTarget = step === 'code' ? codeInput : emailInput;
-      focusTarget.focus();
+      openFlow(planId);
     });
   }
+  window.addEventListener('popstate', () => {
+    if (flowOpen) closeFlow(true);
+  });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && signedIn() && !busy && !confirming && !refreshing) {
+    if (
+      document.visibilityState === 'visible' &&
+      signedIn() &&
+      !busy &&
+      !confirming &&
+      !refreshing &&
+      !flowOpen
+    ) {
       void refresh();
     }
   });
   window.addEventListener('focus', () => {
-    if (signedIn() && !busy && !confirming && !refreshing) void refresh();
+    if (signedIn() && !busy && !confirming && !refreshing && !flowOpen) void refresh();
   });
 
   try {
     window.localStorage.removeItem(LEGACY_KEY_STORAGE);
+    if (window.history.state && window.history.state.brevierFlow) {
+      window.history.replaceState(null, '');
+    }
   } catch {
-    // Ignore blocked storage.
+    // Ignore blocked storage/history.
+  }
+
+  if (!signedIn() && params.has('paid')) {
+    signedOutMessage =
+      'If you just paid, sign in with the email you used at checkout to activate Brevier Pro.';
+    signedOutMessageKind = '';
+  }
+
+  updateCurrencyCopy();
+  if (window.BrevierCurrency && typeof window.BrevierCurrency.onChange === 'function') {
+    window.BrevierCurrency.onChange(() => {
+      updateCurrencyCopy();
+      if (flowOpen) renderFlow();
+    });
   }
 
   render();
@@ -699,10 +940,5 @@
     } else {
       void refresh();
     }
-  } else if (params.has('paid')) {
-    showAuthNote(
-      'If you just paid, sign in with the email you used at checkout to activate Brevier Pro.',
-      'ok'
-    );
   }
 })();
