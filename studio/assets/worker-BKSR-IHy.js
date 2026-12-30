@@ -4174,15 +4174,15 @@ Object.defineProperty(env, "hfToken", { enumerable: false });
 var ENV_TOKEN_ORIGIN = /* @__PURE__ */ new WeakMap();
 function resolveEnv(sessionEnv = {}) {
   const resolved = { ...env, hfToken: env.hfToken };
-  const overrides = /* @__PURE__ */ new Set();
+  const overrides2 = /* @__PURE__ */ new Set();
   for (const key of SESSION_ENV_KEYS) {
     const value = sessionEnv != null && Object.hasOwn(sessionEnv, key) ? sessionEnv[key] : void 0;
     if (value !== void 0) {
       resolved[key] = value;
-      overrides.add(key);
+      overrides2.add(key);
     }
   }
-  if (overrides.has("hfToken") && typeof resolved.hfToken === "string" && overrides.has("remoteHost")) {
+  if (overrides2.has("hfToken") && typeof resolved.hfToken === "string" && overrides2.has("remoteHost")) {
     try {
       const host = new URL(resolved.remoteHost);
       if (host.protocol === "https:" || host.protocol === "http:") {
@@ -4387,12 +4387,12 @@ function isValidHfModelId(string) {
   if (string.endsWith(".git") || string.endsWith(".ipynb")) return false;
   return true;
 }
-function makePretrainedOptionsKey(model_id, options = {}, ...parts) {
+function makePretrainedOptionsKey(model_id, options2 = {}, ...parts) {
   return JSON.stringify([
     model_id,
-    options.revision ?? "main",
-    options.cache_dir ?? null,
-    options.local_files_only ?? false,
+    options2.revision ?? "main",
+    options2.cache_dir ?? null,
+    options2.local_files_only ?? false,
     ...parts
   ]);
 }
@@ -5428,20 +5428,20 @@ var Replace = class extends Decoder_default {
 };
 var Replace_default = Replace;
 function replace_stage(pattern, replacement) {
-  let pending = "";
+  let pending2 = "";
   return (text, final) => {
-    const parts = (pending + text).split(pattern);
+    const parts = (pending2 + text).split(pattern);
     const tail = parts.pop();
-    pending = "";
+    pending2 = "";
     if (!final) {
       for (let n = Math.min(pattern.length - 1, tail.length); n > 0; --n) {
         if (tail.endsWith(pattern.slice(0, n))) {
-          pending = tail.slice(-n);
+          pending2 = tail.slice(-n);
           break;
         }
       }
     }
-    parts.push(tail.slice(0, tail.length - pending.length));
+    parts.push(tail.slice(0, tail.length - pending2.length));
     return parts.join(replacement);
   };
 }
@@ -5981,8 +5981,8 @@ var PreTokenizer = class extends Callable_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns An array of pre-tokens.
    */
-  pre_tokenize(text, options) {
-    return (Array.isArray(text) ? text.map((x) => this.pre_tokenize_text(x, options)) : this.pre_tokenize_text(text, options)).flat();
+  pre_tokenize(text, options2) {
+    return (Array.isArray(text) ? text.map((x) => this.pre_tokenize_text(x, options2)) : this.pre_tokenize_text(text, options2)).flat();
   }
   /**
    * Alias for {@link PreTokenizer#pre_tokenize}.
@@ -5990,8 +5990,8 @@ var PreTokenizer = class extends Callable_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns An array of pre-tokens.
    */
-  _call(text, options) {
-    return this.pre_tokenize(text, options);
+  _call(text, options2) {
+    return this.pre_tokenize(text, options2);
   }
 };
 var PreTokenizer_default = PreTokenizer;
@@ -6016,7 +6016,7 @@ var ByteLevel2 = class extends PreTokenizer_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns An array of tokens.
    */
-  pre_tokenize_text(text, options) {
+  pre_tokenize_text(text, options2) {
     if (this.add_prefix_space && !text.startsWith(" ")) {
       text = " " + text;
     }
@@ -6038,7 +6038,7 @@ var Whitespace = class extends PreTokenizer_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns An array of tokens produced by splitting the input text on whitespace.
    */
-  pre_tokenize_text(text, options) {
+  pre_tokenize_text(text, options2) {
     return text.match(PATTERN) || [];
   }
 };
@@ -6074,8 +6074,8 @@ var Metaspace2 = class extends PreTokenizer_default {
    * @param options The options for the pre-tokenization.
    * @returns A new list of pre-tokenized tokens.
    */
-  pre_tokenize_text(text, options) {
-    const { section_index = void 0 } = options ?? {};
+  pre_tokenize_text(text, options2) {
+    const { section_index = void 0 } = options2 ?? {};
     let normalized = text.replaceAll(" ", this.str_rep);
     if (
       // We add a prefix space if:
@@ -6233,7 +6233,7 @@ var BertPreTokenizer = class extends PreTokenizer_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns An array of tokens.
    */
-  pre_tokenize_text(text, options) {
+  pre_tokenize_text(text, options2) {
     return text.match(this.pattern) || [];
   }
 };
@@ -6278,10 +6278,10 @@ var Sequence2 = class extends PreTokenizer_default {
    * @param options Additional options for the pre-tokenization logic.
    * @returns The pre-tokenized text.
    */
-  pre_tokenize_text(text, options) {
+  pre_tokenize_text(text, options2) {
     return this.tokenizers.reduce(
       (pre_tokenized_text, tokenizer) => {
-        return tokenizer ? tokenizer.pre_tokenize(pre_tokenized_text, options) : pre_tokenized_text;
+        return tokenizer ? tokenizer.pre_tokenize(pre_tokenized_text, options2) : pre_tokenized_text;
       },
       [text]
     );
@@ -7445,8 +7445,8 @@ var stages = /* @__PURE__ */ Symbol("stages");
 var BuiltinPostProcessor = class extends PostProcessor {
   post_process(tokens, tokens_pair = null, add_special_tokens = true, context) {
     if (!context) {
-      const options2 = string_options(add_special_tokens, true);
-      return apply_builtin(this, { tokens, tokens_pair }, options2);
+      const options22 = string_options(add_special_tokens, true);
+      return apply_builtin(this, { tokens, tokens_pair }, options22);
     }
     const { ids, ids_pair } = context;
     const processors = this[stages]?.();
@@ -7462,36 +7462,36 @@ var BuiltinPostProcessor = class extends PostProcessor {
         ids_pair: tokens_pair ? aligned_ids(tokens_pair, ids_pair) ?? tokens_pair.map(resolve_id) : void 0
       };
     }
-    const options = new EncodingOptions(add_special_tokens, resolve_id);
+    const options2 = new EncodingOptions(add_special_tokens, resolve_id);
     if (!tokens_pair || aligned_ids(tokens_pair, ids_pair)) {
-      const input = options.from_output({ tokens, tokens_pair, ids, ids_pair });
-      return to_output(apply_builtin(this, input, options));
+      const input = options2.from_output({ tokens, tokens_pair, ids, ids_pair });
+      return to_output(apply_builtin(this, input, options2));
     }
-    const first = options.attach(tokens, ids);
+    const first = options2.attach(tokens, ids);
     if (!processors) {
       return to_output(
-        apply_template(this, first, () => options.attach(tokens_pair), options)
+        apply_template(this, first, () => options2.attach(tokens_pair), options2)
       );
     }
-    const result = options.custom(
+    const result = options2.custom(
       processors[0],
       { tokens: first },
       true,
       tokens_pair.slice()
     );
-    return to_output(apply_sequence(processors, result, options, 1));
+    return to_output(apply_sequence(processors, result, options2, 1));
   }
 };
-function apply_template(processor, first, second, options) {
+function apply_template(processor, first, second, options2) {
   const tokens = [];
-  const token_type_ids = options.return_token_type_ids ? [] : void 0;
+  const token_type_ids = options2.return_token_type_ids ? [] : void 0;
   function pair() {
     if (typeof second === "function") second = second();
     return second;
   }
   const output = {
     pair: second != null,
-    with_ids: options.with_ids,
+    with_ids: options2.with_ids,
     sequence(id, type_id) {
       for (const token of id === "A" ? first : pair()) {
         tokens.push(token);
@@ -7499,9 +7499,9 @@ function apply_template(processor, first, second, options) {
       }
     }
   };
-  if (options.add_special_tokens) {
+  if (options2.add_special_tokens) {
     output.special = (type_id, text, id) => {
-      tokens.push(options.special(text, id));
+      tokens.push(options2.special(text, id));
       token_type_ids?.push(type_id);
     };
   }
@@ -7517,31 +7517,31 @@ function is_builtin_callable(processor) {
 function is_identity(stage) {
   return is_builtin(stage) && !stage[template] && (stage[stages]?.().every(is_identity) ?? true);
 }
-function apply_sequence(processors, input, options, start = 0) {
+function apply_sequence(processors, input, options2, start = 0) {
   for (let i = start; i < processors.length; ++i) {
     const stage = processors[i];
-    input = is_builtin(stage) ? apply_builtin(stage, input, options) : options.custom(stage, input, true);
+    input = is_builtin(stage) ? apply_builtin(stage, input, options2) : options2.custom(stage, input, true);
   }
   return input;
 }
-function apply_builtin(processor, input, options) {
+function apply_builtin(processor, input, options2) {
   const { tokens, tokens_pair } = input;
   if (processor[template]) {
-    return apply_template(processor, tokens, tokens_pair, options);
+    return apply_template(processor, tokens, tokens_pair, options2);
   }
-  if (tokens_pair === void 0 || !options.with_ids) {
-    const types = options.return_token_type_ids && input.token_type_ids;
+  if (tokens_pair === void 0 || !options2.with_ids) {
+    const types = options2.return_token_type_ids && input.token_type_ids;
     input = { tokens, tokens_pair: tokens_pair ?? null };
     if (types) input.token_type_ids = types;
   }
   const processors = processor[stages]?.();
-  return processors ? apply_sequence(processors, input, options) : input;
+  return processors ? apply_sequence(processors, input, options2) : input;
 }
-function process_encoding(processor, configured, input, options) {
+function process_encoding(processor, configured, input, options2) {
   if (processor === configured && is_builtin_callable(processor)) {
-    return apply_builtin(processor, input, options);
+    return apply_builtin(processor, input, options2);
   }
-  return options.custom(processor, input, false);
+  return options2.custom(processor, input, false);
 }
 function count_special_tokens(processor, configured, pair) {
   if (processor !== configured || !is_builtin_callable(processor)) return;
@@ -8006,19 +8006,19 @@ var Tokenizer = class _Tokenizer {
     }
     return tokens;
   }
-  decode(token_ids, options = {}) {
+  decode(token_ids, options2 = {}) {
     if (!Array.isArray(token_ids) || token_ids.length === 0 || !is_integral_number(token_ids[0])) {
       throw Error("token_ids must be a non-empty array of integers.");
     }
-    const tokens = this.decode_tokens(token_ids, options.skip_special_tokens);
+    const tokens = this.decode_tokens(token_ids, options2.skip_special_tokens);
     let decoded = this.decoder ? this.decoder(tokens) : tokens.join(" ");
     const suffix = this.decoder?.end_of_word_suffix;
     if (suffix) decoded = decoded.replaceAll(suffix, " ");
     const strip_ctc = this.decoder instanceof CTC_default && (this.config.tokenizer_class === "Wav2Vec2CTCTokenizer" || this.config.tokenizer_class === "Wav2Vec2Tokenizer");
-    if (strip_ctc || suffix && options.skip_special_tokens) {
+    if (strip_ctc || suffix && options2.skip_special_tokens) {
       decoded = decoded.slice(...python_strip_bounds(decoded));
     }
-    if (options.clean_up_tokenization_spaces ?? this.clean_up_tokenization_spaces) {
+    if (options2.clean_up_tokenization_spaces ?? this.clean_up_tokenization_spaces) {
       decoded = clean_up_tokenization(decoded);
     }
     return decoded;
@@ -8354,14 +8354,14 @@ var ESCAPE_CHARACTERS = /* @__PURE__ */ new Map([
   ["\\", "\\"]
   // Backslash
 ]);
-function preprocess(template2, options = {}) {
+function preprocess(template2, options2 = {}) {
   if (template2.endsWith("\n")) {
     template2 = template2.slice(0, -1);
   }
-  if (options.lstrip_blocks) {
+  if (options2.lstrip_blocks) {
     template2 = template2.replace(/^[ \t]*({[#%-])/gm, "$1");
   }
-  if (options.trim_blocks) {
+  if (options2.trim_blocks) {
     template2 = template2.replace(/([#%-]})\n/g, "$1");
   }
   let result = "";
@@ -8377,9 +8377,9 @@ function preprocess(template2, options = {}) {
   }
   return result + template2.slice(lastIndex);
 }
-function tokenize(source, options = {}) {
+function tokenize(source, options2 = {}) {
   const tokens = [];
-  const src = preprocess(source, options);
+  const src = preprocess(source, options2);
   const length = src.length;
   let cursorPosition = 0;
   let curlyBracketDepth = 0;
@@ -8774,10 +8774,10 @@ var UnaryExpression = class extends Expression {
   type = "UnaryExpression";
 };
 var SliceExpression = class extends Expression {
-  constructor(start = void 0, stop = void 0, step = void 0) {
+  constructor(start = void 0, stop2 = void 0, step = void 0) {
     super();
     this.start = start;
-    this.stop = stop;
+    this.stop = stop2;
     this.step = step;
   }
   type = "SliceExpression";
@@ -9378,9 +9378,9 @@ function parse(tokens) {
   }
   return program;
 }
-function range(start, stop, step = 1) {
-  if (stop === void 0) {
-    stop = start;
+function range(start, stop2, step = 1) {
+  if (stop2 === void 0) {
+    stop2 = start;
     start = 0;
   }
   if (step === 0) {
@@ -9388,27 +9388,27 @@ function range(start, stop, step = 1) {
   }
   const result = [];
   if (step > 0) {
-    for (let i = start; i < stop; i += step) {
+    for (let i = start; i < stop2; i += step) {
       result.push(i);
     }
   } else {
-    for (let i = start; i > stop; i += step) {
+    for (let i = start; i > stop2; i += step) {
       result.push(i);
     }
   }
   return result;
 }
-function slice(array, start, stop, step = 1) {
+function slice(array, start, stop2, step = 1) {
   const direction = Math.sign(step);
   if (direction >= 0) {
     start = (start ??= 0) < 0 ? Math.max(array.length + start, 0) : Math.min(start, array.length);
-    stop = (stop ??= array.length) < 0 ? Math.max(array.length + stop, 0) : Math.min(stop, array.length);
+    stop2 = (stop2 ??= array.length) < 0 ? Math.max(array.length + stop2, 0) : Math.min(stop2, array.length);
   } else {
     start = (start ??= array.length - 1) < 0 ? Math.max(array.length + start, -1) : Math.min(start, array.length - 1);
-    stop = (stop ??= -1) < -1 ? Math.max(array.length + stop, -1) : Math.min(stop, array.length - 1);
+    stop2 = (stop2 ??= -1) < -1 ? Math.max(array.length + stop2, -1) : Math.min(stop2, array.length - 1);
   }
   const result = [];
-  for (let i = start; direction * i < direction * stop; i += step) {
+  for (let i = start; direction * i < direction * stop2; i += step) {
     result.push(array[i]);
   }
   return result;
@@ -9684,8 +9684,8 @@ var NON_ASCII_CHARS = /[\x7f-\uffff]/g;
 function makeAsciiSafe(str) {
   return str.replace(NON_ASCII_CHARS, (char) => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"));
 }
-function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
-  const { indent = null, ensureAscii = false, separators = null, sortKeys = false } = options;
+function toJSON(input, options2 = {}, depth = 0, convertUndefinedToNull = true) {
+  const { indent = null, ensureAscii = false, separators = null, sortKeys = false } = options2;
   let itemSeparator;
   let keySeparator;
   if (separators) {
@@ -9720,7 +9720,7 @@ function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
       const basePadding = "\n" + indentValue.repeat(depth);
       const childrenPadding = basePadding + indentValue;
       if (input.type === "ArrayValue") {
-        const core = input.value.map((x) => toJSON(x, options, depth + 1, convertUndefinedToNull));
+        const core = input.value.map((x) => toJSON(x, options2, depth + 1, convertUndefinedToNull));
         return indent && core.length > 0 ? `[${childrenPadding}${core.join(`${itemSeparator}${childrenPadding}`)}${basePadding}]` : `[${core.join(itemSeparator)}]`;
       } else {
         let entries = Array.from(input.value.entries());
@@ -9732,7 +9732,7 @@ function toJSON(input, options = {}, depth = 0, convertUndefinedToNull = true) {
           if (ensureAscii) {
             keyStr = makeAsciiSafe(keyStr);
           }
-          const v = `${keyStr}${keySeparator}${toJSON(value, options, depth + 1, convertUndefinedToNull)}`;
+          const v = `${keyStr}${keySeparator}${toJSON(value, options2, depth + 1, convertUndefinedToNull)}`;
           return indent ? `${childrenPadding}${v}` : v;
         });
         return indent && core.length > 0 ? `{${core.join(itemSeparator)}${basePadding}}` : `{${core.join(itemSeparator)}}`;
@@ -10957,21 +10957,21 @@ var Interpreter = class {
       throw new Error("Slice object must be an array or string");
     }
     const start = this.evaluate(expr.start, environment);
-    const stop = this.evaluate(expr.stop, environment);
+    const stop2 = this.evaluate(expr.stop, environment);
     const step = this.evaluate(expr.step, environment);
     if (!(start instanceof IntegerValue || start instanceof UndefinedValue)) {
       throw new Error("Slice start must be numeric or undefined");
     }
-    if (!(stop instanceof IntegerValue || stop instanceof UndefinedValue)) {
+    if (!(stop2 instanceof IntegerValue || stop2 instanceof UndefinedValue)) {
       throw new Error("Slice stop must be numeric or undefined");
     }
     if (!(step instanceof IntegerValue || step instanceof UndefinedValue)) {
       throw new Error("Slice step must be numeric or undefined");
     }
     if (object instanceof ArrayValue) {
-      return new ArrayValue(slice(object.value, start.value, stop.value, step.value));
+      return new ArrayValue(slice(object.value, start.value, stop2.value, step.value));
     } else {
-      return new StringValue(slice(Array.from(object.value), start.value, stop.value, step.value).join(""));
+      return new StringValue(slice(Array.from(object.value), start.value, stop2.value, step.value).join(""));
     }
   }
   evaluateMemberExpression(expr, environment) {
@@ -11635,8 +11635,8 @@ var Template = class {
     const result = interpreter.run(this.parsed);
     return result.value;
   }
-  format(options) {
-    return format(this.parsed, options?.indent || "	");
+  format(options2) {
+    return format(this.parsed, options2?.indent || "	");
   }
 };
 var CONTENT_TYPE_MAP = {
@@ -12076,9 +12076,9 @@ var parseHubFile = (url) => {
     if (!match) {
       return null;
     }
-    const [, repo2, revision, path] = match;
+    const [, repo, revision, path] = match;
     return {
-      listing: `${origin}/api/models/${repo2}/revision/${revision}?blobs=true`,
+      listing: `${origin}/api/models/${repo}/revision/${revision}?blobs=true`,
       pinned: GIT_ID_PATTERN.test(decodeURIComponent(revision)),
       path: path.split("/").map(decodeURIComponent).join("/")
     };
@@ -12115,9 +12115,9 @@ var CrossOriginStorage = class _CrossOriginStorage {
    * @param {boolean} [options.allowRemote=true] Whether file listings may be looked up on the Hub. When `false`
    * (`local_files_only` or `env.allowRemoteModels=false`), only stored listings are used.
    */
-  constructor(options = {}) {
-    this.fetch = options.fetch ?? env.fetch;
-    this.allowRemote = options.allowRemote ?? true;
+  constructor(options2 = {}) {
+    this.fetch = options2.fetch ?? env.fetch;
+    this.allowRemote = options2.allowRemote ?? true;
   }
   /**
    * Returns (and lazily opens) the hash cache, reusing the same promise across concurrent callers.
@@ -12484,12 +12484,12 @@ function versionedKey(key, version) {
 }
 var AssetLoadingContext = class {
   /** @param {import('../hub.js').PretrainedOptions} [options] */
-  constructor(options = {}) {
-    this.settings = resolveEnv(options.env);
+  constructor(options2 = {}) {
+    this.settings = resolveEnv(options2.env);
     this.options = {
-      revision: options.revision ?? "main",
-      cache_dir: options.cache_dir ?? null,
-      local_files_only: options.local_files_only ?? false
+      revision: options2.revision ?? "main",
+      cache_dir: options2.cache_dir ?? null,
+      local_files_only: options2.local_files_only ?? false
     };
     this.userAgent = apis.IS_NODE_ENV ? `transformers.js/${this.settings.version}; is_ci/${!!define_process_env_default?.TESTING_REMOTELY};` : null;
     this.token = apis.IS_NODE_ENV ? this.settings.hfToken : null;
@@ -12615,7 +12615,7 @@ var AssetLoadingContext = class {
     }
   }
   /** @param {string} modelId @param {...unknown} parts */
-  key(modelId, ...parts) {
+  key(modelId2, ...parts) {
     const settings = Object.fromEntries(
       Object.entries(this.settings).filter(([name]) => !KEY_IGNORED_SETTINGS.has(name)).map(([name, value]) => [
         name,
@@ -12623,7 +12623,7 @@ var AssetLoadingContext = class {
       ])
     );
     return makePretrainedOptionsKey(
-      modelId,
+      modelId2,
       this.options,
       settings,
       this.tokenFingerprint,
@@ -12714,8 +12714,8 @@ async function fetch_file_head(urlOrPath, context) {
     await context.read(urlOrPath, { method: "GET", headers: { Range: "bytes=0-0" }, cache: "no-store" })
   );
 }
-function get_file_metadata(path_or_repo_id, filename, options = {}) {
-  return get_file_metadata_with_context(path_or_repo_id, filename, new AssetLoadingContext(options));
+function get_file_metadata(path_or_repo_id, filename, options2 = {}) {
+  return get_file_metadata_with_context(path_or_repo_id, filename, new AssetLoadingContext(options2));
 }
 function get_file_metadata_with_context(path_or_repo_id, filename, context) {
   const key = context.key(path_or_repo_id, "metadata", filename);
@@ -12808,10 +12808,10 @@ async function _get_file_metadata(path_or_repo_id, filename, context) {
   }
   return { exists: false, fromCache: false };
 }
-async function getFile(urlOrPath, options = {}) {
-  return new AssetLoadingContext(options).read(urlOrPath);
+async function getFile(urlOrPath, options2 = {}) {
+  return new AssetLoadingContext(options2).read(urlOrPath);
 }
-async function storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options = {}) {
+async function storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options2 = {}) {
   if (await cache3.match(cacheKey) !== void 0) {
     return;
   }
@@ -12819,7 +12819,7 @@ async function storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, 
     return;
   }
   if (!result) {
-    const wrapped_progress = options.progress_callback ? (data) => dispatchCallback(options.progress_callback, {
+    const wrapped_progress = options2.progress_callback ? (data) => dispatchCallback(options2.progress_callback, {
       status: "progress",
       name: path_or_repo_id,
       file: filename,
@@ -12848,7 +12848,7 @@ async function storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, 
     });
   }
 }
-async function loadResourceFile(path_or_repo_id, filename, fatal, options, return_path, cache3, context) {
+async function loadResourceFile(path_or_repo_id, filename, fatal, options2, return_path, cache3, context) {
   const resource = context.resolve(path_or_repo_id, filename, cache3);
   const { requestURL, localPath, remoteURL, localCacheKey, proposedCacheKey, validModelId } = resource;
   let cacheKey;
@@ -12933,7 +12933,7 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
     response.status === 200 && // 4. request was successful (status code 200)
     !servedStale;
   }
-  dispatchCallback(options.progress_callback, {
+  dispatchCallback(options2.progress_callback, {
     status: "download",
     name: path_or_repo_id,
     file: filename
@@ -12943,12 +12943,12 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
   else {
     let buffer;
     if (typeof response !== "string") {
-      if (!options.progress_callback) {
+      if (!options2.progress_callback) {
         buffer = new Uint8Array(await response.arrayBuffer());
       } else if (cacheHit && // The item is being read from the cache
       typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent)) {
         buffer = new Uint8Array(await response.arrayBuffer());
-        dispatchCallback(options.progress_callback, {
+        dispatchCallback(options2.progress_callback, {
           status: "progress",
           name: path_or_repo_id,
           file: filename,
@@ -12973,7 +12973,7 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
         buffer = await readResponse(
           response,
           (data) => {
-            dispatchCallback(options.progress_callback, {
+            dispatchCallback(options2.progress_callback, {
               status: "progress",
               name: path_or_repo_id,
               file: filename,
@@ -12991,12 +12991,12 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
     // i.e., do not cache FileResponses (prevents duplication)
     toCacheResponse && cacheKey && typeof response !== "string"
   ) {
-    await storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options);
+    await storeCachedResource(path_or_repo_id, filename, cache3, cacheKey, response, result, options2);
     if (stale) await context.cleanup(cache3, resource, cacheKey);
   }
-  if (apis.IS_NODE_ENV && return_path && options.progress_callback && typeof response !== "string") {
+  if (apis.IS_NODE_ENV && return_path && options2.progress_callback && typeof response !== "string") {
     const size = parseInt(response.headers.get("content-length"), 10) || 0;
-    dispatchCallback(options.progress_callback, {
+    dispatchCallback(options2.progress_callback, {
       status: "progress",
       name: path_or_repo_id,
       file: filename,
@@ -13005,7 +13005,7 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
       total: size
     });
   }
-  dispatchCallback(options.progress_callback, {
+  dispatchCallback(options2.progress_callback, {
     status: "done",
     name: path_or_repo_id,
     file: filename
@@ -13030,8 +13030,8 @@ async function loadResourceFile(path_or_repo_id, filename, fatal, options, retur
   throw new Error("Unable to get model file path or buffer.");
 }
 var INFLIGHT_LOADS = /* @__PURE__ */ new Map();
-async function getModelFile(path_or_repo_id, filename, fatal = true, options = {}, return_path = false) {
-  const context = new AssetLoadingContext(options);
+async function getModelFile$1(path_or_repo_id, filename, fatal = true, options2 = {}, return_path = false) {
+  const context = new AssetLoadingContext(options2);
   if (!context.settings.allowLocalModels) {
     if (context.options.local_files_only) {
       throw Error(
@@ -13044,25 +13044,25 @@ async function getModelFile(path_or_repo_id, filename, fatal = true, options = {
     }
   }
   const key = context.key(path_or_repo_id, filename, fatal, return_path);
-  const { progress_callback } = options;
+  const { progress_callback } = options2;
   const loads = progress_callback instanceof DefaultProgressCallback ? progress_callback.loads : INFLIGHT_LOADS;
-  let pending = loads.get(key);
-  if (!pending) {
+  let pending2 = loads.get(key);
+  if (!pending2) {
     dispatchCallback(progress_callback, {
       status: "initiate",
       name: path_or_repo_id,
       file: filename
     });
-    pending = context.getCache().then((cache3) => loadResourceFile(path_or_repo_id, filename, fatal, options, return_path, cache3, context));
+    pending2 = context.getCache().then((cache3) => loadResourceFile(path_or_repo_id, filename, fatal, options2, return_path, cache3, context));
     if (loads === INFLIGHT_LOADS) {
-      pending = pending.finally(() => INFLIGHT_LOADS.delete(key));
+      pending2 = pending2.finally(() => INFLIGHT_LOADS.delete(key));
     }
-    loads.set(key, pending);
+    loads.set(key, pending2);
   }
-  return await pending;
+  return await pending2;
 }
-async function getModelText(modelPath, fileName, fatal = true, options = {}) {
-  const buffer = await getModelFile(modelPath, fileName, fatal, options, false);
+async function getModelText(modelPath, fileName, fatal = true, options2 = {}) {
+  const buffer = await getModelFile$1(modelPath, fileName, fatal, options2, false);
   if (buffer === null) {
     return null;
   }
@@ -13072,8 +13072,8 @@ async function getModelText(modelPath, fileName, fatal = true, options = {}) {
     buffer
   );
 }
-async function getModelJSON(modelPath, fileName, fatal = true, options = {}) {
-  const text = await getModelText(modelPath, fileName, fatal, options);
+async function getModelJSON(modelPath, fileName, fatal = true, options2 = {}) {
+  const text = await getModelText(modelPath, fileName, fatal, options2);
   if (text === null) {
     return {};
   }
@@ -14049,9 +14049,9 @@ async function createInferenceSession(buffer_or_path, session_options, session_c
     logSeverityLevel,
     ...session_options
   });
-  const session = await (apis.IS_WEB_ENV ? serializeOn(webInitChain, load, (next) => webInitChain = next) : load());
-  session.config = session_config;
-  return session;
+  const session2 = await (apis.IS_WEB_ENV ? serializeOn(webInitChain, load, (next) => webInitChain = next) : load());
+  session2.config = session_config;
+  return session2;
 }
 function serializeOn(chain, fn2, setChain) {
   const result = chain.then(fn2);
@@ -14061,8 +14061,8 @@ function serializeOn(chain, fn2, setChain) {
   return result;
 }
 var webInferenceChain = Promise.resolve();
-async function runInferenceSession(session, ortFeed) {
-  const run = () => session.run(ortFeed);
+async function runInferenceSession(session2, ortFeed) {
+  const run = () => session2.run(ortFeed);
   return apis.IS_WEB_ENV ? serializeOn(webInferenceChain, run, (next) => webInferenceChain = next) : run();
 }
 function isONNXTensor(x) {
@@ -14105,7 +14105,7 @@ if (ONNX_ENV) {
   };
 }
 var wrap = async (session_bytes, session_options, names) => {
-  const session = await createInferenceSession(new Uint8Array(session_bytes), session_options);
+  const session2 = await createInferenceSession(new Uint8Array(session_bytes), session_options);
   return (
     /** @type {any} */
     (async (inputs) => {
@@ -14113,7 +14113,7 @@ var wrap = async (session_bytes, session_options, names) => {
       const ortFeed = Object.fromEntries(
         Object.entries(inputs).map(([k, v]) => [k, (proxied ? v.clone() : v).ort_tensor])
       );
-      const outputs = await runInferenceSession(session, ortFeed);
+      const outputs = await runInferenceSession(session2, ortFeed);
       if (Array.isArray(names)) {
         return names.map((n) => new Tensor2(outputs[n]));
       } else {
@@ -16532,11 +16532,11 @@ function quantize_embeddings(tensor, precision) {
   }
   return new Tensor2(dtype, outputData, [tensor.dims[0], tensor.dims[1] / 8]);
 }
-async function get_tokenizer_files(modelId, options = {}) {
-  if (!modelId) {
+async function get_tokenizer_files(modelId2, options2 = {}) {
+  if (!modelId2) {
     throw new Error("modelId is required for get_tokenizer_files");
   }
-  const metadata = await get_file_metadata(modelId, "tokenizer_config.json", options);
+  const metadata = await get_file_metadata(modelId2, "tokenizer_config.json", options2);
   if (metadata.exists) {
     return ["tokenizer.json", "tokenizer_config.json"];
   }
@@ -17434,8 +17434,8 @@ function coerce(raw, types) {
   }
   return raw;
 }
-function parse_response(text, response_template, options) {
-  const parser = new ResponseParser(response_template, options);
+function parse_response(text, response_template, options2) {
+  const parser = new ResponseParser(response_template, options2);
   parser.feed(text);
   return parser.finalize()[0];
 }
@@ -17769,15 +17769,15 @@ function compare_candidates([a_kind, a_field, a], [b_kind, b_field, b]) {
 function is_empty(v) {
   return v == null || (typeof v === "string" || Array.isArray(v)) && v.length === 0 || is_object(v) && Object.keys(v).length === 0;
 }
-async function loadTokenizer(pretrained_model_name_or_path, options) {
-  const tokenizerFiles = await get_tokenizer_files(pretrained_model_name_or_path, options);
+async function loadTokenizer(pretrained_model_name_or_path, options2) {
+  const tokenizerFiles = await get_tokenizer_files(pretrained_model_name_or_path, options2);
   if (tokenizerFiles.length === 0) {
     throw new ModelFileNotFoundError(
       `Tokenizer files are unavailable for "${pretrained_model_name_or_path}": tokenizer_config.json was not found in the available local/cache/Hub sources.`
     );
   }
   return await Promise.all(
-    tokenizerFiles.map((file) => getModelJSON(pretrained_model_name_or_path, file, true, options))
+    tokenizerFiles.map((file) => getModelJSON(pretrained_model_name_or_path, file, true, options2))
   );
 }
 function prepareTensorForDecode(tensor) {
@@ -17976,12 +17976,12 @@ Callable {
    * @param {TokenizerCallOptions<TText, TReturnTensor>} [options] Additional tokenization options.
    * @returns {BatchEncoding<BatchEncodingItem<TText, TReturnTensor>>} Object to be passed to the model.
    */
-  _call(text, options = {}) {
-    const { text_pair = null, add_special_tokens = true, padding = false, return_token_type_ids = null } = options;
-    let { truncation = null, max_length = null } = options;
+  _call(text, options2 = {}) {
+    const { text_pair = null, add_special_tokens = true, padding = false, return_token_type_ids = null } = options2;
+    let { truncation = null, max_length = null } = options2;
     const return_tensor = (
       /** @type {TReturnTensor} */
-      options.return_tensor ?? true
+      options2.return_tensor ?? true
     );
     const isBatched = Array.isArray(text);
     let encodedTokens;
@@ -18453,7 +18453,7 @@ Callable {
    * template rendering and tokenization.
    * @returns {ApplyChatTemplateReturn<TTokenize, TReturnTensor, TReturnDict>} The tokenized output.
    */
-  apply_chat_template(conversation, options = (
+  apply_chat_template(conversation, options2 = (
     /** @type {ApplyChatTemplateOptions<TTokenize, TReturnTensor, TReturnDict>} */
     {}
   )) {
@@ -18479,7 +18479,7 @@ Callable {
       ),
       tokenizer_kwargs = {},
       ...kwargs
-    } = options;
+    } = options2;
     chat_template = this.get_chat_template({ chat_template, tools });
     if (typeof chat_template !== "string") {
       throw Error(`chat_template must be a string, but got ${typeof chat_template}`);
@@ -18716,37 +18716,37 @@ var MarianTokenizer = class extends PreTrainedTokenizer {
     if (match === null) {
       return [null, text];
     }
-    const language = match[1];
-    if (!this.supported_language_codes.includes(language)) {
+    const language2 = match[1];
+    if (!this.supported_language_codes.includes(language2)) {
       logger.warn(
-        `Unsupported language code "${language}" detected, which may lead to unexpected behavior. Should be one of: ${JSON.stringify(this.supported_language_codes)}`
+        `Unsupported language code "${language2}" detected, which may lead to unexpected behavior. Should be one of: ${JSON.stringify(this.supported_language_codes)}`
       );
     }
-    return [language, text.slice(match[0].length)];
+    return [language2, text.slice(match[0].length)];
   }
   /**
    * @type {PreTrainedTokenizer['_encode_plus']}
    * @protected
    */
-  _encode_plus(text, options) {
-    const [language, remainder] = this._split_language_code(text);
-    const encoded = super._encode_plus(remainder, options);
-    if (language !== null) {
-      encoded.input_ids.unshift(this.convert_tokens_to_ids(language) ?? this.unk_token_id);
+  _encode_plus(text, options2) {
+    const [language2, remainder] = this._split_language_code(text);
+    const encoded = super._encode_plus(remainder, options2);
+    if (language2 !== null) {
+      encoded.input_ids.unshift(this.convert_tokens_to_ids(language2) ?? this.unk_token_id);
       encoded.attention_mask.unshift(1);
       encoded.token_type_ids?.unshift(0);
     }
     return encoded;
   }
   /** @type {PreTrainedTokenizer['encode']} */
-  encode(text, options) {
-    return this._encode_plus(text, options).input_ids;
+  encode(text, options2) {
+    return this._encode_plus(text, options2).input_ids;
   }
   /** @type {PreTrainedTokenizer['tokenize']} */
-  tokenize(text, options) {
-    const [language, remainder] = this._split_language_code(text);
-    const tokens = super.tokenize(remainder, options);
-    return language === null ? tokens : mergeArrays([language], tokens);
+  tokenize(text, options2) {
+    const [language2, remainder] = this._split_language_code(text);
+    const tokens = super.tokenize(remainder, options2);
+    return language2 === null ? tokens : mergeArrays([language2], tokens);
   }
 };
 var MBartTokenizer = class extends PreTrainedTokenizer {
@@ -18976,21 +18976,21 @@ var WHISPER_TO_LANGUAGE_CODE_MAPPING = new Map([
     ["castilian", "es"]
   ]
 ]);
-function whisper_language_to_code(language) {
-  language = language.toLowerCase();
-  let language_code = WHISPER_TO_LANGUAGE_CODE_MAPPING.get(language);
+function whisper_language_to_code(language2) {
+  language2 = language2.toLowerCase();
+  let language_code = WHISPER_TO_LANGUAGE_CODE_MAPPING.get(language2);
   if (language_code === void 0) {
-    const language_special_token = language.match(/^<\|([a-z]{2})\|>$/);
+    const language_special_token = language2.match(/^<\|([a-z]{2})\|>$/);
     if (language_special_token) {
-      language = language_special_token[1];
+      language2 = language_special_token[1];
     }
-    if (WHISPER_LANGUAGE_MAPPING.has(language)) {
-      language_code = language;
+    if (WHISPER_LANGUAGE_MAPPING.has(language2)) {
+      language_code = language2;
     } else {
-      const is_language_code = language.length === 2;
+      const is_language_code = language2.length === 2;
       const langs = is_language_code ? WHISPER_LANGUAGE_MAPPING.keys() : WHISPER_LANGUAGE_MAPPING.values();
       throw new Error(
-        `Language "${language}" is not supported. Must be one of: ${JSON.stringify(Array.from(langs))}`
+        `Language "${language2}" is not supported. Must be one of: ${JSON.stringify(Array.from(langs))}`
       );
     }
   }
@@ -19059,9 +19059,9 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
         const token = Number(token_ids[i]);
         if (all_special_ids.has(token)) {
           const text = this.decode([token]);
-          const language = WHISPER_LANGUAGE_MAPPING.get(text.slice(2, -2));
-          if (language !== void 0) {
-            if (last_language !== null && language !== last_language && !return_timestamps) {
+          const language2 = WHISPER_LANGUAGE_MAPPING.get(text.slice(2, -2));
+          if (language2 !== void 0) {
+            if (last_language !== null && language2 !== last_language && !return_timestamps) {
               previous_tokens.push(current_tokens);
               const resolved_tokens = this.findLongestCommonSequence(previous_tokens)[0];
               const resolved_text = this.decode(resolved_tokens);
@@ -19071,7 +19071,7 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
               current_tokens = [];
               chunk2 = new_chunk();
             }
-            last_language = chunk2.language = language;
+            last_language = chunk2.language = language2;
           }
         } else if (token >= timestamp_begin && token <= timestamp_end) {
           const time = (token - timestamp_begin) * time_precision + time_offset;
@@ -19267,8 +19267,8 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
     }
   }
   /** @private */
-  collateWordTimestamps(tokens, token_timestamps, language) {
-    const [words, _, token_indices] = this.combineTokensIntoWords(tokens, language);
+  collateWordTimestamps(tokens, token_timestamps, language2) {
+    const [words, _, token_indices] = this.combineTokensIntoWords(tokens, language2);
     const timings = [];
     for (let i = 0; i < words.length; ++i) {
       const indices = token_indices[i];
@@ -19289,10 +19289,10 @@ var WhisperTokenizer = class extends PreTrainedTokenizer {
    *
    * @private
    */
-  combineTokensIntoWords(tokens, language, prepend_punctionations = `"'“¡¿([{-`, append_punctuations = `"'.。,，!！?？:：”)]}、`) {
-    language = language ?? "english";
+  combineTokensIntoWords(tokens, language2, prepend_punctionations = `"'“¡¿([{-`, append_punctuations = `"'.。,，!！?？:：”)]}、`) {
+    language2 = language2 ?? "english";
     let words, word_tokens, token_indices;
-    if (["chinese", "japanese", "thai", "lao", "myanmar"].includes(language)) {
+    if (["chinese", "japanese", "thai", "lao", "myanmar"].includes(language2)) {
       [words, word_tokens, token_indices] = this.splitTokensOnUnicode(tokens);
     } else {
       [words, word_tokens, token_indices] = this.splitTokensOnSpaces(tokens);
@@ -19552,7 +19552,7 @@ var Processor = class extends Callable {
    * @param {Parameters<PreTrainedTokenizer['apply_chat_template']>[1]} options
    * @returns {ReturnType<PreTrainedTokenizer['apply_chat_template']>}
    */
-  apply_chat_template(messages, options = {}) {
+  apply_chat_template(messages, options2 = {}) {
     if (!this.tokenizer) {
       throw new Error("Unable to apply chat template without a tokenizer.");
     }
@@ -19560,7 +19560,7 @@ var Processor = class extends Callable {
       tokenize: false,
       // default to false
       chat_template: this.chat_template ?? void 0,
-      ...options
+      ...options2
     });
   }
   /**
@@ -19625,17 +19625,17 @@ var Processor = class extends Callable {
    *
    * @returns {Promise<Processor>} A new processor instance.
    */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const [config, components, chat_template] = await Promise.all([
       // TODO:
-      this.uses_processor_config ? getModelJSON(pretrained_model_name_or_path, PROCESSOR_NAME, true, options) : {},
+      this.uses_processor_config ? getModelJSON(pretrained_model_name_or_path, PROCESSOR_NAME, true, options2) : {},
       Promise.all(
         this.classes.filter((cls) => cls in this).map(async (cls) => {
-          const component = await this[cls].from_pretrained(pretrained_model_name_or_path, options);
+          const component = await this[cls].from_pretrained(pretrained_model_name_or_path, options2);
           return [cls.replace(/_class$/, ""), component];
         })
       ).then(Object.fromEntries),
-      this.uses_chat_template_file ? getModelText(pretrained_model_name_or_path, CHAT_TEMPLATE_NAME, true, options) : null
+      this.uses_chat_template_file ? getModelText(pretrained_model_name_or_path, CHAT_TEMPLATE_NAME, true, options2) : null
     ]);
     return new this(config, components, chat_template);
   }
@@ -19709,8 +19709,8 @@ var FeatureExtractor = class extends Callable {
    *
    * @returns {Promise<FeatureExtractor>} A new feature extractor instance.
    */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
-    const config = await getModelJSON(pretrained_model_name_or_path, FEATURE_EXTRACTOR_NAME, true, options);
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
+    const config = await getModelJSON(pretrained_model_name_or_path, FEATURE_EXTRACTOR_NAME, true, options2);
     return new this(config);
   }
 };
@@ -20034,9 +20034,9 @@ async function spectrogram(waveform, window2, frame_length, hop_length, {
       d1Max = d1 = max_num_frames;
     }
   }
-  const fft = new FFT(fft_length);
+  const fft2 = new FFT(fft_length);
   const inputBuffer = new Float64Array(fft_length);
-  const outputBuffer = new Float64Array(fft.outputBufferSize);
+  const outputBuffer = new Float64Array(fft2.outputBufferSize);
   const transposedMagnitudeData = new Float32Array(num_frequency_bins * d1Max);
   for (let i = 0; i < d1; ++i) {
     const offset = i * hop_length;
@@ -20066,7 +20066,7 @@ async function spectrogram(waveform, window2, frame_length, hop_length, {
     for (let j = 0; j < window2.length; ++j) {
       inputBuffer[j] *= window2[j];
     }
-    fft.realTransform(outputBuffer, inputBuffer);
+    fft2.realTransform(outputBuffer, inputBuffer);
     for (let j = 0; j < num_frequency_bins; ++j) {
       const j2 = j << 1;
       transposedMagnitudeData[j * d1Max + i] = outputBuffer[j2] ** 2 + outputBuffer[j2 + 1] ** 2;
@@ -20864,16 +20864,16 @@ var Gemma4AudioFeatureExtractor = class extends Gemma3nAudioFeatureExtractor {
    * Wraps the base class result with a frame-aware attention mask
    * and zeros out features for invalid (padded) frames.
    */
-  async _call(audio, options = {}) {
+  async _call(audio, options2 = {}) {
     validate_audio_inputs(audio, "Gemma4AudioFeatureExtractor");
     const original_length = audio.length;
-    const result = await super._call(audio, options);
+    const result = await super._call(audio, options2);
     const { input_features } = result;
     const [, num_frames, num_features] = input_features.dims;
     const { frame_length, hop_length } = this.config;
     const pad_left = Math.floor(frame_length / 2);
     const frame_size_for_unfold = frame_length + 1;
-    const sample_mask = new Uint8Array(original_length + pad_left + (options.pad_to_multiple_of ?? 128));
+    const sample_mask = new Uint8Array(original_length + pad_left + (options2.pad_to_multiple_of ?? 128));
     sample_mask.fill(1, pad_left, pad_left + original_length);
     const frame_mask = new Uint8Array(num_frames);
     for (let i = 0; i < num_frames; ++i) {
@@ -21436,12 +21436,12 @@ var WhisperFeatureExtractor = class extends FeatureExtractor {
 };
 var AutoFeatureExtractor = class {
   /** @type {typeof FeatureExtractor.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const preprocessorConfig = await getModelJSON(
       pretrained_model_name_or_path,
       FEATURE_EXTRACTOR_NAME,
       true,
-      options
+      options2
     );
     const key = preprocessorConfig.feature_extractor_type;
     const feature_extractor_class = feature_extractors_exports[key];
@@ -21470,14 +21470,14 @@ var CohereAsrProcessor = class extends Processor {
    * @param {string} [language='en'] Language code.
    * @returns {number[]} Token IDs for the decoder prompt.
    */
-  get_decoder_prompt_ids(language = "en") {
+  get_decoder_prompt_ids(language2 = "en") {
     const tokens = [
       "▁",
       "<|startofcontext|>",
       "<|startoftranscript|>",
       "<|emo:undefined|>",
-      `<|${language}|>`,
-      `<|${language}|>`,
+      `<|${language2}|>`,
+      `<|${language2}|>`,
       "<|pnc|>",
       "<|noitn|>",
       "<|notimestamp|>",
@@ -21491,10 +21491,10 @@ var CohereAsrProcessor = class extends Processor {
    * @param {string} [language='en'] Language code.
    * @returns {string} The joined text.
    */
-  static join_chunks(texts, language = "en") {
+  static join_chunks(texts, language2 = "en") {
     const non_empty = texts.filter((t) => t && t.trim());
     if (non_empty.length === 0) return "";
-    const separator = NO_SPACE_LANGUAGES.has(language) ? "" : " ";
+    const separator = NO_SPACE_LANGUAGES.has(language2) ? "" : " ";
     const parts = [non_empty[0].trimEnd(), ...non_empty.slice(1).map((t) => t.trim())];
     return parts.join(separator);
   }
@@ -21508,8 +21508,8 @@ var CohereAsrProcessor = class extends Processor {
   }
 };
 var WORD_START_TOKEN = "▁";
-function has_no_spaces(text, language) {
-  if (language !== null) return language === "ja" || language === "zh";
+function has_no_spaces(text, language2) {
+  if (language2 !== null) return language2 === "ja" || language2 === "zh";
   const letters = text.match(new RegExp("\\p{L}", "gu")) ?? [];
   const cj_letters = text.match(new RegExp("(?=\\p{L})[\\p{scx=Han}\\p{scx=Hiragana}\\p{scx=Katakana}]", "gu")) ?? [];
   return 2 * cj_letters.length > letters.length;
@@ -21583,11 +21583,11 @@ function place_word_boundaries(logits, anchors, { window: window2, penalty, min_
 }
 var CohereAsrV2Processor = class extends CohereAsrProcessor {
   /** @type {typeof CohereAsrProcessor.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const [processor, tokenizerJSON, tokenizerConfig] = await Promise.all([
-      super.from_pretrained(pretrained_model_name_or_path, options),
-      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer.json", true, options),
-      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer_config.json", true, options)
+      super.from_pretrained(pretrained_model_name_or_path, options2),
+      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer.json", true, options2),
+      getModelJSON(pretrained_model_name_or_path, "alignment_tokenizer/tokenizer_config.json", true, options2)
     ]);
     processor.components.alignment_tokenizer = new PreTrainedTokenizer(tokenizerJSON, tokenizerConfig);
     return processor;
@@ -21609,13 +21609,13 @@ var CohereAsrV2Processor = class extends CohereAsrProcessor {
    * or remove (`'clean'`) disfluencies such as fillers and repetitions.
    * @returns {number[]} Token IDs for the decoder prompt.
    */
-  get_decoder_prompt_ids(language = null, transcript_mode = null) {
+  get_decoder_prompt_ids(language2 = null, transcript_mode = null) {
     const { prompt_template, prompt_slots } = this.config;
-    const options = { language, transcript_mode };
+    const options2 = { language: language2, transcript_mode };
     const tokens = prompt_template.map(
       (token) => token.replace(/\{(\w+)\}/, (_, name) => {
         const slot = prompt_slots[name];
-        const value = options[name] ?? slot.default;
+        const value = options2[name] ?? slot.default;
         if (value === null) return slot.auto;
         if (!slot.values.includes(value)) {
           throw new Error(`Unsupported ${name}: "${value}". Expected one of: ${slot.values.join(", ")}.`);
@@ -21634,8 +21634,8 @@ var CohereAsrV2Processor = class extends CohereAsrProcessor {
    * @param {string|null} [language=null] Language code, or `null` to infer the separator from the text.
    * @returns {string} The joined text.
    */
-  static join_chunks(texts, language = null) {
-    return texts.map((text) => text.trim()).filter(Boolean).join(has_no_spaces(texts.join(""), language) ? "" : " ");
+  static join_chunks(texts, language2 = null) {
+    return texts.map((text) => text.trim()).filter(Boolean).join(has_no_spaces(texts.join(""), language2) ? "" : " ");
   }
   /**
    * Prepare the inputs to transcribe audio of up to `max_audio_clip_s` seconds.
@@ -21643,13 +21643,13 @@ var CohereAsrV2Processor = class extends CohereAsrProcessor {
    * @param {{ language?: string|null, transcript_mode?: 'verbatim'|'clean'|null }} [options] See `get_decoder_prompt_ids`.
    * @returns {Promise<{ input_features: Tensor, decoder_input_ids: Tensor }>}
    */
-  async _call(audio, { language = null, transcript_mode = null } = {}) {
+  async _call(audio, { language: language2 = null, transcript_mode = null } = {}) {
     const { input_features, attention_mask } = await super._call(audio);
-    const prompt2 = this.get_decoder_prompt_ids(language, transcript_mode);
+    const prompt = this.get_decoder_prompt_ids(language2, transcript_mode);
     return {
       // The model has no attention mask, so remove the padding.
       input_features: input_features.slice(null, [0, Number(attention_mask.sum().item())]),
-      decoder_input_ids: new Tensor2("int64", prompt2, [1, prompt2.length])
+      decoder_input_ids: new Tensor2("int64", prompt, [1, prompt.length])
     };
   }
   /**
@@ -21659,20 +21659,20 @@ var CohereAsrV2Processor = class extends CohereAsrProcessor {
    * @returns {string[]}
    * @private
    */
-  _split_words(text, language) {
+  _split_words(text, language2) {
     const { normalizer, decoder } = this.tokenizer._tokenizer;
-    if (!has_no_spaces(text, language)) {
+    if (!has_no_spaces(text, language2)) {
       const normalized = normalizer?.(text) ?? text.replaceAll(" ", WORD_START_TOKEN);
       return normalized.split(WORD_START_TOKEN);
     }
     const words = [];
-    let pending = [];
+    let pending2 = [];
     for (const token of this.tokenizer.tokenize(text)) {
-      pending.push(token);
-      const word = decoder(pending);
+      pending2.push(token);
+      const word = decoder(pending2);
       if (word.endsWith("�")) continue;
       words.push(word);
-      pending = [];
+      pending2 = [];
     }
     return words;
   }
@@ -21684,9 +21684,9 @@ var CohereAsrV2Processor = class extends CohereAsrProcessor {
    * @param {string|null} [language=null] Language code. Chinese and Japanese are timed token by token.
    * @returns {WordTimestamps}
    */
-  align_word_timestamps(text, { word_timestamp_logits, word_boundary_logits }, language = null) {
+  align_word_timestamps(text, { word_timestamp_logits, word_boundary_logits }, language2 = null) {
     const blank_id = this.alignment_tokenizer.convert_tokens_to_ids(WORD_START_TOKEN);
-    const words = this._split_words(text, language).map((text2) => ({
+    const words = this._split_words(text, language2).map((text2) => ({
       text: text2,
       labels: this.alignment_tokenizer.encode(text2, { add_special_tokens: false }).filter((id) => id !== blank_id)
     })).filter(({ labels: labels2 }) => labels2.length > 0);
@@ -22487,11 +22487,11 @@ var Gemma4Processor = class extends Processor {
     this.boi_token = boi_token;
     this.eoi_token = eoi_token;
   }
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const [config, tokenizer, chat_template] = await Promise.all([
-      getModelJSON(pretrained_model_name_or_path, PROCESSOR_NAME, true, options),
-      AutoTokenizer.from_pretrained(pretrained_model_name_or_path, options),
-      getModelText(pretrained_model_name_or_path, CHAT_TEMPLATE_NAME, false, options)
+      getModelJSON(pretrained_model_name_or_path, PROCESSOR_NAME, true, options2),
+      AutoTokenizer.from_pretrained(pretrained_model_name_or_path, options2),
+      getModelText(pretrained_model_name_or_path, CHAT_TEMPLATE_NAME, false, options2)
     ]);
     const components = { tokenizer };
     if (config.image_processor) {
@@ -22519,13 +22519,13 @@ var Gemma4Processor = class extends Processor {
     for (let i = 0; i < 2; ++i) t = Math.floor((t - 1) / 2) + 1;
     return Math.min(t, this.audio_seq_length);
   }
-  async _call(text, images = null, audio = null, options = {}) {
+  async _call(text, images = null, audio = null, options2 = {}) {
     if (typeof text === "string") {
       text = [text];
     }
     let image_inputs;
     if (images) {
-      image_inputs = await this.image_processor(images, options);
+      image_inputs = await this.image_processor(images, options2);
       const counts = image_inputs.num_soft_tokens_per_image;
       let i = 0;
       text = text.map(
@@ -22542,7 +22542,7 @@ ${this.boi_token}${this.image_token.repeat(counts[i++])}${this.eoi_token}
     let audio_inputs;
     if (audio) {
       const audio_array = Array.isArray(audio) ? audio : [audio];
-      audio_inputs = await this.feature_extractor(audio_array[0], options);
+      audio_inputs = await this.feature_extractor(audio_array[0], options2);
       const sampling_rate = this.feature_extractor.config.sampling_rate ?? 16e3;
       let i = 0;
       text = text.map(
@@ -22557,7 +22557,7 @@ ${this.boa_token}${this.audio_token.repeat(this._compute_audio_num_tokens(audio_
       );
     }
     return {
-      ...this.tokenizer(text, options),
+      ...this.tokenizer(text, options2),
       ...image_inputs,
       ...audio_inputs
     };
@@ -22645,7 +22645,7 @@ var EmbeddingGemma2Processor = class extends Gemma4Processor {
    * @param {import('../../utils/video.js').RawVideo|import('../../utils/video.js').RawVideo[]|import('../../utils/video.js').RawVideo[][]} [videos]
    * @param {Object} [options] Additional options for the tokenizer.
    */
-  async _call(text, images = null, audio = null, videos = null, options = {}) {
+  async _call(text, images = null, audio = null, videos = null, options2 = {}) {
     const media = [
       [this.image_token, images && nest(images, true)],
       [this.video_token, videos && nest(videos, false)],
@@ -22685,7 +22685,7 @@ var EmbeddingGemma2Processor = class extends Gemma4Processor {
       text = expand_placeholders(text, token, strings ?? []);
     }
     return {
-      ...this.tokenizer(text, { padding: true, ...options }),
+      ...this.tokenizer(text, { padding: true, ...options2 }),
       ...image_inputs,
       ...video_inputs,
       ...audio_inputs
@@ -23372,12 +23372,12 @@ var ImageProcessor = class extends Callable {
    *
    * @returns {Promise<ImageProcessor>} A new image processor instance.
    */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const preprocessorConfig = await getModelJSON(
       pretrained_model_name_or_path,
       IMAGE_PROCESSOR_NAME,
       true,
-      options
+      options2
     );
     return new this(preprocessorConfig);
   }
@@ -23530,7 +23530,7 @@ var DetrFeatureExtractor = class extends DetrImageProcessor {
 var DINOv3ViTImageProcessor = class extends ImageProcessor {
 };
 var DonutImageProcessor = class extends ImageProcessor {
-  pad_image(pixelData, imgDims, padSize, options = {}) {
+  pad_image(pixelData, imgDims, padSize, options2 = {}) {
     const [imageHeight, imageWidth, imageChannels] = imgDims;
     let image_mean = this.image_mean;
     if (!Array.isArray(this.image_mean)) {
@@ -23546,7 +23546,7 @@ var DonutImageProcessor = class extends ImageProcessor {
       // Since normalization is done after padding, we need to use certain constant values to ensure the same behaviour is observed.
       // For more information, see https://github.com/huggingface/transformers/blob/main/src/transformers/models/donut/image_processing_donut.py#L433-L451
       constant_values,
-      ...options
+      ...options2
     });
   }
 };
@@ -23819,11 +23819,11 @@ var VLMImageProcessor = class extends ImageProcessor {
     });
     this.constant_values = this.config.background_color.map((x) => x * this.rescale_factor);
   }
-  pad_image(pixelData, imgDims, padSize, options) {
+  pad_image(pixelData, imgDims, padSize, options2) {
     return super.pad_image(pixelData, imgDims, padSize, {
       constant_values: this.constant_values,
       center: true,
-      ...options
+      ...options2
     });
   }
 };
@@ -24174,7 +24174,7 @@ var Phi3VImageProcessor = class extends ImageProcessor {
     return [new_w, new_h];
   }
   /** @type {ImageProcessor['pad_image']} */
-  pad_image(pixelData, imgDims, padSize, options = {}) {
+  pad_image(pixelData, imgDims, padSize, options2 = {}) {
     const [imageHeight, imageWidth] = imgDims;
     const height = IMAGE_SIZE * ceil(imageHeight / IMAGE_SIZE);
     const width = IMAGE_SIZE * ceil(imageWidth / IMAGE_SIZE);
@@ -24186,7 +24186,7 @@ var Phi3VImageProcessor = class extends ImageProcessor {
       {
         center: true,
         constant_values,
-        ...options
+        ...options2
       }
     );
   }
@@ -24473,7 +24473,7 @@ var SegformerFeatureExtractor = class extends SegformerImageProcessor {
 var SiglipImageProcessor = class extends ImageProcessor {
 };
 var Swin2SRImageProcessor = class extends ImageProcessor {
-  pad_image(pixelData, imgDims, padSize, options = {}) {
+  pad_image(pixelData, imgDims, padSize, options2 = {}) {
     const [imageHeight, imageWidth, imageChannels] = imgDims;
     return super.pad_image(
       pixelData,
@@ -24489,7 +24489,7 @@ var Swin2SRImageProcessor = class extends ImageProcessor {
         mode: "symmetric",
         center: false,
         constant_values: -1,
-        ...options
+        ...options2
       }
     );
   }
@@ -24617,12 +24617,12 @@ var YolosFeatureExtractor = class extends YolosImageProcessor {
 };
 var AutoImageProcessor = class {
   /** @type {typeof ImageProcessor.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const preprocessorConfig = await getModelJSON(
       pretrained_model_name_or_path,
       IMAGE_PROCESSOR_NAME,
       true,
-      options
+      options2
     );
     const key = preprocessorConfig.image_processor_type ?? preprocessorConfig.feature_extractor_type;
     let image_processor_class = image_processors_exports[key?.replace(/Fast$/, "")];
@@ -24673,9 +24673,9 @@ var Florence2Processor = class extends Processor {
       if (this.task_prompts_without_inputs.has(t)) {
         prompts.push(this.task_prompts_without_inputs.get(t));
       } else {
-        for (const [task, prompt2] of this.task_prompts_with_input) {
+        for (const [task, prompt] of this.task_prompts_with_input) {
           if (t.includes(task)) {
-            prompts.push(prompt2.replaceAll("{input}", t).replaceAll(task, ""));
+            prompts.push(prompt.replaceAll("{input}", t).replaceAll(task, ""));
             break;
           }
         }
@@ -24708,8 +24708,8 @@ var Florence2Processor = class extends Processor {
         const matches = text.matchAll(this.regexes[key]);
         const labels = [];
         const items = [];
-        for (const [_, label, ...locations] of matches) {
-          labels.push(label ? label.trim() : labels.at(-1) ?? "");
+        for (const [_, label2, ...locations] of matches) {
+          labels.push(label2 ? label2.trim() : labels.at(-1) ?? "");
           items.push(
             locations.map(
               (x, i) => (
@@ -24764,16 +24764,16 @@ ${boi_token}${image_tokens_expanded}${eoi_token}
    * @param {import('../../utils/image.js').RawImage|import('../../utils/image.js').RawImage[]} [images]
    * @param {Object} [options]
    */
-  async _call(text, images = null, options = {}) {
+  async _call(text, images = null, options2 = {}) {
     if (typeof text === "string") {
       text = [text];
     }
     let image_inputs;
     if (images) {
-      image_inputs = await this.image_processor(images, options);
-      text = text.map((prompt2) => prompt2.replaceAll(this.boi_token, this.full_image_sequence));
+      image_inputs = await this.image_processor(images, options2);
+      text = text.map((prompt) => prompt.replaceAll(this.boi_token, this.full_image_sequence));
     }
-    const text_inputs = this.tokenizer(text, options);
+    const text_inputs = this.tokenizer(text, options2);
     return {
       ...text_inputs,
       ...image_inputs
@@ -24828,21 +24828,21 @@ ${boi_token}${image_tokens_expanded}${eoi_token}
    * @param {RawAudio|RawAudio[]|RawAudio[][]} audio
    * @returns {Promise<any>}
    */
-  async _call(text, images = null, audio = null, options = {}) {
+  async _call(text, images = null, audio = null, options2 = {}) {
     if (typeof text === "string") {
       text = [text];
     }
     let audio_inputs;
     if (audio) {
-      audio_inputs = await this.feature_extractor(audio, options);
-      text = text.map((prompt2) => prompt2.replaceAll(this.audio_token, this.full_audio_sequence));
+      audio_inputs = await this.feature_extractor(audio, options2);
+      text = text.map((prompt) => prompt.replaceAll(this.audio_token, this.full_audio_sequence));
     }
     let image_inputs;
     if (images) {
-      image_inputs = await this.image_processor(images, options);
-      text = text.map((prompt2) => prompt2.replaceAll(this.image_token, this.full_image_sequence));
+      image_inputs = await this.image_processor(images, options2);
+      text = text.map((prompt) => prompt.replaceAll(this.image_token, this.full_image_sequence));
     }
-    let text_inputs = this.tokenizer(text, options);
+    let text_inputs = this.tokenizer(text, options2);
     return {
       ...text_inputs,
       ...image_inputs,
@@ -24966,9 +24966,9 @@ var GroundingDinoProcessor = class extends Processor {
    * @param {string|string[]} text
    * @returns {Promise<any>}
    */
-  async _call(images, text, options = {}) {
-    const image_inputs = images ? await this.image_processor(images, options) : {};
-    const text_inputs = text ? this.tokenizer(text, options) : {};
+  async _call(images, text, options2 = {}) {
+    const image_inputs = images ? await this.image_processor(images, options2) : {};
+    const text_inputs = text ? this.tokenizer(text, options2) : {};
     return {
       ...text_inputs,
       ...image_inputs
@@ -25052,11 +25052,11 @@ var Idefics3Processor = class extends Processor {
    * @param {RawImage|RawImage[]|RawImage[][]} images
    * @returns {Promise<any>}
    */
-  async _call(text, images = null, options = {}) {
-    options.return_row_col_info ??= true;
+  async _call(text, images = null, options2 = {}) {
+    options2.return_row_col_info ??= true;
     let image_inputs;
     if (images) {
-      image_inputs = await this.image_processor(images, options);
+      image_inputs = await this.image_processor(images, options2);
     }
     if (!Array.isArray(text)) {
       text = [text];
@@ -25492,8 +25492,8 @@ var OwlViTProcessor = class extends Processor {
   static image_processor_class = AutoImageProcessor;
 };
 var IMAGE_TOKEN = "<image>";
-function build_string_from_input(prompt2, bos_token, image_seq_len, image_token, num_images) {
-  return `${image_token.repeat(image_seq_len * num_images)}${bos_token}${prompt2}
+function build_string_from_input(prompt, bos_token, image_seq_len, image_token, num_images) {
+  return `${image_token.repeat(image_seq_len * num_images)}${bos_token}${prompt}
 `;
 }
 var PaliGemmaProcessor = class extends Processor {
@@ -25714,8 +25714,8 @@ var PocketTTSProcessor = class extends Processor {
     if (voice && (voice.type !== "float32" || voice.dims.length !== 2 || !voice.size)) {
       throw new Error("audio_prompt_latents must contain a float32 tensor of shape [frames, audio_prompt_dim].");
     }
-    const prompt2 = text.replace(AUDIO_PROMPT_TOKEN, AUDIO_PROMPT_TOKEN.repeat(voice?.dims[0] ?? 0));
-    const ids = encode(this.tokenizer, prompt2);
+    const prompt = text.replace(AUDIO_PROMPT_TOKEN, AUDIO_PROMPT_TOKEN.repeat(voice?.dims[0] ?? 0));
+    const ids = encode(this.tokenizer, prompt);
     const num_words = this.tokenizer.decode(ids, { skip_special_tokens: true }).trim().split(/\s+/u).length;
     const { short_text_max_words = 4, frames_after_eos_short_text = 4, frames_after_eos = 2 } = this.config;
     return {
@@ -26014,16 +26014,16 @@ var WhisperProcessor = class extends Processor {
 };
 var AutoProcessor = class {
   /** @type {typeof Processor.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     const preprocessorConfig = await getModelJSON(
       pretrained_model_name_or_path,
       IMAGE_PROCESSOR_NAME,
       true,
-      options
+      options2
     );
     const { image_processor_type, feature_extractor_type, processor_class } = preprocessorConfig;
     if (processor_class && processors_exports[processor_class]) {
-      return processors_exports[processor_class].from_pretrained(pretrained_model_name_or_path, options);
+      return processors_exports[processor_class].from_pretrained(pretrained_model_name_or_path, options2);
     }
     if (!image_processor_type && !feature_extractor_type) {
       throw new Error("No `image_processor_type` or `feature_extractor_type` found in the config.");
@@ -26052,8 +26052,8 @@ var AutoProcessor = class {
     return new Processor(config, components, null);
   }
 };
-async function loadConfig(pretrained_model_name_or_path, options) {
-  return await getModelJSON(pretrained_model_name_or_path, "config.json", true, options);
+async function loadConfig(pretrained_model_name_or_path, options2) {
+  return await getModelJSON(pretrained_model_name_or_path, "config.json", true, options2);
 }
 function getNormalizedConfig(config) {
   const mapping = {};
@@ -26339,11 +26339,11 @@ function getNormalizedConfig(config) {
   }
   return normalized_config;
 }
-function getCacheNames(config, options) {
+function getCacheNames(config, options2) {
   if (!(config instanceof PretrainedConfig)) {
     config = new PretrainedConfig(config);
   }
-  const pkv_prefix = options?.prefix ?? "past_key_values";
+  const pkv_prefix = options2?.prefix ?? "past_key_values";
   const cache_prefix = pkv_prefix === "present" ? "present" : "past";
   const names = /* @__PURE__ */ new Set();
   if (config.model_type === "gradium_phonon_tts") {
@@ -26461,14 +26461,14 @@ function getCacheNames(config, options) {
     return names;
   } else if (["lfm2_vl", "lfm3_vl", "qwen3_5", "qwen3_5_moe", "voxtral_realtime"].includes(config.model_type)) {
     let subConfig;
-    if (config.model_type === "voxtral_realtime" && options?.session_name === "audio_encoder") {
+    if (config.model_type === "voxtral_realtime" && options2?.session_name === "audio_encoder") {
       subConfig = /** @type {any} */
       config.audio_config;
     } else {
       subConfig = /** @type {any} */
       config.text_config;
     }
-    return getCacheNames(subConfig, options);
+    return getCacheNames(subConfig, options2);
   }
   return getKeyValueNames(config, { prefix: pkv_prefix });
 }
@@ -26565,12 +26565,12 @@ function getExternalDataChunkNames(fullName, numChunks) {
   }
   return names;
 }
-async function getCoreModelFile(pretrained_model_name_or_path, fileName, options, suffix) {
+async function getCoreModelFile(pretrained_model_name_or_path, fileName, options2, suffix) {
   const baseName2 = `${fileName}${suffix}.onnx`;
-  const fullPath = `${options.subfolder ?? ""}/${baseName2}`;
-  return await getModelFile(pretrained_model_name_or_path, fullPath, true, options, apis.IS_NODE_ENV);
+  const fullPath = `${options2.subfolder ?? ""}/${baseName2}`;
+  return await getModelFile$1(pretrained_model_name_or_path, fullPath, true, options2, apis.IS_NODE_ENV);
 }
-async function getModelDataFiles(pretrained_model_name_or_path, fileName, suffix, options, use_external_data_format, session_options = {}) {
+async function getModelDataFiles(pretrained_model_name_or_path, fileName, suffix, options2, use_external_data_format, session_options = {}) {
   const baseName2 = `${fileName}${suffix}.onnx`;
   const return_path = apis.IS_NODE_ENV;
   let externalDataPromises = [];
@@ -26583,9 +26583,9 @@ async function getModelDataFiles(pretrained_model_name_or_path, fileName, suffix
     }
     const chunkNames = getExternalDataChunkNames(baseName2, num_chunks);
     for (const path of chunkNames) {
-      const fullPath = `${options.subfolder ?? ""}/${path}`;
+      const fullPath = `${options2.subfolder ?? ""}/${path}`;
       externalDataPromises.push(
-        getModelFile(pretrained_model_name_or_path, fullPath, true, options, return_path).then(
+        getModelFile$1(pretrained_model_name_or_path, fullPath, true, options2, return_path).then(
           (data) => data instanceof Uint8Array ? { path, data } : path
         )
       );
@@ -26593,7 +26593,7 @@ async function getModelDataFiles(pretrained_model_name_or_path, fileName, suffix
   } else if (session_options.externalData !== void 0) {
     externalDataPromises = session_options.externalData.map(async (ext) => {
       if (typeof ext.data === "string") {
-        const ext_buffer = await getModelFile(pretrained_model_name_or_path, ext.data, true, options);
+        const ext_buffer = await getModelFile$1(pretrained_model_name_or_path, ext.data, true, options2);
         return { ...ext, data: ext_buffer };
       }
       return ext;
@@ -26601,11 +26601,11 @@ async function getModelDataFiles(pretrained_model_name_or_path, fileName, suffix
   }
   return Promise.all(externalDataPromises);
 }
-async function getSession(pretrained_model_name_or_path, fileName, options, cache_config = false, session_name = void 0) {
-  let custom_config = options.config?.["transformers.js_config"] ?? {};
+async function getSession(pretrained_model_name_or_path, fileName, options2, cache_config = false, session_name = void 0) {
+  let custom_config = options2.config?.["transformers.js_config"] ?? {};
   const selectedDevice = (
     /** @type {import("../utils/devices.js").DeviceType} */
-    selectDevice(options.device ?? custom_config.device, fileName, {
+    selectDevice(options2.device ?? custom_config.device, fileName, {
       warn: (msg) => logger.info(msg)
     })
   );
@@ -26619,7 +26619,7 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
   }
   const selectedDtype = (
     /** @type {import("../utils/dtypes.js").DataType} */
-    selectDtype(options.dtype ?? custom_config.dtype, fileName, selectedDevice, {
+    selectDtype(options2.dtype ?? custom_config.dtype, fileName, selectedDevice, {
       configDtype: custom_config.dtype,
       warn: (msg) => logger.info(msg)
     })
@@ -26631,7 +26631,7 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
     throw new Error(`The device (${selectedDevice}) does not support fp16.`);
   }
   const suffix = DEFAULT_DTYPE_SUFFIX_MAPPING[selectedDtype];
-  const session_options = { ...options.session_options };
+  const session_options = { ...options2.session_options };
   session_options.executionProviders ??= executionProviders;
   const free_dimension_overrides = custom_config.free_dimension_overrides;
   if (free_dimension_overrides) {
@@ -26641,14 +26641,14 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
       `WebNN does not currently support dynamic shapes and requires 'free_dimension_overrides' to be set in config.json, preferably as a field within config["transformers.js_config"]["device_config"]["${selectedDevice}"]. When 'free_dimension_overrides' is not set, you may experience significant performance degradation.`
     );
   }
-  const use_external_data_format = options.use_external_data_format ?? custom_config.use_external_data_format;
+  const use_external_data_format = options2.use_external_data_format ?? custom_config.use_external_data_format;
   const [buffer_or_path, externalData] = await Promise.all([
-    getCoreModelFile(pretrained_model_name_or_path, fileName, options, suffix),
+    getCoreModelFile(pretrained_model_name_or_path, fileName, options2, suffix),
     getModelDataFiles(
       pretrained_model_name_or_path,
       fileName,
       suffix,
-      options,
+      options2,
       use_external_data_format,
       session_options
     )
@@ -26657,7 +26657,7 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
     session_options.externalData = externalData;
   }
   if (cache_config && selectedDevice === "webgpu") {
-    const names = getCacheNames(options.config, {
+    const names = getCacheNames(options2.config, {
       prefix: "present",
       session_name
     });
@@ -26675,14 +26675,14 @@ async function getSession(pretrained_model_name_or_path, fileName, options, cach
   };
   return { buffer_or_path, session_options, session_config };
 }
-async function constructSessions(pretrained_model_name_or_path, names, options, cache_sessions = void 0) {
+async function constructSessions(pretrained_model_name_or_path, names, options2, cache_sessions = void 0) {
   const keys = Object.keys(names);
   const promises = keys.map(async (name) => {
     const cache_config = cache_sessions?.[name] ?? false;
     const { buffer_or_path, session_options, session_config } = await getSession(
       pretrained_model_name_or_path,
       names[name],
-      options,
+      options2,
       cache_config,
       name
     );
@@ -26693,7 +26693,7 @@ async function constructSessions(pretrained_model_name_or_path, names, options, 
     return Object.fromEntries(keys.map((name, i) => [name, sessions[i]]));
   } catch (error) {
     for (const promise of promises) {
-      promise.then((session) => session.release?.()).catch(() => {
+      promise.then((session2) => session2.release?.()).catch(() => {
       });
     }
     throw error;
@@ -26709,8 +26709,8 @@ function replaceTensors(obj) {
   }
   return obj;
 }
-async function sessionRun(session, inputs) {
-  const checkedInputs = validateInputs(session, inputs);
+async function sessionRun(session2, inputs) {
+  const checkedInputs = validateInputs(session2, inputs);
   try {
     const ortFeed = Object.fromEntries(
       Object.entries(checkedInputs).map(([k, v]) => {
@@ -26726,7 +26726,7 @@ async function sessionRun(session, inputs) {
         return [k, tensor];
       })
     );
-    const output = await runInferenceSession(session, ortFeed);
+    const output = await runInferenceSession(session2, ortFeed);
     return replaceTensors(output);
   } catch (e) {
     const formatted = Object.fromEntries(
@@ -26747,10 +26747,10 @@ async function sessionRun(session, inputs) {
     throw e;
   }
 }
-function validateInputs(session, inputs) {
+function validateInputs(session2, inputs) {
   const checkedInputs = /* @__PURE__ */ Object.create(null);
   const missingInputs = [];
-  for (const inputName of session.inputNames) {
+  for (const inputName of session2.inputNames) {
     const tensor = inputs[inputName];
     if (!(tensor instanceof Tensor2)) {
       missingInputs.push(inputName);
@@ -26764,9 +26764,9 @@ function validateInputs(session, inputs) {
     );
   }
   const numInputsProvided = Object.keys(inputs).length;
-  const numInputsNeeded = session.inputNames.length;
+  const numInputsNeeded = session2.inputNames.length;
   if (numInputsProvided > numInputsNeeded) {
-    let ignored = Object.keys(inputs).filter((inputName) => !session.inputNames.includes(inputName));
+    let ignored = Object.keys(inputs).filter((inputName) => !session2.inputNames.includes(inputName));
     logger.warn(
       `WARNING: Too many inputs were provided (${numInputsProvided} > ${numInputsNeeded}). The following inputs will be ignored: "${ignored.join(", ")}".`
     );
@@ -27934,8 +27934,8 @@ var GreedySampler = class extends LogitsSampler {
    * @returns {Promise<[bigint, number][]>} An array with a single tuple, containing the index of the maximum value and a meaningless score (since this is a greedy search).
    */
   async sample(logits) {
-    const argmax = max(logits.data)[1];
-    return [[BigInt(argmax), 0]];
+    const argmax2 = max(logits.data)[1];
+    return [[BigInt(argmax2), 0]];
   }
 };
 function selectTopP(probabilities, top_p) {
@@ -28124,12 +28124,12 @@ var MODEL_TYPES = {
 };
 var MODEL_SESSION_CONFIG = {
   [MODEL_TYPES.DecoderOnly]: {
-    sessions: (config, options) => ({ model: options.model_file_name ?? "model" }),
+    sessions: (config, options2) => ({ model: options2.model_file_name ?? "model" }),
     cache_sessions: { model: true },
     optional_configs: { generation_config: "generation_config.json" }
   },
   [MODEL_TYPES.DecoderOnlyWithoutHead]: {
-    sessions: (config, options) => ({ model: options.model_file_name ?? "model" })
+    sessions: (config, options2) => ({ model: options2.model_file_name ?? "model" })
   },
   [MODEL_TYPES.Seq2Seq]: {
     sessions: () => ({ model: "encoder_model", decoder_model_merged: "decoder_model_merged" }),
@@ -28159,7 +28159,7 @@ var MODEL_SESSION_CONFIG = {
   },
   [MODEL_TYPES.ImageTextToText]: {
     text_only_sessions: { embed_tokens: "embed_tokens", decoder_model_merged: "decoder_model_merged" },
-    sessions: (config, options, textOnly) => {
+    sessions: (config, options2, textOnly) => {
       const s = { ...MODEL_SESSION_CONFIG[MODEL_TYPES.ImageTextToText].text_only_sessions };
       if (!textOnly) s["vision_encoder"] = "vision_encoder";
       if (config.is_encoder_decoder) s["model"] = "encoder_model";
@@ -28170,7 +28170,7 @@ var MODEL_SESSION_CONFIG = {
   },
   [MODEL_TYPES.AudioTextToText]: {
     text_only_sessions: { embed_tokens: "embed_tokens", decoder_model_merged: "decoder_model_merged" },
-    sessions: (config, options, textOnly) => {
+    sessions: (config, options2, textOnly) => {
       const s = { ...MODEL_SESSION_CONFIG[MODEL_TYPES.AudioTextToText].text_only_sessions };
       if (!textOnly) s["audio_encoder"] = "audio_encoder";
       return s;
@@ -28180,7 +28180,7 @@ var MODEL_SESSION_CONFIG = {
   },
   [MODEL_TYPES.ImageAudioTextToText]: {
     text_only_sessions: { embed_tokens: "embed_tokens", decoder_model_merged: "decoder_model_merged" },
-    sessions: (config, options, textOnly) => {
+    sessions: (config, options2, textOnly) => {
       const s = { ...MODEL_SESSION_CONFIG[MODEL_TYPES.ImageAudioTextToText].text_only_sessions };
       if (!textOnly) {
         s["audio_encoder"] = "audio_encoder";
@@ -28223,7 +28223,7 @@ var MODEL_SESSION_CONFIG = {
     })
   },
   [MODEL_TYPES.GradiumPhononTTS]: {
-    sessions: (config, options) => ({ model: options.model_file_name ?? "model", mimi_decoder: "mimi_decoder" }),
+    sessions: (config, options2) => ({ model: options2.model_file_name ?? "model", mimi_decoder: "mimi_decoder" }),
     cache_sessions: { model: true },
     optional_configs: { generation_config: "generation_config.json" }
   },
@@ -28239,7 +28239,7 @@ var MODEL_SESSION_CONFIG = {
   },
   [MODEL_TYPES.VoxtralRealtime]: {
     text_only_sessions: { embed_tokens: "embed_tokens", decoder_model_merged: "decoder_model_merged" },
-    sessions: (config, options, textOnly) => {
+    sessions: (config, options2, textOnly) => {
       const s = { ...MODEL_SESSION_CONFIG[MODEL_TYPES.VoxtralRealtime].text_only_sessions };
       if (!textOnly) s["audio_encoder"] = "audio_encoder";
       return s;
@@ -28249,24 +28249,24 @@ var MODEL_SESSION_CONFIG = {
   },
   [MODEL_TYPES.MultimodalEncoder]: {
     // The vision and audio encoders are only loaded when the config has their `vision_config` / `audio_config`
-    sessions: (config, options) => ({
-      model: options.model_file_name ?? "model",
+    sessions: (config, options2) => ({
+      model: options2.model_file_name ?? "model",
       ...config.vision_config && { vision_encoder: "vision_encoder" },
       ...config.audio_config && { audio_encoder: "audio_encoder" }
     })
   },
   default: {
-    sessions: (config, options) => ({ model: options.model_file_name ?? "model" })
+    sessions: (config, options2) => ({ model: options2.model_file_name ?? "model" })
   }
 };
 function getTextOnlySessions(modelType) {
   const typeConfig = MODEL_SESSION_CONFIG[modelType];
   return typeConfig?.text_only_sessions ?? null;
 }
-function getSessionsConfig(modelType, config, options = {}) {
+function getSessionsConfig(modelType, config, options2 = {}) {
   const typeConfig = MODEL_SESSION_CONFIG[modelType] ?? MODEL_SESSION_CONFIG.default;
   return {
-    sessions: typeConfig.sessions(config, options, options.textOnly ?? false),
+    sessions: typeConfig.sessions(config, options2, options2.textOnly ?? false),
     cache_sessions: typeConfig.cache_sessions,
     optional_configs: typeConfig.optional_configs
   };
@@ -28304,18 +28304,18 @@ function resolve_model_type(config, { warn = true } = {}) {
   }
   return MODEL_TYPES.EncoderOnly;
 }
-function get_config(modelId, options = {}) {
-  const { config = null, cache_dir = null, local_files_only = false, revision = "main", env: env2 = {} } = options;
+function get_config(modelId2, options2 = {}) {
+  const { config = null, cache_dir = null, local_files_only = false, revision = "main", env: env2 = {} } = options2;
   const load_options = { config, cache_dir, local_files_only, revision, env: env2 };
   if (config !== null) {
-    return AutoConfig.from_pretrained(modelId, load_options);
+    return AutoConfig.from_pretrained(modelId2, load_options);
   }
-  const key = new AssetLoadingContext(load_options).key(modelId, "config");
-  return memoizePromise(key, () => AutoConfig.from_pretrained(modelId, load_options));
+  const key = new AssetLoadingContext(load_options).key(modelId2, "config");
+  return memoizePromise(key, () => AutoConfig.from_pretrained(modelId2, load_options));
 }
-async function get_model_files(modelId, options = {}) {
-  const { dtype: overrideDtype = null, device: overrideDevice = null, model_file_name = null } = options;
-  const config = await get_config(modelId, options);
+async function get_model_files(modelId2, options2 = {}) {
+  const { dtype: overrideDtype = null, device: overrideDevice = null, model_file_name = null } = options2;
+  const config = await get_config(modelId2, options2);
   const files = [
     // Add config.json (always loaded)
     "config.json"
@@ -28497,8 +28497,8 @@ var PreTrainedModel = class extends Callable {
    */
   async dispose() {
     const promises = [];
-    for (const session of Object.values(this.sessions)) {
-      promises.push(session.release?.());
+    for (const session2 of Object.values(this.sessions)) {
+      promises.push(session2.release?.());
     }
     return await Promise.all(promises);
   }
@@ -28531,7 +28531,7 @@ var PreTrainedModel = class extends Callable {
     session_options = {},
     env: sessionEnv = {}
   } = {}) {
-    const options = {
+    const options2 = {
       progress_callback,
       config,
       cache_dir,
@@ -28546,7 +28546,7 @@ var PreTrainedModel = class extends Callable {
       env: sessionEnv
     };
     const modelName = MODEL_CLASS_TO_NAME_MAPPING.get(this);
-    config = options.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options);
+    config = options2.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options2);
     const { typeConfig, textOnly, modelType } = resolveTypeConfig(modelName, config);
     if (modelType === void 0) {
       const type = modelName ?? config?.model_type;
@@ -28559,9 +28559,9 @@ var PreTrainedModel = class extends Callable {
     if (progress_callback && !(progress_callback instanceof DefaultProgressCallback)) {
       const files_loading = {};
       try {
-        const expected_files = await get_model_files(pretrained_model_name_or_path, options);
+        const expected_files = await get_model_files(pretrained_model_name_or_path, options2);
         const metadata = await Promise.all(
-          expected_files.map((file) => get_file_metadata(pretrained_model_name_or_path, file, options))
+          expected_files.map((file) => get_file_metadata(pretrained_model_name_or_path, file, options2))
         );
         metadata.forEach((m, i) => {
           if (m.exists) {
@@ -28576,15 +28576,15 @@ var PreTrainedModel = class extends Callable {
         logger.warn(`Unable to fetch model file metadata for total progress tracking: ${e}`);
       }
       if (Object.keys(files_loading).length > 0) {
-        options.progress_callback = new DefaultProgressCallback(progress_callback, files_loading);
+        options2.progress_callback = new DefaultProgressCallback(progress_callback, files_loading);
       }
     }
-    const sessions = typeConfig.sessions(config, options, textOnly);
+    const sessions = typeConfig.sessions(config, options2, textOnly);
     const promises = [
-      constructSessions(pretrained_model_name_or_path, sessions, options, typeConfig.cache_sessions)
+      constructSessions(pretrained_model_name_or_path, sessions, options2, typeConfig.cache_sessions)
     ];
     if (typeConfig.optional_configs) {
-      promises.push(get_optional_configs(pretrained_model_name_or_path, typeConfig.optional_configs, options));
+      promises.push(get_optional_configs(pretrained_model_name_or_path, typeConfig.optional_configs, options2));
     }
     const info = await Promise.all(promises);
     return new this(config, ...info);
@@ -29006,7 +29006,7 @@ var PreTrainedModel = class extends Callable {
       if (streamer) {
         streamer.put(generated_input_ids);
       }
-      prepared_stopping_criteria(all_input_ids).forEach((stop, i) => finished[i] ||= stop);
+      prepared_stopping_criteria(all_input_ids).forEach((stop2, i) => finished[i] ||= stop2);
       if (finished.every((x) => x)) {
         break;
       }
@@ -29056,8 +29056,8 @@ var PreTrainedModel = class extends Callable {
     if (!Object.hasOwn(this.sessions, sessionName)) {
       throw new Error(`Model does not have a ${sessionName} session.`);
     }
-    const session = this.sessions[sessionName];
-    const output = await sessionRun(session, pick(inputs, session.inputNames));
+    const session2 = this.sessions[sessionName];
+    const output = await sessionRun(session2, pick(inputs, session2.inputNames));
     return output[outputName];
   }
   /**
@@ -29105,28 +29105,28 @@ async function seq2seq_forward(self2, model_inputs) {
   return await decoder_forward(self2, other_decoder_inputs, true);
 }
 async function encoder_forward(self2, model_inputs) {
-  const session = self2.sessions["model"];
-  const encoderFeeds = pick(model_inputs, session.inputNames);
-  if (session.inputNames.includes("inputs_embeds") && !encoderFeeds.inputs_embeds) {
+  const session2 = self2.sessions["model"];
+  const encoderFeeds = pick(model_inputs, session2.inputNames);
+  if (session2.inputNames.includes("inputs_embeds") && !encoderFeeds.inputs_embeds) {
     if (!model_inputs.input_ids) {
       throw new Error("Both `input_ids` and `inputs_embeds` are missing in the model inputs.");
     }
     encoderFeeds.inputs_embeds = await self2.encode_text({ input_ids: model_inputs.input_ids });
   }
-  if (session.inputNames.includes("token_type_ids") && !encoderFeeds.token_type_ids) {
+  if (session2.inputNames.includes("token_type_ids") && !encoderFeeds.token_type_ids) {
     if (!encoderFeeds.input_ids) {
       throw new Error("Both `input_ids` and `token_type_ids` are missing in the model inputs.");
     }
     encoderFeeds.token_type_ids = zeros_like(encoderFeeds.input_ids);
   }
-  if (session.inputNames.includes("pixel_mask") && !encoderFeeds.pixel_mask) {
+  if (session2.inputNames.includes("pixel_mask") && !encoderFeeds.pixel_mask) {
     if (!encoderFeeds.pixel_values) {
       throw new Error("Both `pixel_values` and `pixel_mask` are missing in the model inputs.");
     }
     const dims = encoderFeeds.pixel_values.dims;
     encoderFeeds.pixel_mask = ones([dims[0], dims[2], dims[3]]);
   }
-  return await sessionRun(session, encoderFeeds);
+  return await sessionRun(session2, encoderFeeds);
 }
 async function auto_encoder_forward(self2, model_inputs) {
   const encoded = await self2.encode(model_inputs);
@@ -29180,7 +29180,7 @@ function addPastKeyValues(self2, decoderFeeds, pastKeyValues) {
     Object.assign(decoderFeeds, pastKeyValues);
     return pastKeyValues;
   }
-  const session = self2.sessions["decoder_model_merged"] ?? self2.sessions["model"];
+  const session2 = self2.sessions["decoder_model_merged"] ?? self2.sessions["model"];
   const batch_size = (decoderFeeds[self2.main_input_name] ?? decoderFeeds.attention_mask)?.dims?.[0] ?? 1;
   const names = getCacheNames(self2.config);
   const num_heads = self2.config?.normalized_config?.num_heads;
@@ -29189,7 +29189,7 @@ function addPastKeyValues(self2, decoderFeeds, pastKeyValues) {
     symbols["batch_size x num_heads"] = batch_size * num_heads;
   }
   const entries = /* @__PURE__ */ Object.create(null);
-  for (const meta of session.inputMetadata) {
+  for (const meta of session2.inputMetadata) {
     if (!names.has(meta.name)) continue;
     const shape = resolveCacheShape(meta.shape, symbols);
     const size = shape.reduce((a, b) => a * b, 1);
@@ -29206,27 +29206,27 @@ function addPastKeyValues(self2, decoderFeeds, pastKeyValues) {
 }
 function setNumLogitsToKeep(self2, model_inputs, value) {
   if (model_inputs.num_logits_to_keep) return;
-  const session = self2.sessions["decoder_model_merged"] ?? self2.sessions["model"];
-  if (session?.inputNames.includes("num_logits_to_keep")) {
+  const session2 = self2.sessions["decoder_model_merged"] ?? self2.sessions["model"];
+  if (session2?.inputNames.includes("num_logits_to_keep")) {
     model_inputs.num_logits_to_keep = new Tensor2("int64", [value], []);
   }
 }
 async function decoder_forward(self2, model_inputs, is_encoder_decoder = false) {
-  const session = self2.sessions[is_encoder_decoder ? "decoder_model_merged" : "model"];
+  const session2 = self2.sessions[is_encoder_decoder ? "decoder_model_merged" : "model"];
   const { past_key_values, ...new_model_inputs } = model_inputs;
-  if (session.inputNames.includes("use_cache_branch")) {
+  if (session2.inputNames.includes("use_cache_branch")) {
     new_model_inputs.use_cache_branch = boolTensor(
       past_key_values != null && Object.keys(past_key_values).length > 0
     );
   }
-  if (session.inputNames.includes("position_ids") && new_model_inputs.attention_mask && !new_model_inputs.position_ids) {
+  if (session2.inputNames.includes("position_ids") && new_model_inputs.attention_mask && !new_model_inputs.position_ids) {
     const start_index = ["paligemma", "gemma3_text", "gemma3"].includes(self2.config.model_type) ? 1 : 0;
     new_model_inputs.position_ids = create_position_ids(new_model_inputs, past_key_values, start_index);
   }
   setNumLogitsToKeep(self2, new_model_inputs, 0n);
   addPastKeyValues(self2, new_model_inputs, past_key_values);
-  const fixed = pick(new_model_inputs, session.inputNames);
-  return await sessionRun(session, fixed);
+  const fixed = pick(new_model_inputs, session2.inputNames);
+  return await sessionRun(session2, fixed);
 }
 async function generic_text_to_text_forward(self2, {
   // Generic parameters:
@@ -29464,11 +29464,11 @@ function default_merge_input_ids_with_audio_features({
     attention_mask
   });
 }
-async function get_optional_configs(pretrained_model_name_or_path, names, options) {
+async function get_optional_configs(pretrained_model_name_or_path, names, options2) {
   return Object.fromEntries(
     await Promise.all(
       Object.keys(names).map(async (name) => {
-        const config = await getModelJSON(pretrained_model_name_or_path, names[name], false, options);
+        const config = await getModelJSON(pretrained_model_name_or_path, names[name], false, options2);
         return [name, config];
       })
     )
@@ -30539,21 +30539,21 @@ var ClapModel = class extends ClapPreTrainedModel {
 };
 var ClapTextModelWithProjection = class extends ClapPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "text_model"
+      model_file_name: options2.model_file_name ?? "text_model"
     });
   }
 };
 var ClapAudioModelWithProjection = class extends ClapPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "audio_model"
+      model_file_name: options2.model_file_name ?? "audio_model"
     });
   }
 };
@@ -30563,41 +30563,41 @@ var CLIPModel = class extends CLIPPreTrainedModel {
 };
 var CLIPTextModel = class extends CLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "text_model"
+      model_file_name: options2.model_file_name ?? "text_model"
     });
   }
 };
 var CLIPTextModelWithProjection = class extends CLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "text_model"
+      model_file_name: options2.model_file_name ?? "text_model"
     });
   }
 };
 var CLIPVisionModel = class extends CLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "vision_model"
+      model_file_name: options2.model_file_name ?? "vision_model"
     });
   }
 };
 var CLIPVisionModelWithProjection = class extends CLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "vision_model"
+      model_file_name: options2.model_file_name ?? "vision_model"
     });
   }
 };
@@ -30809,21 +30809,21 @@ var DacModel = class extends DacPreTrainedModel {
 };
 var DacEncoderModel = class extends DacPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "encoder_model"
+      model_file_name: options2.model_file_name ?? "encoder_model"
     });
   }
 };
 var DacDecoderModel = class extends DacPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "decoder_model"
+      model_file_name: options2.model_file_name ?? "decoder_model"
     });
   }
 };
@@ -31840,8 +31840,8 @@ var Qwen2VLForConditionalGeneration = class extends Qwen2VLPreTrainedModel {
     if (!model_inputs.attention_mask || model_inputs.position_ids) {
       return model_inputs;
     }
-    const session = this.sessions["decoder_model_merged"] ?? this.sessions["model"];
-    if (!session.inputNames.includes("position_ids")) {
+    const session2 = this.sessions["decoder_model_merged"] ?? this.sessions["model"];
+    if (!session2.inputNames.includes("position_ids")) {
       return model_inputs;
     }
     if (!model_inputs.past_key_values) {
@@ -32043,7 +32043,7 @@ var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPre
       /** @type {any} */
       this.config
     );
-    const options = {
+    const options2 = {
       ...this.generation_config,
       ...generation_config,
       ...Object.fromEntries(Object.entries(kwargs).filter(([, value]) => value != null))
@@ -32053,7 +32053,7 @@ var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPre
     if (!Number.isInteger(block_size) || block_size < 1) {
       throw new Error("The Phonon noise input must declare a positive integer block size.");
     }
-    if (options.num_flow_steps != null && options.num_flow_steps !== 1) {
+    if (options2.num_flow_steps != null && options2.num_flow_steps !== 1) {
       throw new Error("This ONNX export supports num_flow_steps=1; other values require re-export.");
     }
     if (input_ids.dims.length !== 2 || input_ids.dims[0] !== 1) {
@@ -32062,7 +32062,7 @@ var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPre
     if (attention_mask.dims.length !== 2 || input_ids.dims.some((dim, i) => attention_mask.dims[i] !== dim)) {
       throw new Error("attention_mask must have the same shape as input_ids.");
     }
-    const { do_sample, temperature, eos_threshold, min_frames_before_eos } = options;
+    const { do_sample, temperature, eos_threshold, min_frames_before_eos } = options2;
     if (do_sample && (!Number.isFinite(temperature) || temperature < 0)) {
       throw new Error("Sampling requires a finite, non-negative temperature.");
     }
@@ -32102,7 +32102,7 @@ var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPre
         "The number of unmasked audio_prompt_token_id placeholders must match the voice frame count."
       );
     }
-    const max_frames = options.max_new_tokens ?? (options.max_length != null ? options.max_length - prompt_length : Math.ceil((text_ids.length / 3 + 2) * config.frame_rate));
+    const max_frames = options2.max_new_tokens ?? (options2.max_length != null ? options2.max_length - prompt_length : Math.ceil((text_ids.length / 3 + 2) * config.frame_rate));
     const tail = frames_after_eos instanceof Tensor2 ? Number(frames_after_eos.item()) : frames_after_eos;
     if (!Number.isInteger(max_frames) || max_frames < 1 || !Number.isInteger(tail) || tail < 0) {
       throw new Error("The frame budget must be a positive integer and frames_after_eos a non-negative integer.");
@@ -32151,7 +32151,7 @@ var GradiumPhononTTSForConditionalGeneration = class extends GradiumPhononTTSPre
         num_frames += block_size;
       }
       num_frames = Math.min(num_frames, stop_frame ?? max_frames, max_frames);
-      if (stop_frame === null && options.max_new_tokens == null && options.max_length == null) {
+      if (stop_frame === null && options2.max_new_tokens == null && options2.max_length == null) {
         logger.warn("Phonon reached its safety frame limit; audio may be truncated.");
       }
       const { audio_values, audio_lengths } = await sessionRun(mimi_decoder, {
@@ -32357,21 +32357,21 @@ var JinaCLIPModel = class extends JinaCLIPPreTrainedModel {
 };
 var JinaCLIPTextModel = class extends JinaCLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "text_model"
+      model_file_name: options2.model_file_name ?? "text_model"
     });
   }
 };
 var JinaCLIPVisionModel = class extends JinaCLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "vision_model"
+      model_file_name: options2.model_file_name ?? "vision_model"
     });
   }
 };
@@ -32543,21 +32543,21 @@ var MimiModel = class extends MimiPreTrainedModel {
 };
 var MimiEncoderModel = class extends MimiPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "encoder_model"
+      model_file_name: options2.model_file_name ?? "encoder_model"
     });
   }
 };
 var MimiDecoderModel = class extends MimiPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "decoder_model"
+      model_file_name: options2.model_file_name ?? "decoder_model"
     });
   }
 };
@@ -32847,18 +32847,18 @@ var MultiModalityCausalLM = class extends MultiModalityPreTrainedModel {
     const mode = this._generation_mode ?? "text";
     let output_1;
     if (mode === "text" || !model_inputs.past_key_values) {
-      const session = this.sessions["prepare_inputs_embeds"];
-      const prep_inputs = pick(model_inputs, session.inputNames);
-      output_1 = await sessionRun(session, prep_inputs);
+      const session2 = this.sessions["prepare_inputs_embeds"];
+      const prep_inputs = pick(model_inputs, session2.inputNames);
+      output_1 = await sessionRun(session2, prep_inputs);
     } else {
-      const session = this.sessions["gen_img_embeds"];
+      const session2 = this.sessions["gen_img_embeds"];
       const prep_inputs = pick(
         {
           image_ids: model_inputs.input_ids
         },
-        session.inputNames
+        session2.inputNames
       );
-      output_1 = await sessionRun(session, prep_inputs);
+      output_1 = await sessionRun(session2, prep_inputs);
     }
     const input_2 = { ...model_inputs, ...output_1 };
     const output_2 = await decoder_forward(this, input_2);
@@ -32913,20 +32913,20 @@ var MultiModalityCausalLM = class extends MultiModalityPreTrainedModel {
   /**
    * @param {import('../../generation/parameters.js').GenerationFunctionParameters} options
    */
-  async generate(options) {
+  async generate(options2) {
     this._generation_mode = "text";
-    return super.generate(options);
+    return super.generate(options2);
   }
   /**
    * @param {import('../../generation/parameters.js').GenerationFunctionParameters} options
    */
-  async generate_images(options) {
+  async generate_images(options2) {
     this._generation_mode = "image";
     const start_num_tokens = (
       /** @type {Tensor} */
-      (options.inputs ?? options[this.main_input_name]).dims[1]
+      (options2.inputs ?? options2[this.main_input_name]).dims[1]
     );
-    const all_tokens = await super.generate(options);
+    const all_tokens = await super.generate(options2);
     const generated_tokens = (
       /** @type {Tensor} */
       all_tokens.slice(null, [start_num_tokens, null])
@@ -33006,8 +33006,8 @@ var MusicgenForConditionalGeneration = class extends PreTrainedModel {
    * @param {import('../../generation/parameters.js').GenerationFunctionParameters} options
    * @returns {Promise<ModelOutput|Tensor>} The output of the model, which can contain the generated token ids, attentions, and scores.
    */
-  async generate(options) {
-    const output_ids = await super.generate(options);
+  async generate(options2) {
+    const output_ids = await super.generate(options2);
     const audio_codes = this._apply_and_filter_by_delay_pattern_mask(
       /** @type {Tensor} */
       output_ids
@@ -33625,21 +33625,21 @@ var SiglipModel = class extends SiglipPreTrainedModel {
 };
 var SiglipTextModel = class extends SiglipPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "text_model"
+      model_file_name: options2.model_file_name ?? "text_model"
     });
   }
 };
 var SiglipVisionModel = class extends CLIPPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "vision_model"
+      model_file_name: options2.model_file_name ?? "vision_model"
     });
   }
 };
@@ -33676,21 +33676,21 @@ var SnacModel = class extends SnacPreTrainedModel {
 };
 var SnacEncoderModel = class extends SnacPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "encoder_model"
+      model_file_name: options2.model_file_name ?? "encoder_model"
     });
   }
 };
 var SnacDecoderModel = class extends SnacPreTrainedModel {
   /** @type {typeof PreTrainedModel.from_pretrained} */
-  static async from_pretrained(pretrained_model_name_or_path, options = {}) {
+  static async from_pretrained(pretrained_model_name_or_path, options2 = {}) {
     return super.from_pretrained(pretrained_model_name_or_path, {
-      ...options,
+      ...options2,
       // Update default model file name if not provided
-      model_file_name: options.model_file_name ?? "decoder_model"
+      model_file_name: options2.model_file_name ?? "decoder_model"
     });
   }
 };
@@ -34262,9 +34262,9 @@ var VoxtralRealtimeForConditionalGeneration = class extends VoxtralRealtimePreTr
     }
     const decoder_feeds = { inputs_embeds, ...kwargs };
     addPastKeyValues(this, decoder_feeds, past_key_values);
-    const session = this.sessions["decoder_model_merged"];
-    const fixed = pick(decoder_feeds, session.inputNames);
-    return await sessionRun(session, fixed);
+    const session2 = this.sessions["decoder_model_merged"];
+    const fixed = pick(decoder_feeds, session2.inputNames);
+    return await sessionRun(session2, fixed);
   }
   async generate({ input_features, stopping_criteria: userStoppingCriteria, ...kwargs }) {
     if (!input_features) {
@@ -34464,18 +34464,18 @@ var WhisperForConditionalGeneration = class extends WhisperPreTrainedModel {
    */
   _retrieve_init_tokens(generation_config) {
     const init_tokens = [generation_config.decoder_start_token_id];
-    let language = generation_config.language;
+    let language2 = generation_config.language;
     const task = generation_config.task;
     if (generation_config.is_multilingual) {
-      if (!language) {
+      if (!language2) {
         logger.warn("No language specified - defaulting to English (en).");
-        language = "en";
+        language2 = "en";
       }
-      const language_code = whisper_language_to_code(language);
+      const language_code = whisper_language_to_code(language2);
       const language_token = `<|${language_code}|>`;
       init_tokens.push(generation_config.lang_to_id[language_token]);
       init_tokens.push(generation_config.task_to_id[task ?? "transcribe"]);
-    } else if (language || task) {
+    } else if (language2 || task) {
       throw new Error(
         "Cannot specify `task` or `language` for an English-only model. If the model is intended to be multilingual, pass `is_multilingual=true` to generate, or update the generation config."
       );
@@ -35611,7 +35611,7 @@ var PretrainedMixin = class {
     session_options = {},
     env: sessionEnv = {}
   } = {}) {
-    const options = {
+    const options2 = {
       progress_callback,
       config,
       cache_dir,
@@ -35625,11 +35625,11 @@ var PretrainedMixin = class {
       session_options,
       env: sessionEnv
     };
-    options.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options);
+    options2.config = await AutoConfig.from_pretrained(pretrained_model_name_or_path, options2);
     if (!this.MODEL_CLASS_MAPPINGS) {
       throw new Error("`MODEL_CLASS_MAPPINGS` not implemented for this type of `AutoClass`: " + this.name);
     }
-    const { model_type } = options.config;
+    const { model_type } = options2.config;
     for (const MODEL_CLASS_MAPPING of this.MODEL_CLASS_MAPPINGS) {
       let modelInfo = MODEL_CLASS_MAPPING.get(model_type);
       if (!modelInfo) {
@@ -35641,13 +35641,13 @@ var PretrainedMixin = class {
         }
         if (!modelInfo) continue;
       }
-      return await models_exports[modelInfo].from_pretrained(pretrained_model_name_or_path, options);
+      return await models_exports[modelInfo].from_pretrained(pretrained_model_name_or_path, options2);
     }
     if (this.BASE_IF_FAIL) {
       if (!CUSTOM_ARCHITECTURES.has(model_type)) {
         logger.warn(`Unknown model class "${model_type}", attempting to construct from base class.`);
       }
-      return await PreTrainedModel.from_pretrained(pretrained_model_name_or_path, options);
+      return await PreTrainedModel.from_pretrained(pretrained_model_name_or_path, options2);
     } else {
       throw Error(`Unsupported model type: ${model_type}`);
     }
@@ -35965,10 +35965,10 @@ Pipeline {
       const end_scores = softmax(end).map((x, i) => [x, i]);
       start_scores[0][0] = 0;
       end_scores[0][0] = 0;
-      const options = product(start_scores, end_scores).filter((x) => x[0][1] <= x[1][1]).map((x) => [x[0][1], x[1][1], x[0][0] * x[1][0]]).sort((a, b) => b[2] - a[2]);
+      const options2 = product(start_scores, end_scores).filter((x) => x[0][1] <= x[1][1]).map((x) => [x[0][1], x[1][1], x[0][0] * x[1][0]]).sort((a, b) => b[2] - a[2]);
       const sampleResults = [];
-      for (let k = 0; k < Math.min(options.length, top_k); ++k) {
-        const [start2, end2, score] = options[k];
+      for (let k = 0; k < Math.min(options2.length, top_k); ++k) {
+        const [start2, end2, score] = options2[k];
         const answer_tokens = ids.slice(start2, end2 + 1);
         const answer = this.tokenizer.decode(answer_tokens, {
           skip_special_tokens: true
@@ -36206,10 +36206,10 @@ Pipeline {
       if (parse2) {
         const end = rows[i].findIndex((id, j) => j >= prompt_length && eos.includes(Number(id)));
         const row = rows[i].slice(0, end === -1 ? void 0 : end + 1);
-        const options = { skip_special_tokens: false, clean_up_tokenization_spaces: false };
-        const prefix = prompt_length > 0 ? this.tokenizer.decode(row.slice(0, prompt_length), options) : "";
+        const options2 = { skip_special_tokens: false, clean_up_tokenization_spaces: false };
+        const prefix = prompt_length > 0 ? this.tokenizer.decode(row.slice(0, prompt_length), options2) : "";
         try {
-          message = this.tokenizer.parse_response(this.tokenizer.decode(row, options).slice(prefix.length), {
+          message = this.tokenizer.parse_response(this.tokenizer.decode(row, options2).slice(prefix.length), {
             prefix,
             tools
           });
@@ -36239,8 +36239,8 @@ Pipeline {
    * Create a new ZeroShotClassificationPipeline.
    * @param {TextPipelineConstructorArgs} options An object used to instantiate the pipeline.
    */
-  constructor(options) {
-    super(options);
+  constructor(options2) {
+    super(options2);
     this.label2id = Object.fromEntries(
       Object.entries(
         /** @type {any} */
@@ -36531,8 +36531,8 @@ Pipeline {
     const feature_extractor = this.processor.feature_extractor;
     const sampling_rate = feature_extractor.config.sampling_rate;
     const preparedAudios = await prepareAudios(this, batchedAudio, sampling_rate);
-    const language = kwargs.language ?? "en";
-    const decoder_input_ids = this.processor.get_decoder_prompt_ids(language);
+    const language2 = kwargs.language ?? "en";
+    const decoder_input_ids = this.processor.get_decoder_prompt_ids(language2);
     const toReturn = [];
     for (const aud of preparedAudios) {
       const audioChunks = feature_extractor.split_audio(aud);
@@ -36551,13 +36551,13 @@ Pipeline {
         ).trim();
         chunk_texts.push(text);
       }
-      const full_text = this.processor.constructor.join_chunks(chunk_texts, language);
+      const full_text = this.processor.constructor.join_chunks(chunk_texts, language2);
       toReturn.push({ text: full_text });
     }
     return single ? toReturn[0] : toReturn;
   }
   async _call_cohere_asr_v2(audio, kwargs) {
-    const { language = null, transcript_mode = null, return_timestamps = false, ...generate_kwargs } = kwargs;
+    const { language: language2 = null, transcript_mode = null, return_timestamps = false, ...generate_kwargs } = kwargs;
     if (![false, true, "word"].includes(return_timestamps)) {
       throw new Error("Cohere ASR v2 only supports word-level timestamps. Use `return_timestamps: 'word'`.");
     }
@@ -36580,7 +36580,7 @@ Pipeline {
       let offset = 0;
       for (const audio_chunk of feature_extractor.split_audio(aud)) {
         if (audio_chunk.length < hop_length) continue;
-        const inputs = await processor(audio_chunk, { language, transcript_mode });
+        const inputs = await processor(audio_chunk, { language: language2, transcript_mode });
         const { sequences, past_key_values, alignment_logits } = (
           /** @type {any} */
           await this.model.generate({
@@ -36594,14 +36594,14 @@ Pipeline {
         const text2 = processor.decode(sequences[0].tolist(), { skip_special_tokens: true }).trim();
         texts.push(text2);
         if (return_timestamps) {
-          const words = processor.align_word_timestamps(text2, alignment_logits, language).chunks;
+          const words = processor.align_word_timestamps(text2, alignment_logits, language2).chunks;
           for (const { text: text3, timestamp } of words) {
             chunks.push({ text: text3, timestamp: timestamp.map((time) => round(offset + time, 2)) });
           }
           offset += inputs.input_features.dims[1] * hop_length / sampling_rate;
         }
       }
-      const text = processor.constructor.join_chunks(texts, language);
+      const text = processor.constructor.join_chunks(texts, language2);
       toReturn.push({ text, ...return_timestamps && { chunks } });
     }
     return single ? toReturn[0] : toReturn;
@@ -36614,9 +36614,9 @@ Pipeline {
    * Create a new TextToAudioPipeline.
    * @param {TextToAudioPipelineConstructorArgs} options An object used to instantiate the pipeline.
    */
-  constructor(options) {
-    super(options);
-    this.vocoder = options.vocoder ?? null;
+  constructor(options2) {
+    super(options2);
+    this.vocoder = options2.vocoder ?? null;
   }
   async _prepare_speaker_embeddings(speaker_embeddings, batch_size) {
     if (typeof speaker_embeddings === "string" || speaker_embeddings instanceof URL) {
@@ -36666,14 +36666,14 @@ Pipeline {
     }
     return Array.isArray(text_inputs) ? results : results[0];
   }
-  async _call(text_inputs, options) {
+  async _call(text_inputs, options2) {
     switch (this.model.config.model_type) {
       case "gradium_phonon_tts":
-        return this._call_phonon(text_inputs, options);
+        return this._call_phonon(text_inputs, options2);
       case "speecht5":
-        return this._call_text_to_spectrogram(text_inputs, options);
+        return this._call_text_to_spectrogram(text_inputs, options2);
       case "supertonic":
-        return this._call_supertonic(text_inputs, options);
+        return this._call_supertonic(text_inputs, options2);
       default:
         return this._call_text_to_waveform(text_inputs);
     }
@@ -36731,11 +36731,11 @@ Pipeline {
     for (const text of Array.isArray(text_inputs) ? text_inputs : [text_inputs]) {
       const parts = [];
       for (const chunk2 of processor.split_text(text)) {
-        const prompt2 = processor.apply_chat_template(
+        const prompt = processor.apply_chat_template(
           [{ role: "user", content: [{ type: "audio" }, { type: "text", text: chunk2 }] }],
           { add_generation_prompt: true }
         );
-        const inputs = await processor(prompt2, { audio_prompt_latents: [voice] });
+        const inputs = await processor(prompt, { audio_prompt_latents: [voice] });
         const { audio_values } = await model.generate({
           ...inputs,
           temperature,
@@ -36924,17 +36924,17 @@ Pipeline {
       }
     } else if (subtask === "semantic") {
       const { segmentation, labels } = fn2(output, target_sizes ?? imageSizes)[0];
-      for (const label of labels) {
+      for (const label2 of labels) {
         const maskData = new Uint8ClampedArray(segmentation.data.length);
         for (let i = 0; i < segmentation.data.length; ++i) {
-          if (segmentation.data[i] === label) {
+          if (segmentation.data[i] === label2) {
             maskData[i] = 255;
           }
         }
         const mask = new RawImage(maskData, segmentation.dims[1], segmentation.dims[0], 1);
         annotation.push({
           score: null,
-          label: id2label[label],
+          label: id2label[label2],
           mask
         });
       }
@@ -36947,9 +36947,9 @@ Pipeline {
 var BackgroundRemovalPipeline = class extends /** @type {new (options: ImagePipelineConstructorArgs) => BackgroundRemovalPipelineType} */
 /** @type {any} */
 ImageSegmentationPipeline {
-  async _call(images, options = {}) {
+  async _call(images, options2 = {}) {
     const preparedImages = await prepareImages(this, images);
-    const masks = await super._call(images, options);
+    const masks = await super._call(images, options2);
     const result = preparedImages.map((img, i) => {
       const cloned = img.clone();
       cloned.putAlpha(masks[i].mask);
@@ -37443,27 +37443,27 @@ var TASK_ALIASES = Object.freeze({
   // Add for backwards compatibility
   embeddings: "feature-extraction"
 });
-async function get_processor_files(modelId, options = {}) {
-  if (!modelId) {
+async function get_processor_files(modelId2, options2 = {}) {
+  if (!modelId2) {
     throw new Error("modelId is required");
   }
-  const metadata = await get_file_metadata(modelId, IMAGE_PROCESSOR_NAME, options);
+  const metadata = await get_file_metadata(modelId2, IMAGE_PROCESSOR_NAME, options2);
   return metadata.exists ? [IMAGE_PROCESSOR_NAME] : [];
 }
-async function get_files(modelId, options = {}) {
-  const { include_tokenizer = true, include_processor = true } = options;
-  const files = await get_model_files(modelId, options);
+async function get_files(modelId2, options2 = {}) {
+  const { include_tokenizer = true, include_processor = true } = options2;
+  const files = await get_model_files(modelId2, options2);
   if (include_tokenizer) {
-    const tokenizerFiles = await get_tokenizer_files(modelId, options);
+    const tokenizerFiles = await get_tokenizer_files(modelId2, options2);
     files.push(...tokenizerFiles);
   }
   if (include_processor) {
-    const processorFiles = await get_processor_files(modelId, options);
+    const processorFiles = await get_processor_files(modelId2, options2);
     files.push(...processorFiles);
   }
   return files;
 }
-async function get_pipeline_files(task, modelId, options = {}) {
+async function get_pipeline_files(task, modelId2, options2 = {}) {
   task = TASK_ALIASES[task] ?? task;
   const taskConfig = SUPPORTED_TASKS[task];
   if (!taskConfig) {
@@ -37474,13 +37474,13 @@ async function get_pipeline_files(task, modelId, options = {}) {
   const { type } = taskConfig;
   const include_tokenizer = type !== "audio" && type !== "image";
   const include_processor = type !== "text";
-  const files = await get_files(modelId, {
-    ...options,
+  const files = await get_files(modelId2, {
+    ...options2,
     include_tokenizer,
     include_processor
   });
   if (task === "text-generation") {
-    const config = await get_config(modelId, options);
+    const config = await get_config(modelId2, options2);
     const modelType = resolve_model_type(config);
     const textOnlySessions = getTextOnlySessions(modelType);
     if (textOnlySessions) {
@@ -37590,139 +37590,619 @@ async function pipeline2(task, model = null, {
   const pipelineClass = pipelineInfo.pipeline;
   return new pipelineClass(results);
 }
-var BYTE_TOKEN_REGEX = /^<0x[+0-9A-Fa-f][0-9A-Fa-f]>$/;
-var UNSETTLED_REGEX = / [ 'nver]*$/;
-var FallbackDecodeStream = class {
-  /**
-   * @param {PreTrainedTokenizer} tokenizer
-   * @param {Object} decode_kwargs
-   */
-  constructor(tokenizer, decode_kwargs) {
-    this.tokenizer = tokenizer;
-    this.decode_kwargs = decode_kwargs;
-    this.skipped_ids = new Set(decode_kwargs.skip_special_tokens ? tokenizer.all_special_ids : []);
-    this.clean_up = decode_kwargs.clean_up_tokenization_spaces ?? tokenizer._tokenizer["clean_up_tokenization_spaces"];
-    this.context_ids = [];
-    this.context = "";
-    this.pending_ids = [];
+apis.IS_PROCESS_AVAILABLE ? (x) => process.stdout.write(x) : (x) => console.log(x);
+const CLIENT_OP_TIMEOUT_MS = 1e4;
+class SpeakerWorkerClient {
+  constructor(worker, hooks) {
+    this.worker = worker;
+    this.hooks = hooks;
   }
-  /** @param {bigint[]} ids */
-  step(ids) {
-    const new_ids = ids.filter((id) => !this.skipped_ids.has(Number(id)));
-    if (new_ids.length === 0) return "";
-    this.pending_ids = this.pending_ids.concat(new_ids);
-    const last_token = this.tokenizer._tokenizer.id_to_token(Number(new_ids.at(-1)));
-    if (BYTE_TOKEN_REGEX.test(last_token)) return "";
-    if (this.clean_up) {
-      const text2 = this.tokenizer._tokenizer.decode(this.context_ids.concat(this.pending_ids), {
-        ...this.decode_kwargs,
-        clean_up_tokenization_spaces: false
+  generation = 0;
+  nextRequestId = 1;
+  failed = false;
+  flushWaiters = /* @__PURE__ */ new Map();
+  resetWaiters = /* @__PURE__ */ new Map();
+  initWaiter = null;
+  static create(ortWasmBaseUrl2, hooks) {
+    const worker = new Worker(new URL(
+      /* @vite-ignore */
+      "" + new URL("worker-CWKl_k60.js", import.meta.url).href,
+      import.meta.url
+    ), { type: "module" });
+    const client = new SpeakerWorkerClient(worker, hooks);
+    const ready = new Promise((resolve, reject) => {
+      const id = client.nextRequestId++;
+      client.initWaiter = { id, resolve, reject };
+      worker.onmessage = (event) => {
+        client.handleMessage(event.data);
+      };
+      worker.onerror = (event) => {
+        client.fail(
+          new Error(event.message || "Speaker detection worker failed to load.")
+        );
+      };
+      client.post({ type: "init", id, ortWasmBaseUrl: ortWasmBaseUrl2 });
+    });
+    return { client, ready };
+  }
+  post(message) {
+    if (this.failed) return;
+    this.worker.postMessage(message);
+  }
+  /** Resolves every pending operation and clears their timeout timers. */
+  settleWaiters() {
+    const flushes = Array.from(this.flushWaiters.values());
+    this.flushWaiters.clear();
+    for (const resolve of flushes) resolve();
+    const resets = Array.from(this.resetWaiters.values());
+    this.resetWaiters.clear();
+    for (const waiter of resets) waiter.resolve();
+  }
+  /**
+   * Marks the client unusable. A pending init rejects; once ready, the host
+   * gets one onError so it can stop waiting on speaker labels.
+   */
+  fail(error) {
+    if (this.failed) return;
+    this.failed = true;
+    const init = this.initWaiter;
+    this.initWaiter = null;
+    this.settleWaiters();
+    if (init) {
+      init.reject(error);
+      return;
+    }
+    this.hooks.onError?.(error.message);
+  }
+  handleMessage(message) {
+    switch (message.type) {
+      case "progress":
+        if (!this.failed) this.hooks.onProgress(message);
+        return;
+      case "ready":
+        if (this.initWaiter && this.initWaiter.id === message.id) {
+          const waiter = this.initWaiter;
+          this.initWaiter = null;
+          waiter.resolve({
+            numSpeakers: message.numSpeakers,
+            frameDurationSeconds: message.frameDurationSeconds,
+            latencyMs: message.latencyMs
+          });
+        }
+        return;
+      case "frames":
+        if (!this.failed && message.generation === this.generation) {
+          this.hooks.onFrames(message);
+        }
+        return;
+      case "flushed": {
+        if (message.generation !== this.generation) return;
+        const resolve = this.flushWaiters.get(message.id);
+        if (resolve) {
+          this.flushWaiters.delete(message.id);
+          resolve();
+        }
+        this.hooks.onFlush();
+        return;
+      }
+      case "reset-done": {
+        const waiter = this.resetWaiters.get(message.id);
+        if (waiter && waiter.generation === message.generation) {
+          this.resetWaiters.delete(message.id);
+          waiter.resolve();
+        }
+        return;
+      }
+      case "error": {
+        const error = new Error(message.message);
+        if (this.initWaiter && (message.id === void 0 || message.id === this.initWaiter.id)) {
+          const waiter = this.initWaiter;
+          this.initWaiter = null;
+          this.failed = true;
+          this.settleWaiters();
+          waiter.reject(error);
+          return;
+        }
+        this.fail(error);
+        return;
+      }
+    }
+  }
+  push(samples) {
+    if (samples.length === 0 || this.failed) return;
+    this.post({ type: "audio", samples, generation: this.generation });
+  }
+  flush(timeoutMs = CLIENT_OP_TIMEOUT_MS) {
+    if (this.failed) return Promise.resolve();
+    const id = this.nextRequestId++;
+    const generation = this.generation;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (!this.flushWaiters.delete(id)) return;
+        resolve();
+        this.fail(new Error("Speaker detection timed out during a flush."));
+      }, timeoutMs);
+      this.flushWaiters.set(id, () => {
+        clearTimeout(timer);
+        resolve();
       });
-      if (UNSETTLED_REGEX.test(text2)) return "";
+      this.post({ type: "flush", id, generation });
+    });
+  }
+  reset(timeoutMs = CLIENT_OP_TIMEOUT_MS) {
+    this.generation += 1;
+    const generation = this.generation;
+    const flushes = Array.from(this.flushWaiters.values());
+    this.flushWaiters.clear();
+    for (const resolve of flushes) resolve();
+    if (this.failed) return Promise.resolve();
+    const id = this.nextRequestId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        if (!this.resetWaiters.delete(id)) return;
+        resolve();
+        this.fail(new Error("Speaker detection timed out during a reset."));
+      }, timeoutMs);
+      this.resetWaiters.set(id, {
+        generation,
+        resolve: () => {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+      this.post({ type: "reset", id, generation });
+    });
+  }
+  dispose() {
+    this.failed = true;
+    const init = this.initWaiter;
+    this.initWaiter = null;
+    this.settleWaiters();
+    try {
+      this.worker.terminate();
+    } catch {
     }
-    const text = this.finish();
-    if (text === "" || text.endsWith("�")) return "";
-    this.context_ids = this.pending_ids;
-    this.context = this.tokenizer.decode(this.context_ids, this.decode_kwargs);
-    this.pending_ids = [];
-    return text;
+    init?.reject(new Error("Speaker detection stopped."));
   }
-  /** Decode the pending tokens, without removing them. */
-  finish() {
-    if (this.pending_ids.length === 0) return "";
-    const ids = this.context_ids.concat(this.pending_ids);
-    return this.tokenizer.decode(ids, this.decode_kwargs).slice(this.context.length);
-  }
-};
-function create_decode_stream2(tokenizer, decode_kwargs) {
-  const { decode, decode_single } = PreTrainedTokenizer.prototype;
-  const native_stream = tokenizer.decode === decode && tokenizer.decode_single === decode_single ? tokenizer._tokenizer.decode_stream(decode_kwargs) : null;
-  return native_stream ?? new FallbackDecodeStream(tokenizer, decode_kwargs);
 }
-var BaseStreamer = class {
-  /**
-   * Function that is called by `.generate()` to push new tokens
-   * @param {bigint[][]} value
-   */
-  put(value) {
-    throw Error("Not implemented");
+const DEFAULT_DIARIZATION_FRAME_SECONDS = 0.01;
+const DEFAULT_DIARIZATION_SAMPLE_RATE = 16e3;
+class SpeakerTimeline {
+  data = new Float32Array(0);
+  baseFrame = 0;
+  numFrames = 0;
+  numSpeakers = 0;
+  frameSamples = Math.round(
+    DEFAULT_DIARIZATION_FRAME_SECONDS * DEFAULT_DIARIZATION_SAMPLE_RATE
+  );
+  reset() {
+    this.data = new Float32Array(0);
+    this.baseFrame = 0;
+    this.numFrames = 0;
+    this.numSpeakers = 0;
+    this.frameSamples = Math.round(
+      DEFAULT_DIARIZATION_FRAME_SECONDS * DEFAULT_DIARIZATION_SAMPLE_RATE
+    );
   }
-  /**
-   * Function that is called by `.generate()` to signal the end of generation
-   */
-  end() {
-    throw Error("Not implemented");
+  /** First absolute frame still held. */
+  get startFrame() {
+    return this.baseFrame;
   }
+  /** Exclusive end of the frames emitted so far. */
+  get endFrame() {
+    return this.baseFrame + this.numFrames;
+  }
+  get frameSamplesPerFrame() {
+    return this.frameSamples;
+  }
+  append(chunk2) {
+    if (chunk2.numFrames <= 0 || chunk2.numSpeakers <= 0) return;
+    const frameSamples = Math.max(
+      1,
+      Math.round(chunk2.frameDurationSeconds * DEFAULT_DIARIZATION_SAMPLE_RATE)
+    );
+    if (this.numFrames > 0 && (chunk2.numSpeakers !== this.numSpeakers || frameSamples !== this.frameSamples)) {
+      this.reset();
+    }
+    if (this.numFrames === 0) {
+      this.baseFrame = Math.max(0, chunk2.startFrame);
+      this.numSpeakers = chunk2.numSpeakers;
+      this.frameSamples = frameSamples;
+    }
+    const chunkStart = Math.max(0, chunk2.startFrame);
+    const chunkEnd = chunkStart + chunk2.numFrames;
+    if (chunkEnd <= this.baseFrame) return;
+    if (chunkEnd > this.endFrame) {
+      const nextFrames = chunkEnd - this.baseFrame;
+      const capacity = Math.max(nextFrames, Math.ceil(this.numFrames * 1.5), 512);
+      const next = new Float32Array(capacity * this.numSpeakers);
+      next.set(this.data.subarray(0, this.numFrames * this.numSpeakers));
+      this.data = next;
+    }
+    const copyStart = Math.max(chunkStart, this.baseFrame);
+    const copyEnd = chunkEnd;
+    if (copyEnd > copyStart) {
+      const sourceFrame = copyStart - chunkStart;
+      const targetFrame = copyStart - this.baseFrame;
+      const sourceOffset = sourceFrame * chunk2.numSpeakers;
+      const length = (copyEnd - copyStart) * chunk2.numSpeakers;
+      this.data.set(
+        chunk2.probabilities.subarray(sourceOffset, sourceOffset + length),
+        targetFrame * this.numSpeakers
+      );
+      this.numFrames = Math.max(this.numFrames, copyEnd - this.baseFrame);
+    }
+    const maxFrames = Math.round(180 / chunk2.frameDurationSeconds);
+    const trimTo = Math.round(120 / chunk2.frameDurationSeconds);
+    if (this.numFrames > maxFrames) {
+      const drop = this.numFrames - trimTo;
+      this.data.copyWithin(0, drop * this.numSpeakers, this.numFrames * this.numSpeakers);
+      this.baseFrame += drop;
+      this.numFrames = trimTo;
+    }
+  }
+  /** Copy probabilities for [startFrame, endFrame), clamped to available frames. */
+  readRange(startFrame, endFrame) {
+    const from = Math.max(startFrame, this.baseFrame);
+    const to = Math.min(endFrame, this.endFrame);
+    if (to <= from || this.numSpeakers <= 0) return null;
+    const offset = (from - this.baseFrame) * this.numSpeakers;
+    const length = (to - from) * this.numSpeakers;
+    return {
+      data: this.data.slice(offset, offset + length),
+      rows: to - from,
+      cols: this.numSpeakers,
+      startFrame: from
+    };
+  }
+}
+function speakerOfFrame(data, offset, cols) {
+  let top = -1;
+  let topProbability = 0;
+  let secondProbability = 0;
+  for (let speaker = 0; speaker < cols; speaker++) {
+    const probability = data[offset + speaker] ?? 0;
+    if (probability > topProbability) {
+      secondProbability = topProbability;
+      topProbability = probability;
+      top = speaker;
+    } else if (probability > secondProbability) {
+      secondProbability = probability;
+    }
+  }
+  return { top, topProbability, secondProbability };
+}
+function dominantSpeaker(data, rows, cols) {
+  if (rows <= 0 || cols <= 0) return void 0;
+  const totals = new Float64Array(cols);
+  for (let frame = 0; frame < rows; frame++) {
+    const offset = frame * cols;
+    for (let speaker = 0; speaker < cols; speaker++) {
+      totals[speaker] += data[offset + speaker] ?? 0;
+    }
+  }
+  let best = 0;
+  for (let speaker = 1; speaker < cols; speaker++) {
+    if (totals[speaker] > totals[best]) best = speaker;
+  }
+  return totals[best] / rows >= 0.12 ? String(best) : void 0;
+}
+function mergeRuns(runs) {
+  const merged = [];
+  for (const run of runs) {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.speaker === run.speaker && run.startFrame >= previous.endFrame) {
+      previous.endFrame = run.endFrame;
+      continue;
+    }
+    merged.push({ ...run });
+  }
+  return merged;
+}
+function analyzeSpeakerSlices(timeline, startSample, endSample, options2 = {}) {
+  const frameSamples = timeline.frameSamplesPerFrame;
+  const safeStart = Math.max(0, Math.min(startSample, endSample));
+  const safeEnd = Math.max(safeStart + 1, endSample);
+  const firstFrame = Math.floor(safeStart / frameSamples);
+  const lastFrame = Math.ceil(safeEnd / frameSamples);
+  const available = timeline.readRange(firstFrame, lastFrame);
+  if (!available) return { slices: [], covered: false, overlap: false };
+  const covered = firstFrame >= timeline.startFrame && lastFrame <= timeline.endFrame;
+  if (!covered) {
+    const speaker = dominantSpeaker(available.data, available.rows, available.cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: false,
+      overlap: false
+    };
+  }
+  const activeThreshold = options2.activeThreshold ?? 0.25;
+  const overlapThreshold = options2.overlapThreshold ?? 0.35;
+  const minTurnFrames = Math.max(
+    1,
+    Math.round((options2.minTurnSeconds ?? 0.35) / DEFAULT_DIARIZATION_FRAME_SECONDS)
+  );
+  const { data, cols } = available;
+  const rawRuns = [];
+  let overlap = false;
+  for (let frame = 0; frame < available.rows; frame++) {
+    const stats = speakerOfFrame(data, frame * cols, cols);
+    if (stats.secondProbability >= overlapThreshold && stats.topProbability >= activeThreshold) {
+      overlap = true;
+    }
+    if (stats.top < 0 || stats.topProbability < activeThreshold) continue;
+    const absolute = firstFrame + frame;
+    const previous = rawRuns[rawRuns.length - 1];
+    if (previous && previous.endFrame === absolute && previous.speaker === stats.top) {
+      previous.endFrame = absolute + 1;
+    } else {
+      rawRuns.push({ speaker: stats.top, startFrame: absolute, endFrame: absolute + 1 });
+    }
+  }
+  let runs = mergeRuns(rawRuns);
+  if (runs.length === 0) {
+    const speaker = dominantSpeaker(data, available.rows, cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: true,
+      overlap
+    };
+  }
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (let index = 0; index < runs.length; index++) {
+      const run = runs[index];
+      if (run.endFrame - run.startFrame >= minTurnFrames) continue;
+      if (index > 0) {
+        runs[index - 1].endFrame = Math.max(runs[index - 1].endFrame, run.endFrame);
+        runs.splice(index, 1);
+      } else if (index + 1 < runs.length) {
+        runs[index + 1].startFrame = Math.min(runs[index + 1].startFrame, run.startFrame);
+        runs.splice(index, 1);
+      } else {
+        runs.splice(index, 1);
+      }
+      changed = true;
+      break;
+    }
+    if (changed || runs.length > 1) {
+      const before = runs.length;
+      const merged = mergeRuns(runs).map((run) => ({ ...run }));
+      runs = merged;
+      if (merged.length !== before) changed = true;
+    }
+  }
+  if (runs.length === 0) {
+    const speaker = dominantSpeaker(data, available.rows, cols);
+    return {
+      slices: [{ ...speaker !== void 0 ? { speaker } : {}, startSample: safeStart, endSample: safeEnd }],
+      covered: true,
+      overlap
+    };
+  }
+  if (runs.length === 1) {
+    return {
+      slices: [
+        { speaker: String(runs[0].speaker), startSample: safeStart, endSample: safeEnd }
+      ],
+      covered: true,
+      overlap
+    };
+  }
+  const minPartSamples = Math.round(0.25 * DEFAULT_DIARIZATION_SAMPLE_RATE);
+  const cuts = [];
+  for (let index = 0; index < runs.length - 1; index++) {
+    const previous = runs[index];
+    const next = runs[index + 1];
+    const gapStart = Math.min(previous.endFrame, next.startFrame);
+    const gapEnd = Math.max(previous.endFrame, next.startFrame);
+    const cutFrame = gapEnd > gapStart ? (gapStart + gapEnd) / 2 : next.startFrame;
+    const cut = Math.round(cutFrame * frameSamples);
+    const clamped = Math.max(safeStart, Math.min(safeEnd, cut));
+    const lowerBound = (cuts[cuts.length - 1] ?? safeStart) + minPartSamples;
+    if (clamped >= lowerBound && clamped <= safeEnd - minPartSamples) {
+      cuts.push(clamped);
+    }
+  }
+  if (cuts.length === 0) {
+    let longest = runs[0];
+    for (const run of runs) {
+      if (run.endFrame - run.startFrame > longest.endFrame - longest.startFrame) {
+        longest = run;
+      }
+    }
+    return {
+      slices: [
+        { speaker: String(longest.speaker), startSample: safeStart, endSample: safeEnd }
+      ],
+      covered: true,
+      overlap
+    };
+  }
+  const slices = [];
+  let cursor = safeStart;
+  let runIndex = 0;
+  for (const cut of cuts) {
+    slices.push({
+      speaker: String(runs[Math.min(runIndex, runs.length - 1)].speaker),
+      startSample: cursor,
+      endSample: cut
+    });
+    cursor = cut;
+    runIndex += 1;
+  }
+  slices.push({
+    speaker: String(runs[Math.min(runIndex, runs.length - 1)].speaker),
+    startSample: cursor,
+    endSample: safeEnd
+  });
+  return { slices, covered: true, overlap };
+}
+const MAX_GPU_GAP_MS = 250;
+const DUTY_SMOOTHING = 0.3;
+function smoothDecodeMs(previous, sample, alpha = DUTY_SMOOTHING) {
+  const value = Number.isFinite(sample) ? Math.max(0, sample) : 0;
+  if (!Number.isFinite(previous) || previous <= 0) return value;
+  const weight = Math.min(1, Math.max(0, alpha));
+  return previous + weight * (value - previous);
+}
+function gpuGapMs(decodeMs, duty, maxGapMs = MAX_GPU_GAP_MS) {
+  if (!Number.isFinite(decodeMs) || decodeMs <= 0) return 0;
+  if (!Number.isFinite(duty) || duty <= 0) return 0;
+  const target = Math.min(1, duty);
+  if (target >= 1) return 0;
+  const gap = decodeMs * (1 / target - 1);
+  const cap = Number.isFinite(maxGapMs) ? Math.max(0, maxGapMs) : MAX_GPU_GAP_MS;
+  return Math.min(cap, gap);
+}
+const LANGUAGE_NAMES = {
+  ar: "Arabic",
+  bg: "Bulgarian",
+  cs: "Czech",
+  da: "Danish",
+  de: "German",
+  el: "Greek",
+  en: "English",
+  es: "Spanish",
+  et: "Estonian",
+  fa: "Persian",
+  fi: "Finnish",
+  fil: "Filipino",
+  fr: "French",
+  hi: "Hindi",
+  hr: "Croatian",
+  hu: "Hungarian",
+  id: "Indonesian",
+  it: "Italian",
+  ja: "Japanese",
+  ko: "Korean",
+  lt: "Lithuanian",
+  lv: "Latvian",
+  mk: "Macedonian",
+  ms: "Malay",
+  mt: "Maltese",
+  nl: "Dutch",
+  pl: "Polish",
+  pt: "Portuguese",
+  ro: "Romanian",
+  ru: "Russian",
+  sk: "Slovak",
+  sl: "Slovenian",
+  sv: "Swedish",
+  th: "Thai",
+  tr: "Turkish",
+  uk: "Ukrainian",
+  vi: "Vietnamese",
+  yue: "Cantonese",
+  zh: "Chinese (Mandarin)"
 };
-var stdout_write = apis.IS_PROCESS_AVAILABLE ? (x) => process.stdout.write(x) : (x) => console.log(x);
-var TextStreamer = class extends BaseStreamer {
-  /**
-   *
-   * @param {import('../tokenization_utils.js').PreTrainedTokenizer} tokenizer
-   * @param {Object} options
-   * @param {boolean} [options.skip_prompt=false] Whether to skip the prompt tokens
-   * @param {boolean} [options.skip_special_tokens=true] Whether to skip special tokens when decoding
-   * @param {function(string): void} [options.callback_function=null] Function to call when a piece of text is ready to display
-   * @param {function(bigint[]): void} [options.token_callback_function=null] Function to call when a new token is generated
-   * @param {Object} [options.decode_kwargs={}] Additional keyword arguments to pass to the tokenizer's decode method
-   */
-  constructor(tokenizer, {
-    skip_prompt = false,
-    callback_function = null,
-    token_callback_function = null,
-    skip_special_tokens = true,
-    decode_kwargs = {},
-    ...kwargs
-  } = {}) {
-    super();
-    this.tokenizer = tokenizer;
-    this.skip_prompt = skip_prompt;
-    this.callback_function = callback_function ?? stdout_write;
-    this.token_callback_function = token_callback_function;
-    this.decode_kwargs = { skip_special_tokens, ...decode_kwargs, ...kwargs };
-    this.decode_stream = null;
-    this.next_tokens_are_prompt = true;
-  }
-  /**
-   * Receives tokens, decodes them, and prints them to stdout as soon as they are decoded.
-   * @param {bigint[][]} value
-   */
-  put(value) {
-    if (value.length > 1) {
-      throw Error("TextStreamer only supports batch size of 1");
-    }
-    const is_prompt = this.next_tokens_are_prompt;
-    if (is_prompt) {
-      this.next_tokens_are_prompt = false;
-      if (this.skip_prompt) return;
-    }
-    const tokens = value[0];
-    this.token_callback_function?.(tokens);
-    this.decode_stream ??= create_decode_stream2(this.tokenizer, this.decode_kwargs);
-    this.on_finalized_text(this.decode_stream.step(tokens), false);
-  }
-  /**
-   * Prints any remaining text, followed by a newline when printing to stdout.
-   */
-  end() {
-    const text = this.decode_stream?.finish() ?? "";
-    this.decode_stream = null;
-    this.next_tokens_are_prompt = true;
-    this.on_finalized_text(text, true);
-  }
-  /**
-   * Prints the new text to stdout. If the stream is ending, also prints a newline.
-   * @param {string} text
-   * @param {boolean} stream_end
-   */
-  on_finalized_text(text, stream_end) {
-    if (text.length > 0) {
-      this.callback_function?.(text);
-    }
-    if (stream_end && this.callback_function === stdout_write && apis.IS_PROCESS_AVAILABLE) {
-      this.callback_function?.("\n");
-    }
-  }
+function options(codes) {
+  return codes.map((code) => ({ code, name: LANGUAGE_NAMES[code] })).sort((a, b) => a.name.localeCompare(b.name));
+}
+const RUMBLE_LANGUAGE_CODES = [
+  "ar",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fa",
+  "fi",
+  "fil",
+  "fr",
+  "hi",
+  "hu",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "mk",
+  "ms",
+  "nl",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sv",
+  "th",
+  "tr",
+  "vi",
+  "yue",
+  "zh"
+];
+options(RUMBLE_LANGUAGE_CODES);
+const PARAKEET_TDT_LANGUAGE_CODES = [
+  "bg",
+  "hr",
+  "cs",
+  "da",
+  "nl",
+  "en",
+  "et",
+  "fi",
+  "fr",
+  "de",
+  "el",
+  "hu",
+  "it",
+  "lv",
+  "lt",
+  "mt",
+  "pl",
+  "pt",
+  "ro",
+  "sk",
+  "sl",
+  "es",
+  "sv",
+  "ru",
+  "uk"
+];
+options(PARAKEET_TDT_LANGUAGE_CODES);
+const COHERE_LANGUAGE_CODES = [
+  "ar",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt",
+  "vi",
+  "zh"
+];
+options(COHERE_LANGUAGE_CODES);
+const SUPPORTED_LANGUAGE_CODES = Array.from(
+  /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, ...COHERE_LANGUAGE_CODES])
+);
+options(SUPPORTED_LANGUAGE_CODES);
+new Set(RUMBLE_LANGUAGE_CODES);
+new Set(PARAKEET_TDT_LANGUAGE_CODES);
+new Set(COHERE_LANGUAGE_CODES);
+new Set(SUPPORTED_LANGUAGE_CODES);
+const RUMBLE_MODEL = {
+  id: "konstbet/Rumble-2-Flash-ONNX"
+};
+const PARAKEET_TDT_MODEL = {
+  id: "konstbet/transcribepsy2-0.6b-onnx",
+  encoder: "w4a8/encoder-model.w4a8.onnx",
+  cpuEncoder: "int8/encoder-model.int8.onnx",
+  decoder: "int8/decoder_joint-model.int8.onnx",
+  vocab: "vocab.txt",
+  encoderSize: 424076806,
+  cpuEncoderSize: 690152964,
+  decoderSize: 18214841,
+  sizeMB: 403,
+  cpuSizeMB: 660
+};
+const COHERE_MODEL = {
+  id: "konstbet/cohere-transcribe-2.0-nano-ONNX"
 };
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -37809,16 +38289,16 @@ async function readExact(response, length) {
   }
   return bytes;
 }
-async function fetchParallel(url, init, options) {
+async function fetchParallel(url, init, options2) {
   const method = (init?.method ?? "GET").toUpperCase();
   const callerHeaders = new Headers(init?.headers);
   if (method !== "GET" || init?.body != null || callerHeaders.has("range")) {
     return fetch(url, init);
   }
-  const chunkSize = Math.max(1, Math.floor(options?.chunkSize ?? DEFAULT_CHUNK_SIZE));
-  const concurrency = Math.max(1, Math.floor(options?.concurrency ?? DEFAULT_CONCURRENCY));
-  const stop = new AbortController();
-  const signal = init?.signal ? AbortSignal.any([init.signal, stop.signal]) : stop.signal;
+  const chunkSize = Math.max(1, Math.floor(options2?.chunkSize ?? DEFAULT_CHUNK_SIZE));
+  const concurrency = Math.max(1, Math.floor(options2?.concurrency ?? DEFAULT_CONCURRENCY));
+  const stop2 = new AbortController();
+  const signal = init?.signal ? AbortSignal.any([init.signal, stop2.signal]) : stop2.signal;
   const requestInit = (range2) => ({
     ...init,
     headers: headersWithRange(init, range2),
@@ -37909,7 +38389,7 @@ async function fetchParallel(url, init, options) {
     if (hasFailure) return;
     hasFailure = true;
     failure = error;
-    stop.abort(error);
+    stop2.abort(error);
     wakeStream();
   };
   const pump = () => {
@@ -37974,7 +38454,7 @@ async function fetchParallel(url, init, options) {
     cancel(reason) {
       closed = true;
       parts.clear();
-      stop.abort(reason);
+      stop2.abort(reason);
       wakeStream();
     }
   });
@@ -38628,7 +39108,7 @@ var Decompress = /* @__PURE__ */ (function() {
   };
   return Decompress2;
 })();
-function zstdResponse(source, rawSize, file) {
+function zstdResponse(source, rawSize, file, onError) {
   if (!source.body) throw new Error(`No body to decompress for ${file}.`);
   const reader = source.body.getReader();
   const body = new ReadableStream({
@@ -38666,6 +39146,10 @@ function zstdResponse(source, rawSize, file) {
         failure = error instanceof Error ? error : new Error(String(error));
       }
       if (failure) {
+        try {
+          onError?.(failure);
+        } catch {
+        }
         await reader.cancel().catch(() => {
         });
         controller.error(failure);
@@ -38736,6 +39220,7 @@ function compressedModelTarget(input, config) {
   return { url: target.toString(), file, rawSize };
 }
 function createCompressedModelFetch(config, baseFetch = fetchParallel) {
+  const failedTargets = /* @__PURE__ */ new Set();
   return async (input, init) => {
     const method = (init?.method ?? "GET").toUpperCase();
     const headers = new Headers(init?.headers);
@@ -38743,70 +39228,4264 @@ function createCompressedModelFetch(config, baseFetch = fetchParallel) {
       return baseFetch(input, init);
     }
     const target = compressedModelTarget(input, config);
-    if (!target) return baseFetch(input, init);
+    if (!target || failedTargets.has(target.url)) return baseFetch(input, init);
     try {
       const compressed = await baseFetch(target.url, init);
       if (compressed.ok) {
         console.info(`[models] compressed model ${target.file}`);
-        return zstdResponse(compressed, target.rawSize, target.file);
+        return zstdResponse(compressed, target.rawSize, target.file, (error) => {
+          failedTargets.add(target.url);
+          console.warn(`[models] compressed model failed, using raw next time: ${target.file}`, error);
+        });
       }
       await compressed.body?.cancel().catch(() => void 0);
       console.info(`[models] compressed model missing, using raw: ${target.file}`);
     } catch (error) {
+      failedTargets.add(target.url);
       console.warn(`[models] compressed model failed, using raw: ${target.file}`, error);
     }
     return baseFetch(input, init);
   };
 }
+const defaultFetchers = /* @__PURE__ */ new Map();
 function compressedFetchForRepo(repoId, baseFetch = fetchParallel) {
   const config = compressedConfigForRepo(repoId);
-  return config ? createCompressedModelFetch(config, baseFetch) : baseFetch;
+  if (!config) return baseFetch;
+  if (baseFetch !== fetchParallel) return createCompressedModelFetch(config, baseFetch);
+  let fetcher = defaultFetchers.get(repoId);
+  if (!fetcher) {
+    fetcher = createCompressedModelFetch(config);
+    defaultFetchers.set(repoId, fetcher);
+  }
+  return fetcher;
 }
-const MAX_GPU_GAP_MS = 250;
-const DUTY_SMOOTHING = 0.3;
-function smoothDecodeMs(previous, sample, alpha = DUTY_SMOOTHING) {
-  const value = Number.isFinite(sample) ? Math.max(0, sample) : 0;
-  if (!Number.isFinite(previous) || previous <= 0) return value;
-  const weight = Math.min(1, Math.max(0, alpha));
-  return previous + weight * (value - previous);
+const MAX_ORT_WASM_THREADS = 4;
+function ortThreadEnvironment() {
+  const root = globalThis;
+  return {
+    crossOriginIsolated: root.crossOriginIsolated === true,
+    sharedArrayBuffer: typeof root.SharedArrayBuffer !== "undefined",
+    hardwareConcurrency: typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : void 0
+  };
 }
-function gpuGapMs(decodeMs, duty, maxGapMs = MAX_GPU_GAP_MS) {
-  if (!Number.isFinite(decodeMs) || decodeMs <= 0) return 0;
-  if (!Number.isFinite(duty) || duty <= 0) return 0;
-  const target = Math.min(1, duty);
-  if (target >= 1) return 0;
-  const gap = decodeMs * (1 / target - 1);
-  const cap = Number.isFinite(maxGapMs) ? Math.max(0, maxGapMs) : MAX_GPU_GAP_MS;
-  return Math.min(cap, gap);
+function ortThreadCount(environment = ortThreadEnvironment()) {
+  if (environment.crossOriginIsolated !== true || environment.sharedArrayBuffer !== true) {
+    return 1;
+  }
+  const cores = environment.hardwareConcurrency;
+  if (typeof cores !== "number" || !Number.isFinite(cores) || cores <= 0) return 1;
+  return Math.max(1, Math.min(MAX_ORT_WASM_THREADS, Math.ceil(cores / 2)));
 }
-let generator = null;
-let repo = "";
-let prompt = "";
-let contextPrompt = "";
+const F16_MIN_CHROME = 150;
+function chromeMajorVersion() {
+  const ua = globalThis.navigator?.userAgent ?? "";
+  const match = /Chrome\/(\d+)/.exec(ua);
+  return match ? Number(match[1]) : 0;
+}
+async function hasWebGpu() {
+  const gpu = globalThis.navigator?.gpu;
+  if (!gpu) return false;
+  try {
+    return await gpu.requestAdapter() !== null;
+  } catch {
+    return false;
+  }
+}
+async function isSoftwareWebGpuAdapter() {
+  const gpu = globalThis.navigator?.gpu;
+  if (!gpu) return false;
+  try {
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) return false;
+    if (adapter.isFallbackAdapter === true) return true;
+    const info = adapter.info;
+    const name = `${info?.architecture ?? ""} ${info?.description ?? ""}`.toLowerCase();
+    return name.includes("swiftshader") || name.includes("llvmpipe");
+  } catch {
+    return false;
+  }
+}
+async function webGpuSupportsF16() {
+  if (chromeMajorVersion() < F16_MIN_CHROME) return false;
+  const gpu = globalThis.navigator?.gpu;
+  if (!gpu) return false;
+  try {
+    const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
+    return adapter?.features?.has("shader-f16") ?? false;
+  } catch {
+    return false;
+  }
+}
+const RUMBLE_CACHE = "rumble-asr-v1";
+const RUMBLE_ASR_TEXT_ID = 99623;
+const RUMBLE_LANGUAGE_PROMPT_IDS = {
+  ar: [10087, 27215, 99623],
+  cs: [10087, 26517, 99623],
+  da: [10087, 33915, 99623],
+  de: [10087, 5313, 99623],
+  el: [10087, 15110, 99623],
+  en: [10087, 5688, 99623],
+  es: [10087, 12997, 99623],
+  fa: [10087, 38192, 99623],
+  fi: [10087, 43511, 99623],
+  fil: [10087, 46545, 99623],
+  fr: [10087, 7615, 99623],
+  hi: [10087, 34139, 99623],
+  hu: [10087, 42780, 99623],
+  id: [10087, 44146, 99623],
+  it: [10087, 12733, 99623],
+  ja: [10087, 9462, 99623],
+  ko: [10087, 13756, 99623],
+  mk: [10087, 42561, 55019, 99623],
+  ms: [10087, 57348, 99623],
+  nl: [10087, 19219, 99623],
+  pl: [10087, 25682, 99623],
+  pt: [10087, 32895, 99623],
+  ro: [10087, 53781, 99623],
+  ru: [10087, 7558, 99623],
+  sv: [10087, 24307, 99623],
+  th: [10087, 21559, 99623],
+  tr: [10087, 19587, 99623],
+  vi: [10087, 37258, 99623],
+  yue: [10087, 53002, 2153, 99623],
+  zh: [10087, 7497, 99623]
+};
+function resolveRumbleLanguagePrefix(language2, configured, asrTextId) {
+  if (!language2) return void 0;
+  const fromConfig = configured[language2];
+  if (fromConfig && fromConfig.length > 0) return fromConfig;
+  if (asrTextId !== RUMBLE_ASR_TEXT_ID) return void 0;
+  return RUMBLE_LANGUAGE_PROMPT_IDS[language2];
+}
+const N_FFT$1 = 400;
+const HOP = 160;
+const N_FREQS = N_FFT$1 / 2 + 1;
+let tables = null;
+function dftTables() {
+  if (tables) return tables;
+  const cos = new Float32Array(N_FREQS * N_FFT$1);
+  const sin = new Float32Array(N_FREQS * N_FFT$1);
+  const window2 = new Float32Array(N_FFT$1);
+  for (let n = 0; n < N_FFT$1; n++) {
+    window2[n] = 0.5 - 0.5 * Math.cos(2 * Math.PI * n / N_FFT$1);
+  }
+  for (let k = 0; k < N_FREQS; k++) {
+    for (let n = 0; n < N_FFT$1; n++) {
+      const angle = 2 * Math.PI * k * n / N_FFT$1;
+      cos[k * N_FFT$1 + n] = Math.cos(angle) * window2[n];
+      sin[k * N_FFT$1 + n] = Math.sin(angle) * window2[n];
+    }
+  }
+  tables = { cos, sin };
+  return tables;
+}
+function logMel(audio, filters) {
+  const nMels = filters.n_mels;
+  if (!Number.isInteger(nMels) || nMels <= 0) {
+    throw new Error("Rumble-2-Flash mel filters have an invalid n_mels.");
+  }
+  const fb = new Float32Array(nMels * N_FREQS);
+  for (let m = 0; m < nMels; m++) {
+    const row = filters.data[m];
+    if (!row || row.length < N_FREQS) {
+      throw new Error("Rumble-2-Flash mel filters are incomplete.");
+    }
+    for (let k = 0; k < N_FREQS; k++) fb[m * N_FREQS + k] = row[k];
+  }
+  const { cos, sin } = dftTables();
+  const pad = N_FFT$1 / 2;
+  const length = audio.length;
+  const padded = new Float32Array(length + 2 * pad);
+  for (let i = 0; i < pad; i++) {
+    padded[i] = audio[Math.max(0, Math.min(length - 1, pad - i))];
+  }
+  padded.set(audio, pad);
+  for (let i = 0; i < pad; i++) {
+    padded[pad + length + i] = audio[Math.max(0, Math.min(length - 1, length - 2 - i))];
+  }
+  const totalFrames = 1 + Math.floor(length / HOP);
+  const frames = Math.max(0, totalFrames - 1);
+  const output = new Float32Array(nMels * frames);
+  if (frames === 0) return { data: output, nMels, frames: 0 };
+  const frame = new Float32Array(N_FFT$1);
+  const power = new Float32Array(N_FREQS);
+  const mel = new Float32Array(nMels);
+  for (let t = 0; t < frames; t++) {
+    const start = t * HOP;
+    frame.set(padded.subarray(start, start + N_FFT$1));
+    for (let k = 0; k < N_FREQS; k++) {
+      let re = 0;
+      let im = 0;
+      const base = k * N_FFT$1;
+      for (let n = 0; n < N_FFT$1; n++) {
+        const sample = frame[n];
+        re += sample * cos[base + n];
+        im += sample * sin[base + n];
+      }
+      power[k] = re * re + im * im;
+    }
+    let max2 = -Infinity;
+    for (let m = 0; m < nMels; m++) {
+      let sum = 0;
+      const base = m * N_FREQS;
+      for (let k = 0; k < N_FREQS; k++) sum += power[k] * fb[base + k];
+      const value = Math.log10(Math.max(sum, 1e-10));
+      mel[m] = value;
+      if (value > max2) max2 = value;
+    }
+    const floor2 = max2 - 8;
+    for (let m = 0; m < nMels; m++) {
+      output[m * frames + t] = (Math.max(mel[m], floor2) + 4) / 4;
+    }
+  }
+  return { data: output, nMels, frames };
+}
+function bytesToUnicode() {
+  const bytes = [];
+  for (let b = 33; b <= 126; b++) bytes.push(b);
+  for (let b = 161; b <= 172; b++) bytes.push(b);
+  for (let b = 174; b <= 255; b++) bytes.push(b);
+  const chars = bytes.slice();
+  let next = 0;
+  for (let b = 0; b < 256; b++) {
+    if (!bytes.includes(b)) {
+      bytes.push(b);
+      chars.push(256 + next);
+      next += 1;
+    }
+  }
+  const map = /* @__PURE__ */ new Map();
+  for (let i = 0; i < bytes.length; i++) {
+    map.set(String.fromCharCode(chars[i]), bytes[i]);
+  }
+  return map;
+}
+function createTokenizer(raw) {
+  const json = raw ?? {};
+  const vocab = json.model?.vocab;
+  if (!vocab) throw new Error("Rumble-2-Flash tokenizer.json has no vocabulary.");
+  const idToToken = [];
+  for (const [token, id] of Object.entries(vocab)) {
+    if (!Number.isInteger(id) || id < 0) continue;
+    idToToken[id] = token;
+  }
+  const special = /* @__PURE__ */ new Map();
+  for (const token of json.added_tokens ?? []) {
+    if (typeof token.id === "number" && typeof token.content === "string") {
+      special.set(token.id, token.content);
+    }
+  }
+  const charToByte = bytesToUnicode();
+  const decoder = new TextDecoder("utf-8");
+  return {
+    decode(ids) {
+      const bytes = [];
+      let out = "";
+      const flush = () => {
+        if (bytes.length === 0) return;
+        out += decoder.decode(new Uint8Array(bytes));
+        bytes.length = 0;
+      };
+      for (const id of ids) {
+        if (special.has(id)) {
+          flush();
+          continue;
+        }
+        const token = idToToken[id];
+        if (token === void 0) {
+          flush();
+          out += `<unk:${id}>`;
+          continue;
+        }
+        for (const char of token) {
+          const byte = charToByte.get(char);
+          if (byte === void 0) {
+            flush();
+            out += char;
+          } else {
+            bytes.push(byte);
+          }
+        }
+      }
+      flush();
+      return out;
+    }
+  };
+}
+const DEFAULT_MAX_TOKENS = 512;
+const PROMPT_CONTROL_IDS = {
+  digits: 99624,
+  nodigits: 99625,
+  filler: 99626,
+  nofiller: 99627,
+  verbatim: 99628,
+  noverbatim: 99629
+};
+const CACHE_NAME = RUMBLE_CACHE;
+const REPETITION_PENALTY = 1.05;
+const REPETITION_WINDOW = 24;
+const TOKENS_PER_SECOND = 16;
+const MIN_TOKEN_ALLOWANCE = 48;
+const MIN_TOKEN_LIMIT = 32;
+const Float16 = globalThis.Float16Array;
+function f32ToF16(source) {
+  if (Float16) {
+    const half = new Float16(source.length);
+    half.set(source);
+    return new Uint16Array(half.buffer);
+  }
+  const out = new Uint16Array(source.length);
+  const buffer = new ArrayBuffer(4);
+  const f32 = new Float32Array(buffer);
+  const u32 = new Uint32Array(buffer);
+  for (let i = 0; i < source.length; i++) {
+    f32[0] = source[i];
+    const bits = u32[0];
+    const sign = bits >>> 16 & 32768;
+    const exp = (bits >>> 23 & 255) - 112;
+    const mantissa = bits >>> 13 & 1023;
+    out[i] = exp <= 0 ? sign : exp >= 31 ? sign | 31744 : sign | exp << 10 | mantissa;
+  }
+  return out;
+}
+function f16ToF32(source) {
+  if (Float16) {
+    return new Float32Array(
+      new Float16(source.buffer, source.byteOffset, source.length)
+    );
+  }
+  const bits = source;
+  const out = new Float32Array(source.length);
+  for (let i = 0; i < source.length; i++) {
+    const half = bits[i];
+    const sign = half & 32768 ? -1 : 1;
+    const exp = half >> 10 & 31;
+    const fraction = half & 1023;
+    out[i] = exp === 0 ? sign * Math.pow(2, -14) * (fraction / 1024) : exp === 31 ? fraction ? NaN : sign * Infinity : sign * Math.pow(2, exp - 15) * (1 + fraction / 1024);
+  }
+  return out;
+}
+async function fetchJson(url, cache3, rawSize) {
+  const cached = await cache3?.match(url);
+  if (cached) {
+    try {
+      return await cached.json();
+    } catch {
+    }
+  }
+  const file = url.split("/").pop() ?? url;
+  let text = null;
+  if (rawSize) {
+    try {
+      const compressed = await fetch(`${url}.zst`);
+      if (compressed.ok) {
+        console.info("[rumble] compressed model", file);
+        text = await zstdResponse(compressed, rawSize, file).text();
+      } else {
+        console.info("[rumble] compressed model missing, using raw", file);
+      }
+    } catch (error) {
+      console.warn("[rumble] compressed model failed, using raw", file, error);
+    }
+  }
+  if (text === null) {
+    const response = await fetch(url);
+    if (!response.ok) {
+      throw new Error(`Could not download ${file} (${response.status}).`);
+    }
+    text = await response.text();
+  }
+  const json = JSON.parse(text);
+  if (cache3) {
+    await cache3.put(url, new Response(text, { headers: { "content-type": "application/json" } })).catch((error) => {
+      console.warn("[rumble] cache write failed", url, error);
+    });
+  }
+  return json;
+}
+async function readBuffer(response, url, file, onProgress, cache3) {
+  const total = Number(response.headers.get("content-length")) || 0;
+  if (!response.body) {
+    const buffer2 = await response.arrayBuffer();
+    onProgress?.({ file, loaded: buffer2.byteLength, total: buffer2.byteLength });
+    if (cache3) {
+      await cache3.put(url, new Response(buffer2)).catch((error) => {
+        console.warn("[rumble] cache write failed", file, error);
+      });
+    }
+    return buffer2;
+  }
+  const reader = response.body.getReader();
+  const output = total > 0 ? new Uint8Array(total) : null;
+  const chunks = [];
+  let loaded = 0;
+  for (; ; ) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (!value) continue;
+    if (output) {
+      output.set(value, loaded);
+    } else {
+      chunks.push(value);
+    }
+    loaded += value.byteLength;
+    onProgress?.({ file, loaded, total: total || loaded });
+  }
+  let buffer;
+  if (output) {
+    buffer = output.buffer;
+  } else {
+    const combined = new Uint8Array(loaded);
+    let offset = 0;
+    for (const chunk2 of chunks) {
+      combined.set(chunk2, offset);
+      offset += chunk2.byteLength;
+    }
+    buffer = combined.buffer;
+  }
+  if (cache3) {
+    await cache3.put(url, new Response(buffer)).catch((error) => {
+      console.warn("[rumble] cache write failed", file, error);
+    });
+  }
+  return buffer;
+}
+async function fetchBuffer(url, file, onProgress, cache3, rawSize) {
+  const cached = await cache3?.match(url);
+  if (cached) {
+    const buffer = await cached.arrayBuffer();
+    onProgress?.({ file, loaded: buffer.byteLength, total: buffer.byteLength });
+    return buffer;
+  }
+  if (rawSize) {
+    try {
+      const compressed = await fetchParallel(`${url}.zst`);
+      if (compressed.ok) {
+        console.info("[rumble] compressed model", file);
+        return await readBuffer(
+          zstdResponse(compressed, rawSize, file),
+          url,
+          file,
+          onProgress,
+          cache3
+        );
+      }
+      console.info("[rumble] compressed model missing, using raw", file);
+    } catch (error) {
+      console.warn("[rumble] compressed model failed, using raw", file, error);
+    }
+  }
+  const response = await fetchParallel(url);
+  if (!response.ok) {
+    throw new Error(`Could not download ${file} (${response.status}).`);
+  }
+  return readBuffer(response, url, file, onProgress, cache3);
+}
+function tensorType(session2, name) {
+  const index = session2.inputNames.indexOf(name);
+  const metadata = session2.inputMetadata[index];
+  return metadata && "type" in metadata ? metadata.type : "float32";
+}
+function asFloat32(tensor) {
+  if (tensor.type === "float16") {
+    return f16ToF32(tensor.data);
+  }
+  return tensor.data;
+}
+function argmax(values, offset, length) {
+  let best = 0;
+  let bestValue = -Infinity;
+  for (let i = 0; i < length; i++) {
+    const value = values[offset + i];
+    if (value > bestValue) {
+      bestValue = value;
+      best = i;
+    }
+  }
+  return best;
+}
+function applyPromptOptions(prefixIds, options2) {
+  const ids = [...prefixIds];
+  if (!options2) return ids;
+  const replacePair = (on2, off, enabled) => {
+    if (enabled === void 0) return;
+    const chosen = enabled ? on2 : off;
+    for (let i = 0; i < ids.length; i++) {
+      if (ids[i] === on2 || ids[i] === off) ids[i] = chosen;
+    }
+  };
+  replacePair(PROMPT_CONTROL_IDS.digits, PROMPT_CONTROL_IDS.nodigits, options2.digits);
+  replacePair(PROMPT_CONTROL_IDS.filler, PROMPT_CONTROL_IDS.nofiller, options2.filler);
+  replacePair(PROMPT_CONTROL_IDS.verbatim, PROMPT_CONTROL_IDS.noverbatim, options2.verbatim);
+  return ids;
+}
+function penalizeRepeats(logits, offset, vocab, generated, penalty, window2) {
+  if (penalty === 1) return;
+  const seen = /* @__PURE__ */ new Set();
+  for (let i = Math.max(0, generated.length - window2); i < generated.length; i++) {
+    const id = generated[i];
+    if (id >= 0 && id < vocab) seen.add(id);
+  }
+  for (const id of seen) {
+    const value = logits[offset + id];
+    logits[offset + id] = value > 0 ? value / penalty : value * penalty;
+  }
+}
+class RumbleRuntime {
+  constructor(encoder, decoderInit, decoderStep, prompt, languagePrefixes, tokenizer, filters, embedding, hidden, maxNewTokens) {
+    this.encoder = encoder;
+    this.decoderInit = decoderInit;
+    this.decoderStep = decoderStep;
+    this.prompt = prompt;
+    this.languagePrefixes = languagePrefixes;
+    this.tokenizer = tokenizer;
+    this.filters = filters;
+    this.embedding = embedding;
+    this.hidden = hidden;
+    this.maxNewTokens = maxNewTokens;
+  }
+  static async load(options2) {
+    const device = options2.device ?? "webgpu";
+    K.wasm.wasmPaths = options2.wasmPaths;
+    K.wasm.numThreads = device === "wasm" ? ortThreadCount() : 1;
+    K.wasm.proxy = false;
+    K.logLevel = "error";
+    if (device === "webgpu") {
+      K.webgpu.powerPreference = "high-performance";
+    }
+    const cache3 = await caches.open(CACHE_NAME).catch((error) => {
+      console.warn("[rumble] cache unavailable", error);
+      return null;
+    });
+    const base = options2.baseUrl;
+    const promptRaw = await fetchJson(`${base}prompt_config.json`, cache3);
+    const prompt = promptRaw;
+    if (!prompt.prompt || !prompt.embedding || !prompt.variants) {
+      throw new Error("Rumble-2-Flash prompt_config.json is incomplete.");
+    }
+    const fileSizes = prompt.file_sizes ?? {};
+    const [filtersRaw, tokenizerRaw] = await Promise.all([
+      fetchJson(`${base}mel_filters.json`, cache3, fileSizes["mel_filters.json"]),
+      fetchJson(`${base}tokenizer.json`, cache3, fileSizes["tokenizer.json"])
+    ]);
+    const f16 = device === "webgpu" && (options2.f16 ?? await webGpuSupportsF16());
+    const variantKey = f16 ? options2.variant ?? "q4f16" : "q4";
+    const variant = prompt.variants[variantKey];
+    if (!variant) {
+      throw new Error(`Rumble-2-Flash has no ${variantKey} variant.`);
+    }
+    const filters = filtersRaw;
+    const embeddingBuffer = await fetchBuffer(
+      `${base}${prompt.embedding.file}`,
+      prompt.embedding.file,
+      options2.onProgress,
+      cache3,
+      fileSizes[prompt.embedding.file]
+    );
+    const scalesBuffer = prompt.embedding.scales_file ? await fetchBuffer(
+      `${base}${prompt.embedding.scales_file}`,
+      prompt.embedding.scales_file,
+      options2.onProgress,
+      cache3,
+      fileSizes[prompt.embedding.scales_file]
+    ) : null;
+    const [vocab, hidden] = prompt.embedding.shape;
+    const embedding = {
+      data: prompt.embedding.dtype === "int8" ? new Int8Array(embeddingBuffer) : prompt.embedding.dtype === "float16" ? new Uint16Array(embeddingBuffer) : new Float32Array(embeddingBuffer),
+      scales: scalesBuffer ? new Float32Array(scalesBuffer) : null,
+      vocab,
+      hidden,
+      dtype: prompt.embedding.dtype
+    };
+    const sessionOptions = {
+      executionProviders: [device],
+      graphOptimizationLevel: "all"
+    };
+    const encoderBuffer = await fetchBuffer(
+      `${base}${variant.encoder}`,
+      variant.encoder,
+      options2.onProgress,
+      cache3,
+      fileSizes[variant.encoder]
+    );
+    let encoder = null;
+    let decoderInit = null;
+    let decoderStep = null;
+    try {
+      encoder = await Pc.create(new Uint8Array(encoderBuffer), sessionOptions);
+      const weightsBuffer = await fetchBuffer(
+        `${base}${variant.weights}`,
+        variant.weights,
+        options2.onProgress,
+        cache3,
+        fileSizes[variant.weights]
+      );
+      const externalData = [
+        { path: variant.weights, data: new Uint8Array(weightsBuffer) }
+      ];
+      const decoderOptions = {
+        ...sessionOptions,
+        externalData
+      };
+      if (device === "webgpu") {
+        decoderOptions.preferredOutputLocation = {
+          present_keys: "gpu-buffer",
+          present_values: "gpu-buffer"
+        };
+      }
+      decoderInit = await Pc.create(
+        new Uint8Array(
+          await fetchBuffer(
+            `${base}${variant.decoder_init}`,
+            variant.decoder_init,
+            options2.onProgress,
+            cache3,
+            fileSizes[variant.decoder_init]
+          )
+        ),
+        decoderOptions
+      );
+      decoderStep = await Pc.create(
+        new Uint8Array(
+          await fetchBuffer(
+            `${base}${variant.decoder_step}`,
+            variant.decoder_step,
+            options2.onProgress,
+            cache3,
+            fileSizes[variant.decoder_step]
+          )
+        ),
+        decoderOptions
+      );
+    } catch (error) {
+      await release(encoder);
+      await release(decoderInit);
+      await release(decoderStep);
+      throw error;
+    }
+    if (variantKey === "q4f16" && cache3) {
+      const q4 = prompt.variants.q4;
+      if (q4) {
+        await Promise.all(
+          [q4.encoder, q4.decoder_init, q4.decoder_step, q4.weights].map(
+            (file) => cache3.delete(`${base}${file}`).catch(() => false)
+          )
+        );
+      }
+    }
+    return new RumbleRuntime(
+      encoder,
+      decoderInit,
+      decoderStep,
+      prompt.prompt,
+      prompt.language_prefix_ids ?? {},
+      createTokenizer(tokenizerRaw),
+      filters,
+      embedding,
+      hidden,
+      prompt.prompt.max_new_tokens ?? DEFAULT_MAX_TOKENS
+    );
+  }
+  async transcribe(audio, language2, options2 = {}) {
+    return (await this.transcribeDetailed(audio, language2, options2)).text;
+  }
+  async transcribeDetailed(audio, language2, options2 = {}) {
+    const started = performance.now();
+    const generation = options2.generation ?? {};
+    const mel = logMel(audio, this.filters);
+    if (mel.frames === 0) {
+      return {
+        text: "",
+        tokens: 0,
+        hitEos: false,
+        hitLimit: false,
+        tokenLimit: 0,
+        totalMs: performance.now() - started
+      };
+    }
+    const audioSeconds = audio.length / 16e3;
+    const tokensPerSecond = generation.tokensPerSecond ?? TOKENS_PER_SECOND;
+    const allowance = generation.minTokenAllowance ?? MIN_TOKEN_ALLOWANCE;
+    const minLimit = generation.minTokenLimit ?? MIN_TOKEN_LIMIT;
+    const modelLimit = generation.maxNewTokens ?? this.maxNewTokens;
+    const tokenLimit = Math.min(
+      modelLimit,
+      Math.max(minLimit, Math.ceil(audioSeconds * tokensPerSecond) + allowance)
+    );
+    const audioFeatures = await this.encode(mel.data, mel.nMels, mel.frames);
+    const nAudio = audioFeatures.dims[1];
+    const features = asFloat32(audioFeatures);
+    const ids = applyPromptOptions(this.prompt.prefix_ids, options2.prompt);
+    const audioStart = ids.length;
+    for (let i = 0; i < nAudio; i++) ids.push(this.prompt.audio_pad_id);
+    ids.push(...this.prompt.suffix_ids);
+    const forced = generation.forceLanguage === false ? void 0 : resolveRumbleLanguagePrefix(
+      language2,
+      this.languagePrefixes,
+      this.prompt.asr_text_id
+    );
+    if (forced) ids.push(...forced);
+    const inputEmbeds = new Float32Array(ids.length * this.hidden);
+    const row = new Float32Array(this.hidden);
+    for (let i = 0; i < ids.length; i++) {
+      this.embeddingRow(ids[i], row);
+      inputEmbeds.set(row, i * this.hidden);
+    }
+    for (let i = 0; i < nAudio; i++) {
+      inputEmbeds.set(
+        features.subarray(i * this.hidden, (i + 1) * this.hidden),
+        (audioStart + i) * this.hidden
+      );
+    }
+    const embedsType = tensorType(this.decoderInit, "input_embeds");
+    const positionIds = new BigInt64Array(ids.length);
+    for (let i = 0; i < ids.length; i++) positionIds[i] = BigInt(i);
+    const initOutput = await this.decoderInit.run({
+      input_embeds: new Ie(
+        embedsType,
+        embedsType === "float16" ? f32ToF16(inputEmbeds) : inputEmbeds,
+        [1, ids.length, this.hidden]
+      ),
+      position_ids: new Ie("int64", positionIds, [1, ids.length])
+    });
+    const initKeys = initOutput.present_keys;
+    const initValues = initOutput.present_values;
+    if (!initKeys || !initValues) {
+      throw new Error("Rumble-2-Flash returned no decoder cache.");
+    }
+    let presentKeys = initKeys;
+    let presentValues = initValues;
+    let logitsTensor = initOutput.logits;
+    try {
+      let logits = asFloat32(logitsTensor);
+      let vocab = logitsTensor.dims[logitsTensor.dims.length - 1];
+      let next = argmax(logits, logits.length - vocab, vocab);
+      const generated = [next];
+      const eos = new Set(this.prompt.eos_ids);
+      const stepType = tensorType(this.decoderStep, "input_embeds");
+      let position = ids.length;
+      while (!eos.has(next) && generated.length < tokenLimit) {
+        this.embeddingRow(next, row);
+        const stepOutput = await this.decoderStep.run({
+          input_embeds: new Ie(
+            stepType,
+            stepType === "float16" ? f32ToF16(row) : row,
+            [1, 1, this.hidden]
+          ),
+          position_ids: new Ie(
+            "int64",
+            BigInt64Array.from([BigInt(position)]),
+            [1, 1]
+          ),
+          past_keys: presentKeys,
+          past_values: presentValues
+        });
+        const nextKeys = stepOutput.present_keys;
+        const nextValues = stepOutput.present_values;
+        if (!nextKeys || !nextValues) {
+          throw new Error("Rumble-2-Flash returned no decoder cache.");
+        }
+        presentKeys.dispose?.();
+        presentValues.dispose?.();
+        presentKeys = nextKeys;
+        presentValues = nextValues;
+        const previousLogits = logitsTensor;
+        logitsTensor = stepOutput.logits;
+        logits = asFloat32(logitsTensor);
+        vocab = logitsTensor.dims[logitsTensor.dims.length - 1];
+        penalizeRepeats(
+          logits,
+          logits.length - vocab,
+          vocab,
+          generated,
+          generation.repetitionPenalty ?? REPETITION_PENALTY,
+          generation.repetitionWindow ?? REPETITION_WINDOW
+        );
+        next = argmax(logits, logits.length - vocab, vocab);
+        generated.push(next);
+        previousLogits.dispose?.();
+        position += 1;
+      }
+      const last = generated[generated.length - 1];
+      const hitEos = eos.has(last);
+      const cut = generated.indexOf(this.prompt.asr_text_id);
+      return {
+        text: this.tokenizer.decode(cut >= 0 ? generated.slice(cut + 1) : generated).trim(),
+        tokens: generated.length,
+        hitEos,
+        hitLimit: !hitEos && generated.length >= tokenLimit,
+        tokenLimit,
+        totalMs: performance.now() - started
+      };
+    } finally {
+      logitsTensor?.dispose?.();
+      presentKeys.dispose?.();
+      presentValues.dispose?.();
+      audioFeatures.dispose?.();
+    }
+  }
+  async dispose() {
+    await release(this.encoder);
+    await release(this.decoderInit);
+    await release(this.decoderStep);
+  }
+  async encode(mel, nMels, frames) {
+    const input = new Ie("float32", mel, [1, nMels, frames]);
+    try {
+      const output = await this.encoder.run({ mel: input });
+      return output.audio_features;
+    } finally {
+      input.dispose?.();
+    }
+  }
+  embeddingRow(id, out) {
+    const { data, scales, hidden, dtype } = this.embedding;
+    const offset = id * hidden;
+    if (dtype === "int8") {
+      const values = data;
+      const scale = scales?.[id] ?? 1;
+      for (let i = 0; i < hidden; i++) out[i] = values[offset + i] * scale;
+      return;
+    }
+    if (dtype === "float16") {
+      out.set(f16ToF32(data.subarray(offset, offset + hidden)));
+      return;
+    }
+    out.set(data.subarray(offset, offset + hidden));
+  }
+}
+async function release(session2) {
+  if (!session2) return;
+  try {
+    await session2.release?.();
+  } catch {
+  }
+}
+const DB_NAME = "parakeet-cache-db";
+const STORE_NAME = "file-store";
+let dbPromise = null;
+function encodeRepoPath(repoId) {
+  return String(repoId || "").split("/").map((part) => encodeURIComponent(part)).join("/");
+}
+function getDb() {
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open(DB_NAME, 1);
+      request.onerror = () => reject("Error opening IndexedDB");
+      request.onsuccess = () => resolve(request.result);
+      request.onupgradeneeded = (event) => {
+        const db = event.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+    });
+  }
+  return dbPromise;
+}
+async function getFileFromDb(key) {
+  const db = await getDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([STORE_NAME], "readonly");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(key);
+    request.onerror = () => reject("Error reading from DB");
+    request.onsuccess = () => resolve(request.result);
+  });
+}
+async function saveFileToDb(key, blob) {
+  const db = await getDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction([STORE_NAME], "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.put(blob, key);
+    request.onerror = () => reject("Error writing to DB");
+    request.onsuccess = () => resolve(request.result);
+  });
+}
+async function getModelFile(repoId, filename, options2 = {}) {
+  const { revision = "main", subfolder = "", progress, fetchModel } = options2;
+  const encodedRevision = encodeURIComponent(revision);
+  const encodedSubfolder = subfolder ? subfolder.split("/").map((part) => encodeURIComponent(part)).join("/") : "";
+  const encodedFilename = filename.split("/").map((part) => encodeURIComponent(part)).join("/");
+  const baseUrl = "https://huggingface.co";
+  const pathParts = [encodeRepoPath(repoId), "resolve", encodedRevision];
+  if (encodedSubfolder) pathParts.push(encodedSubfolder);
+  pathParts.push(encodedFilename);
+  const url = `${baseUrl}/${pathParts.join("/")}`;
+  const cacheKey = `hf-${repoId}-${revision}-${subfolder}-${filename}`;
+  if (typeof indexedDB !== "undefined") {
+    try {
+      const cachedBlob = await getFileFromDb(cacheKey);
+      if (cachedBlob) {
+        console.log(`[Hub] Using cached ${filename} from IndexedDB`);
+        return URL.createObjectURL(cachedBlob);
+      }
+    } catch (e) {
+      console.warn("[Hub] IndexedDB cache check failed:", e);
+    }
+  }
+  console.log(`[Hub] Downloading ${filename} from ${repoId}...`);
+  const response = await (fetchModel ? fetchModel(url) : fetch(url));
+  if (!response.ok) {
+    throw new Error(`Failed to download ${filename}: ${response.status} ${response.statusText}`);
+  }
+  const contentLength = response.headers.get("content-length");
+  const total = contentLength ? parseInt(contentLength, 10) : 0;
+  let loaded = 0;
+  const reader = response.body.getReader();
+  const chunks = [];
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    if (progress && total > 0) {
+      progress({ loaded, total, file: filename });
+    }
+  }
+  const blob = new Blob(chunks, { type: response.headers.get("content-type") || "application/octet-stream" });
+  if (typeof indexedDB !== "undefined") {
+    try {
+      await saveFileToDb(cacheKey, blob);
+      console.log(`[Hub] Cached ${filename} in IndexedDB`);
+    } catch (e) {
+      console.warn("[Hub] Failed to cache in IndexedDB:", e);
+    }
+  }
+  return URL.createObjectURL(blob);
+}
+async function initOrt({ backend = "webgpu", wasmPaths, numThreads } = {}) {
+  let ort;
+  try {
+    const ortModule = await import("./ort.bundle.min-BVN-fSK-.js");
+    ort = ortModule.default || ortModule;
+    console.log("[Parakeet.js] ORT structure:", {
+      hasDefault: !!ortModule.default,
+      hasEnv: !!ort.env,
+      hasWasm: !!ort.env?.wasm,
+      hasWebgpu: !!ort.env?.webgpu,
+      keys: Object.keys(ort).slice(0, 10)
+      // Show first 10 keys
+    });
+    if (!ort.env) {
+      console.log("[Parakeet.js] Trying alternative access patterns...");
+      console.log("[Parakeet.js] ortModule keys:", Object.keys(ortModule));
+      if (ortModule.ort) {
+        ort = ortModule.ort;
+        console.log("[Parakeet.js] Found ort in ortModule.ort");
+      }
+    }
+  } catch (e) {
+    console.error("[Parakeet.js] Failed to import onnxruntime-web:", e);
+    throw new Error("Failed to load ONNX Runtime Web. Please check your network connection.");
+  }
+  if (!ort || !ort.env) {
+    throw new Error("ONNX Runtime Web loaded but env is not available. This might be a bundling issue.");
+  }
+  ort.env.wasm.wasmPaths = wasmPaths || new URL("/ort/", self.location.href).href;
+  if (backend === "wasm" || backend === "webgpu") {
+    const isolated = typeof self !== "undefined" && self.crossOriginIsolated === true;
+    const explicit = typeof numThreads === "number" && Number.isInteger(numThreads) && numThreads > 0;
+    if (isolated && typeof SharedArrayBuffer !== "undefined") {
+      const cores = Number(navigator?.hardwareConcurrency) || 1;
+      ort.env.wasm.numThreads = explicit ? numThreads : Math.max(1, Math.min(4, Math.ceil(cores / 2)));
+      ort.env.wasm.simd = true;
+      console.log(`[Parakeet.js] WASM configured with ${ort.env.wasm.numThreads} threads, SIMD enabled`);
+    } else {
+      if (!explicit && typeof SharedArrayBuffer !== "undefined") {
+        console.warn("[Parakeet.js] not cross-origin isolated - using single-threaded WASM");
+      } else if (typeof SharedArrayBuffer === "undefined") {
+        console.warn("[Parakeet.js] SharedArrayBuffer not available - using single-threaded WASM");
+      }
+      ort.env.wasm.numThreads = 1;
+    }
+    ort.env.wasm.proxy = false;
+  }
+  if (backend === "webgpu") {
+    const webgpuSupported = "gpu" in navigator;
+    console.log(`[Parakeet.js] WebGPU supported: ${webgpuSupported}`);
+    if (webgpuSupported) {
+      try {
+        console.log("[Parakeet.js] WebGPU will be initialized automatically when creating session");
+      } catch (error) {
+        console.warn("[Parakeet.js] WebGPU initialization failed:", error);
+        console.warn("[Parakeet.js] Falling back to WASM");
+        backend = "wasm";
+      }
+    } else {
+      console.warn("[Parakeet.js] WebGPU not supported – falling back to WASM");
+      backend = "wasm";
+    }
+  }
+  if (typeof globalThis !== "undefined") {
+    globalThis.ort = ort;
+  }
+  return ort;
+}
+async function fetchText(url) {
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`Failed to fetch ${url}: ${resp.status}`);
+  return resp.text();
+}
+class ParakeetTokenizer {
+  /**
+   * @param {string[]} id2token Array where index=id and value=token string
+   */
+  constructor(id2token) {
+    this.id2token = id2token;
+    this.blankToken = "<blk>";
+    this.blankId = id2token.findIndex((t) => t === "<blk>");
+    if (this.blankId === -1) {
+      console.warn("[ParakeetTokenizer] Blank token <blk> not found in vocabulary, defaulting to 1024");
+      this.blankId = 1024;
+    }
+    this.sanitizedTokens = this.id2token.map((t) => t ? t.replace(/\u2581/g, " ") : t);
+  }
+  /**
+   * Create a tokenizer from a `vocab.txt` or `tokens.txt` URL.
+   * @param {string} tokensUrl - URL to tokenizer vocabulary file.
+   * @returns {Promise<ParakeetTokenizer>} Loaded tokenizer instance.
+   */
+  static async fromUrl(tokensUrl) {
+    const text = await fetchText(tokensUrl);
+    const lines = text.split(/\r?\n/).filter(Boolean);
+    const id2token = [];
+    for (const line of lines) {
+      const [tok, idStr] = line.split(/\s+/);
+      const id = parseInt(idStr, 10);
+      if (isNaN(id) || !tok) {
+        console.warn(`[ParakeetTokenizer] Skipping invalid vocab line: ${JSON.stringify(line)}`);
+        continue;
+      }
+      id2token[id] = tok;
+    }
+    return new ParakeetTokenizer(id2token);
+  }
+  /**
+   * Decode an array of token IDs into a human readable string.
+   * Implements the SentencePiece rule where leading `▁` marks a space.
+   * Matches the Python reference regex pattern: r"\A\s|\s\B|(\s)\b"
+   * @param {number[]} ids - Token IDs from decoder output.
+   * @returns {string} Decoded transcript text.
+   */
+  decode(ids) {
+    const tokens = [];
+    for (const id of ids) {
+      if (id === this.blankId) continue;
+      const token = this.sanitizedTokens[id];
+      if (token === void 0) continue;
+      tokens.push(token);
+    }
+    let text = tokens.join("");
+    text = text.replace(/^\s+/, "");
+    text = text.replace(/\s+(?=[^\s\p{L}\p{N}\p{M}_])/gu, "");
+    text = text.replace(/\s+/gu, " ");
+    return text.trim();
+  }
+}
+class OnnxPreprocessor {
+  /**
+   * @param {string} modelUrl URL to the preprocessor onnx file (e.g. nemo128.onnx)
+   * @param {Object} [opts]
+   * @param {('webgpu'|'wasm')} [opts.backend]
+   */
+  constructor(modelUrl, opts = {}) {
+    this.modelUrl = modelUrl;
+    this.opts = opts;
+    if (this.opts.enableGraphCapture === void 0) {
+      this.opts.enableGraphCapture = this.opts.backend === "wasm";
+    }
+    this.session = null;
+    this.ort = null;
+    this._sessionPromise = null;
+  }
+  /**
+   * Lazily create and cache the ONNX Runtime session.
+   * @returns {Promise<void>}
+   */
+  async _ensureSession() {
+    if (this.session) return;
+    if (this._sessionPromise) {
+      await this._sessionPromise;
+      return;
+    }
+    this._sessionPromise = (async () => {
+      this.ort = await initOrt(this.opts);
+      const sessOpts = this.opts.enableGraphCapture ? {
+        enableProfiling: this.opts.enableProfiling || false,
+        enableGraphCapture: true
+      } : {
+        enableProfiling: this.opts.enableProfiling || false
+      };
+      const create = async () => {
+        try {
+          return await this.ort.InferenceSession.create(this.modelUrl, sessOpts);
+        } catch (e) {
+          const msg = (e.message || "") + "";
+          if (sessOpts.enableGraphCapture && msg.includes("graph capture")) {
+            console.warn("[Preprocessor] Graph capture unsupported, retrying without it");
+            return await this.ort.InferenceSession.create(this.modelUrl, { ...sessOpts, enableGraphCapture: false });
+          }
+          throw e;
+        }
+      };
+      this.session = await create();
+    })();
+    try {
+      await this._sessionPromise;
+    } catch (e) {
+      this._sessionPromise = null;
+      throw e;
+    } finally {
+      if (this.session) this._sessionPromise = null;
+    }
+  }
+  /**
+   * Convert PCM audio Float32Array into log-mel features recognised by Parakeet.
+   * @param {Float32Array} audio Normalised mono PCM [-1,1] at 16 kHz.
+   * @returns {Promise<{features: Float32Array, length: number}>}
+   */
+  async process(audio) {
+    await this._ensureSession();
+    let buffer;
+    if (audio instanceof Float32Array) {
+      const isFullBufferView = audio.byteOffset === 0 && audio.buffer.byteLength === audio.byteLength;
+      buffer = isFullBufferView ? audio : new Float32Array(audio);
+    } else {
+      buffer = new Float32Array(audio);
+    }
+    const waveforms = new this.ort.Tensor("float32", buffer, [1, buffer.length]);
+    const lenArr = new BigInt64Array([BigInt(buffer.length)]);
+    const waveforms_lens = new this.ort.Tensor("int64", lenArr, [1]);
+    const feeds = { waveforms, waveforms_lens };
+    const outs = await this.session.run(feeds);
+    const featuresTensor = outs["features"];
+    const features_lens = outs["features_lens"];
+    const featuresData = new Float32Array(featuresTensor.data);
+    const validLength = Number(features_lens.data[0]);
+    waveforms.dispose?.();
+    waveforms_lens.dispose?.();
+    featuresTensor.dispose?.();
+    features_lens.dispose?.();
+    return {
+      features: featuresData,
+      length: validLength
+    };
+  }
+}
+const SAMPLE_RATE$1 = 16e3;
+const N_FFT = 512;
+const WIN_LENGTH = 400;
+const HOP_LENGTH = 160;
+const PREEMPH = 0.97;
+const LOG_ZERO_GUARD = 2 ** -24;
+const N_FREQ_BINS = (N_FFT >> 1) + 1;
+const INV_SQRT2 = Math.SQRT1_2;
+const MEL_FILTERBANK_CACHE = /* @__PURE__ */ new Map();
+const FFT_TWIDDLE_CACHE = /* @__PURE__ */ new Map();
+let SHARED_HANN_WINDOW = null;
+const F_SP = 200 / 3;
+const MIN_LOG_HZ = 1e3;
+const MIN_LOG_MEL = MIN_LOG_HZ / F_SP;
+const LOG_STEP = Math.log(6.4) / 27;
+function hzToMel(freq) {
+  return freq >= MIN_LOG_HZ ? MIN_LOG_MEL + Math.log(freq / MIN_LOG_HZ) / LOG_STEP : freq / F_SP;
+}
+function melToHz(mel) {
+  return mel >= MIN_LOG_MEL ? MIN_LOG_HZ * Math.exp(LOG_STEP * (mel - MIN_LOG_MEL)) : mel * F_SP;
+}
+function createMelFilterbank(nMels) {
+  const fMin = 0;
+  const fMax = SAMPLE_RATE$1 / 2;
+  const allFreqs = new Float64Array(N_FREQ_BINS);
+  for (let i = 0; i < N_FREQ_BINS; i++) {
+    allFreqs[i] = fMax * i / (N_FREQ_BINS - 1);
+  }
+  const melMin = hzToMel(fMin);
+  const melMax = hzToMel(fMax);
+  const nPoints = nMels + 2;
+  const fPts = new Float64Array(nPoints);
+  for (let i = 0; i < nPoints; i++) {
+    fPts[i] = melToHz(melMin + (melMax - melMin) * i / (nPoints - 1));
+  }
+  const fDiff = new Float64Array(nPoints - 1);
+  for (let i = 0; i < nPoints - 1; i++) {
+    fDiff[i] = fPts[i + 1] - fPts[i];
+  }
+  const fb = new Float32Array(nMels * N_FREQ_BINS);
+  for (let m = 0; m < nMels; m++) {
+    const enorm = 2 / (fPts[m + 2] - fPts[m]);
+    const fbOffset = m * N_FREQ_BINS;
+    for (let k = 0; k < N_FREQ_BINS; k++) {
+      const downSlope = (allFreqs[k] - fPts[m]) / fDiff[m];
+      const upSlope = (fPts[m + 2] - allFreqs[k]) / fDiff[m + 1];
+      fb[fbOffset + k] = Math.max(0, Math.min(downSlope, upSlope)) * enorm;
+    }
+  }
+  return fb;
+}
+function getCachedMelFilterbank(nMels) {
+  let fb = MEL_FILTERBANK_CACHE.get(nMels);
+  if (!fb) {
+    fb = createMelFilterbank(nMels);
+    MEL_FILTERBANK_CACHE.set(nMels, fb);
+  }
+  return fb;
+}
+function createPaddedHannWindow() {
+  const window2 = new Float64Array(N_FFT);
+  const padLeft = N_FFT - WIN_LENGTH >> 1;
+  for (let n = 0; n < WIN_LENGTH; n++) {
+    window2[padLeft + n] = 0.5 * (1 - Math.cos(2 * Math.PI * n / (WIN_LENGTH - 1)));
+  }
+  return window2;
+}
+function getCachedPaddedHannWindow() {
+  if (!SHARED_HANN_WINDOW) {
+    SHARED_HANN_WINDOW = createPaddedHannWindow();
+  }
+  return SHARED_HANN_WINDOW;
+}
+function precomputeTwiddles(N) {
+  const cached = FFT_TWIDDLE_CACHE.get(N);
+  if (cached) return cached;
+  const bits = Math.log2(N);
+  if (1 << bits !== N) {
+    throw new Error(`FFT size must be power-of-two. Received: ${N}`);
+  }
+  const half = N >> 1;
+  const cos = new Float64Array(half);
+  const sin = new Float64Array(half);
+  for (let i = 0; i < half; i++) {
+    const angle = -2 * Math.PI * i / N;
+    cos[i] = Math.cos(angle);
+    sin[i] = Math.sin(angle);
+  }
+  const bitrev = new Uint32Array(N);
+  for (let i = 0; i < N; i++) {
+    let x = i;
+    let r = 0;
+    for (let b = 0; b < bits; b++) {
+      r = r << 1 | x & 1;
+      x >>= 1;
+    }
+    bitrev[i] = r;
+  }
+  const tw = { cos, sin, bitrev };
+  FFT_TWIDDLE_CACHE.set(N, tw);
+  return tw;
+}
+function fft(re, im, N, tw) {
+  if (tw.bitrev && tw.bitrev.length === N) {
+    const bitrev = tw.bitrev;
+    for (let i = 0; i < N; i++) {
+      const j = bitrev[i];
+      if (i < j) {
+        let tmp = re[i];
+        re[i] = re[j];
+        re[j] = tmp;
+        tmp = im[i];
+        im[i] = im[j];
+        im[j] = tmp;
+      }
+    }
+  } else {
+    let j = 0;
+    for (let i = 0; i < N - 1; i++) {
+      if (i < j) {
+        let tmp = re[i];
+        re[i] = re[j];
+        re[j] = tmp;
+        tmp = im[i];
+        im[i] = im[j];
+        im[j] = tmp;
+      }
+      let k = N >> 1;
+      while (k <= j) {
+        j -= k;
+        k >>= 1;
+      }
+      j += k;
+    }
+  }
+  {
+    for (let i = 0; i < N; i += 2) {
+      const p = i, q = i + 1;
+      const tRe = re[q], tIm = im[q];
+      re[q] = re[p] - tRe;
+      im[q] = im[p] - tIm;
+      re[p] += tRe;
+      im[p] += tIm;
+    }
+  }
+  {
+    for (let i = 0; i < N; i += 4) {
+      const p0 = i, q0 = i + 2;
+      const tRe0 = re[q0], tIm0 = im[q0];
+      re[q0] = re[p0] - tRe0;
+      im[q0] = im[p0] - tIm0;
+      re[p0] += tRe0;
+      im[p0] += tIm0;
+      const p1 = i + 1, q1 = i + 3;
+      const tRe1 = im[q1], tIm1 = -re[q1];
+      re[q1] = re[p1] - tRe1;
+      im[q1] = im[p1] - tIm1;
+      re[p1] += tRe1;
+      im[p1] += tIm1;
+    }
+  }
+  {
+    for (let i = 0; i < N; i += 8) {
+      {
+        const p = i, q = i + 4;
+        const tRe = re[q], tIm = im[q];
+        re[q] = re[p] - tRe;
+        im[q] = im[p] - tIm;
+        re[p] += tRe;
+        im[p] += tIm;
+      }
+      {
+        const wCos = INV_SQRT2, wSin = -INV_SQRT2;
+        const p = i + 1, q = p + 4;
+        const tRe = re[q] * wCos - im[q] * wSin;
+        const tIm = re[q] * wSin + im[q] * wCos;
+        re[q] = re[p] - tRe;
+        im[q] = im[p] - tIm;
+        re[p] += tRe;
+        im[p] += tIm;
+      }
+      {
+        const p = i + 2, q = p + 4;
+        const tRe = im[q], tIm = -re[q];
+        re[q] = re[p] - tRe;
+        im[q] = im[p] - tIm;
+        re[p] += tRe;
+        im[p] += tIm;
+      }
+      {
+        const wCos = -INV_SQRT2, wSin = -INV_SQRT2;
+        const p = i + 3, q = p + 4;
+        const tRe = re[q] * wCos - im[q] * wSin;
+        const tIm = re[q] * wSin + im[q] * wCos;
+        re[q] = re[p] - tRe;
+        im[q] = im[p] - tIm;
+        re[p] += tRe;
+        im[p] += tIm;
+      }
+    }
+  }
+  for (let len2 = 16; len2 <= N; len2 <<= 1) {
+    const halfLen = len2 >> 1;
+    const step = N / len2;
+    for (let i = 0; i < N; i += len2) {
+      for (let k = 0; k < halfLen; k++) {
+        const twIdx = k * step;
+        const wCos = tw.cos[twIdx];
+        const wSin = tw.sin[twIdx];
+        const p = i + k;
+        const q = p + halfLen;
+        const tRe = re[q] * wCos - im[q] * wSin;
+        const tIm = re[q] * wSin + im[q] * wCos;
+        re[q] = re[p] - tRe;
+        im[q] = im[p] - tIm;
+        re[p] += tRe;
+        im[p] += tIm;
+      }
+    }
+  }
+}
+class JsPreprocessor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nMels=128] Number of mel bins (80 or 128)
+   */
+  constructor(opts = {}) {
+    this.nMels = opts.nMels || 128;
+    this.melFilterbank = getCachedMelFilterbank(this.nMels);
+    this.hannWindow = getCachedPaddedHannWindow();
+    this.twiddles = precomputeTwiddles(N_FFT);
+    this.twiddlesHalf = precomputeTwiddles(N_FFT >> 1);
+    this._fftRe = new Float64Array(N_FFT >> 1);
+    this._fftIm = new Float64Array(N_FFT >> 1);
+    this._powerBuf = new Float32Array(N_FREQ_BINS);
+    this._paddedBuffer = null;
+    this.fbBounds = new Int32Array(this.nMels * 2);
+    for (let m = 0; m < this.nMels; m++) {
+      const fbOff = m * N_FREQ_BINS;
+      let start = -1, end = -1;
+      for (let k = 0; k < N_FREQ_BINS; k++) {
+        if (this.melFilterbank[fbOff + k] > 0) {
+          if (start === -1) start = k;
+          end = k;
+        }
+      }
+      if (start === -1) {
+        start = 0;
+        end = -1;
+      }
+      this.fbBounds[m * 2] = start;
+      this.fbBounds[m * 2 + 1] = end + 1;
+    }
+  }
+  /**
+   * Convert PCM audio to normalized log-mel spectrogram features.
+   * Drop-in replacement for OnnxPreprocessor.process().
+   *
+   * @param {Float32Array} audio - Mono PCM [-1,1] at 16kHz
+   * @returns {{features: Float32Array, length: number}}
+   */
+  process(audio) {
+    const { rawMel, nFrames, featuresLen } = this.computeRawMel(audio);
+    if (featuresLen === 0) {
+      return { features: new Float32Array(0), length: 0 };
+    }
+    const features = this.normalizeFeatures(rawMel, nFrames, featuresLen);
+    return {
+      features,
+      length: featuresLen
+    };
+  }
+  /**
+   * Compute raw (pre-normalization) mel features for a given audio segment.
+   * Used for incremental mel computation in streaming mode.
+   *
+   * @param {Float32Array} audio - Mono PCM [-1,1] at 16kHz
+   * @param {number} [startFrame=0] - Frame index to start computation from (0 to nFrames-1). Frames before this are left as zero.
+   * @param {Float32Array} [outBuffer=null] - Optional buffer to reuse for rawMel output. If too small, a new buffer is allocated.
+   * @returns {{rawMel: Float32Array, nFrames: number, featuresLen: number}}
+   */
+  computeRawMel(audio, startFrame = 0, outBuffer = null) {
+    const N = audio.length;
+    if (N === 0) {
+      return { rawMel: outBuffer ? outBuffer.subarray(0, 0) : new Float32Array(0), nFrames: 0, featuresLen: 0 };
+    }
+    const pad = N_FFT >> 1;
+    const paddedLen = N + 2 * pad;
+    let paddedWasReallocated = false;
+    if (!this._paddedBuffer || this._paddedBuffer.length < paddedLen) {
+      const newSize = Math.ceil(paddedLen * 1.2);
+      this._paddedBuffer = new Float64Array(newSize);
+      paddedWasReallocated = true;
+    }
+    const padded = this._paddedBuffer;
+    padded[pad] = Math.fround(audio[0]);
+    for (let i = 1; i < N; i++) {
+      padded[pad + i] = Math.fround(audio[i] - PREEMPH * audio[i - 1]);
+    }
+    if (!paddedWasReallocated) {
+      padded.fill(0, pad + N, paddedLen);
+    }
+    const nFrames = Math.floor((paddedLen - N_FFT) / HOP_LENGTH) + 1;
+    const featuresLen = Math.floor(N / HOP_LENGTH);
+    if (featuresLen === 0) {
+      return { rawMel: new Float32Array(0), nFrames: 0, featuresLen: 0 };
+    }
+    const reqSize = this.nMels * nFrames;
+    let rawMel;
+    if (outBuffer && outBuffer.length >= reqSize) {
+      rawMel = outBuffer.subarray(0, reqSize);
+      if (startFrame > 0) {
+        for (let m = 0; m < this.nMels; m++) {
+          rawMel.fill(0, m * nFrames, m * nFrames + startFrame);
+        }
+      }
+    } else {
+      rawMel = new Float32Array(reqSize);
+    }
+    const fftRe = this._fftRe;
+    const fftIm = this._fftIm;
+    const powerBuf = this._powerBuf;
+    const window2 = this.hannWindow;
+    const fb = this.melFilterbank;
+    const nMels = this.nMels;
+    const twFull = this.twiddles;
+    const twHalf = this.twiddlesHalf;
+    const fbBounds = this.fbBounds;
+    const halfN = N_FFT >> 1;
+    const quarterN = halfN >> 1;
+    for (let t = startFrame; t < nFrames; t++) {
+      const offset = t * HOP_LENGTH;
+      for (let k = 0; k < halfN; k++) {
+        const idx = k << 1;
+        fftRe[k] = padded[offset + idx] * window2[idx];
+        fftIm[k] = padded[offset + idx + 1] * window2[idx + 1];
+      }
+      fft(fftRe, fftIm, halfN, twHalf);
+      const z0r = fftRe[0];
+      const z0i = fftIm[0];
+      powerBuf[0] = (z0r + z0i) * (z0r + z0i);
+      powerBuf[halfN] = (z0r - z0i) * (z0r - z0i);
+      for (let k = 1; k < quarterN; k++) {
+        const rk = fftRe[k];
+        const ik = fftIm[k];
+        const rnk = fftRe[halfN - k];
+        const ink = fftIm[halfN - k];
+        const xeR = 0.5 * (rk + rnk);
+        const xeI = 0.5 * (ik - ink);
+        const xoR = 0.5 * (ik + ink);
+        const xoI = -0.5 * (rk - rnk);
+        const wc = twFull.cos[k];
+        const ws2 = twFull.sin[k];
+        const tr2 = xoR * wc - xoI * ws2;
+        const ti2 = xoR * ws2 + xoI * wc;
+        const xkR = xeR + tr2;
+        const xkI = xeI + ti2;
+        powerBuf[k] = xkR * xkR + xkI * xkI;
+        const xnkR = xeR - tr2;
+        const xnkI = xeI - ti2;
+        powerBuf[halfN - k] = xnkR * xnkR + xnkI * xnkI;
+      }
+      const rQuarter = fftRe[quarterN];
+      const iQuarter = fftIm[quarterN];
+      powerBuf[quarterN] = rQuarter * rQuarter + iQuarter * iQuarter;
+      for (let m = 0; m < nMels; m++) {
+        let melVal = 0;
+        const fbOff = m * N_FREQ_BINS;
+        const start = fbBounds[m * 2];
+        const end = fbBounds[m * 2 + 1];
+        for (let k = start; k < end; k++) {
+          melVal += powerBuf[k] * fb[fbOff + k];
+        }
+        rawMel[m * nFrames + t] = Math.log(melVal + LOG_ZERO_GUARD);
+      }
+    }
+    return { rawMel, nFrames, featuresLen };
+  }
+  /**
+   * Apply per-feature normalization to raw mel features.
+   * Separated from computation to enable incremental workflows.
+   *
+   * @param {Float32Array} rawMel - Pre-normalization features [nMels, nFrames]
+   * @param {number} nFrames - Total number of frames in rawMel
+   * @param {number} featuresLen - Number of valid frames to normalize over
+   * @param {Float32Array} [outBuffer=null] - Optional buffer to reuse for features output.
+   * @returns {Float32Array} Normalized features
+   */
+  normalizeFeatures(rawMel, nFrames, featuresLen, outBuffer = null) {
+    const nMels = this.nMels;
+    const reqSize = nMels * featuresLen;
+    let features;
+    if (outBuffer && outBuffer.length >= reqSize) {
+      features = outBuffer.subarray(0, reqSize);
+    } else {
+      features = new Float32Array(reqSize);
+    }
+    for (let m = 0; m < nMels; m++) {
+      const srcBase = m * nFrames;
+      const dstBase = m * featuresLen;
+      let sum = 0;
+      for (let t = 0; t < featuresLen; t++) {
+        sum += rawMel[srcBase + t];
+      }
+      const mean2 = sum / featuresLen;
+      let varSum = 0;
+      for (let t = 0; t < featuresLen; t++) {
+        const d = rawMel[srcBase + t] - mean2;
+        varSum += d * d;
+      }
+      const invStd = featuresLen > 1 ? 1 / (Math.sqrt(varSum / (featuresLen - 1)) + 1e-5) : 0;
+      for (let t = 0; t < featuresLen; t++) {
+        features[dstBase + t] = (rawMel[srcBase + t] - mean2) * invStd;
+      }
+    }
+    return features;
+  }
+}
+class IncrementalMelProcessor {
+  /**
+   * @param {Object} [opts]
+   * @param {number} [opts.nMels=128] Number of mel bins
+   * @param {number} [opts.boundaryFrames=3] Extra frames to recompute at boundary
+   */
+  constructor(opts = {}) {
+    this.preprocessor = new JsPreprocessor({ nMels: opts.nMels || 128 });
+    this.nMels = this.preprocessor.nMels;
+    this.boundaryFrames = opts.boundaryFrames || 3;
+    this._cachedRawMel = null;
+    this._cachedNFrames = 0;
+    this._cachedAudioLen = 0;
+    this._cachedFeaturesLen = 0;
+    this._rawBuffers = [null, null];
+    this._bufIdx = 0;
+    this._featuresBuffer = null;
+  }
+  /**
+   * Reset the incremental cache. Call when starting a new utterance or recording session.
+   * @returns {void}
+   */
+  reset() {
+    this._cachedRawMel = null;
+    this._cachedNFrames = 0;
+    this._cachedAudioLen = 0;
+    this._cachedFeaturesLen = 0;
+    this._bufIdx = 0;
+  }
+  /**
+   * Process audio with incremental mel computation.
+   * If the prefix of the audio matches the cached audio, reuse cached frames.
+   *
+   * @param {Float32Array} audio - Full audio window (mono PCM [-1,1] at 16kHz)
+   * @param {number} [prefixSamples=0] - Number of leading samples identical to previous call
+   * @returns {{features: Float32Array, length: number, cached: boolean, cachedFrames: number, newFrames: number}}
+   */
+  process(audio, prefixSamples = 0) {
+    const N = audio.length;
+    if (N === 0) {
+      return {
+        features: new Float32Array(0),
+        length: 0,
+        cached: false,
+        cachedFrames: 0,
+        newFrames: 0
+      };
+    }
+    const canReuse = prefixSamples > 0 && this._cachedRawMel !== null && prefixSamples <= this._cachedAudioLen;
+    const predictedNFrames = Math.floor(N / HOP_LENGTH) + 1;
+    const reqRawSize = this.nMels * predictedNFrames;
+    let currentRawBuf = this._rawBuffers[this._bufIdx];
+    if (!currentRawBuf || currentRawBuf.length < reqRawSize) {
+      const newSize = Math.ceil(reqRawSize * 1.2);
+      currentRawBuf = new Float32Array(newSize);
+      this._rawBuffers[this._bufIdx] = currentRawBuf;
+    }
+    const predictedFeaturesLen = Math.floor(N / HOP_LENGTH);
+    const reqFeatSize = this.nMels * predictedFeaturesLen;
+    if (!this._featuresBuffer || this._featuresBuffer.length < reqFeatSize) {
+      const newSize = Math.ceil(reqFeatSize * 1.2);
+      this._featuresBuffer = new Float32Array(newSize);
+    }
+    if (!canReuse) {
+      const { rawMel: rawMel2, nFrames: nFrames2, featuresLen: featuresLen2 } = this.preprocessor.computeRawMel(audio, 0, currentRawBuf);
+      const features2 = this.preprocessor.normalizeFeatures(
+        rawMel2,
+        nFrames2,
+        featuresLen2,
+        this._featuresBuffer
+      );
+      this._cachedRawMel = rawMel2;
+      this._cachedNFrames = nFrames2;
+      this._cachedAudioLen = N;
+      this._cachedFeaturesLen = featuresLen2;
+      this._bufIdx ^= 1;
+      return {
+        features: new Float32Array(features2),
+        length: featuresLen2,
+        cached: false,
+        cachedFrames: 0,
+        newFrames: featuresLen2
+      };
+    }
+    const prefixFrames = Math.floor(prefixSamples / HOP_LENGTH);
+    const safeFrames = Math.max(
+      0,
+      Math.min(prefixFrames - this.boundaryFrames, this._cachedFeaturesLen)
+    );
+    const { rawMel, nFrames, featuresLen } = this.preprocessor.computeRawMel(audio, safeFrames, currentRawBuf);
+    if (safeFrames > 0 && this._cachedRawMel) {
+      for (let m = 0; m < this.nMels; m++) {
+        const srcBase = m * this._cachedNFrames;
+        const dstBase = m * nFrames;
+        rawMel.set(this._cachedRawMel.subarray(srcBase, srcBase + safeFrames), dstBase);
+      }
+    }
+    const features = this.preprocessor.normalizeFeatures(
+      rawMel,
+      nFrames,
+      featuresLen,
+      this._featuresBuffer
+    );
+    this._cachedRawMel = rawMel;
+    this._cachedNFrames = nFrames;
+    this._cachedAudioLen = N;
+    this._cachedFeaturesLen = featuresLen;
+    this._bufIdx ^= 1;
+    return {
+      features: new Float32Array(features),
+      length: featuresLen,
+      cached: true,
+      cachedFrames: safeFrames,
+      newFrames: featuresLen - safeFrames
+    };
+  }
+  /**
+   * Clear the cache (e.g., on recording restart).
+   * @returns {void}
+   */
+  clear() {
+    this.reset();
+  }
+}
+const MEL_CONSTANTS = {
+  HOP_LENGTH
+};
+const AUTO_WINDOW_THRESHOLD_S = 180;
+const MIN_CHUNK_LENGTH_S = 20;
+const MAX_CHUNK_LENGTH_S = 180;
+const AUTO_CHUNK_LENGTH_S = 90;
+const AUTO_WINDOW_FALLBACK_OVERLAP_S = 10;
+const AUTO_WINDOW_EPSILON_S = 1e-6;
+const SEGMENT_DEDUP_TOLERANCE_S = 0.15;
+const CURSOR_MIN_ADVANCE_S = 1;
+const CURSOR_GAP_THRESHOLD_S = 0.2;
+const CURSOR_SNAP_WINDOW_S = 0.5;
+function validateAudio(audio) {
+  if (!(audio instanceof Float32Array || audio instanceof Float64Array)) {
+    throw new TypeError("ParakeetModel.transcribeLongAudio expected audio to be Float32Array or Float64Array.");
+  }
+  for (let i = 0; i < audio.length; ++i) {
+    if (!Number.isFinite(audio[i])) {
+      throw new Error(`ParakeetModel.transcribeLongAudio expected finite audio samples; found ${audio[i]} at index ${i}.`);
+    }
+  }
+}
+function normalizeChunkLengthS(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num <= 0) {
+    return 0;
+  }
+  return Math.max(MIN_CHUNK_LENGTH_S, Math.min(MAX_CHUNK_LENGTH_S, num));
+}
+function createMetricsAccumulator(audioDurationS) {
+  return {
+    audioDurationS,
+    preprocess_ms: 0,
+    encode_ms: 0,
+    decode_ms: 0,
+    tokenize_ms: 0,
+    total_ms: 0,
+    cached_frames: 0,
+    new_frames: 0,
+    hasMetrics: false,
+    hasMelCache: false
+  };
+}
+function addMetricValue(accumulator, key, value) {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    accumulator[key] += value;
+  }
+}
+function accumulateMetrics(accumulator, metrics) {
+  if (!metrics || typeof metrics !== "object") {
+    return;
+  }
+  accumulator.hasMetrics = true;
+  addMetricValue(accumulator, "preprocess_ms", metrics.preprocess_ms);
+  addMetricValue(accumulator, "encode_ms", metrics.encode_ms);
+  addMetricValue(accumulator, "decode_ms", metrics.decode_ms);
+  addMetricValue(accumulator, "tokenize_ms", metrics.tokenize_ms);
+  addMetricValue(accumulator, "total_ms", metrics.total_ms);
+  if (metrics.mel_cache && typeof metrics.mel_cache === "object") {
+    accumulator.hasMelCache = true;
+    addMetricValue(accumulator, "cached_frames", metrics.mel_cache.cached_frames);
+    addMetricValue(accumulator, "new_frames", metrics.mel_cache.new_frames);
+  }
+}
+function finalizeMetrics(accumulator) {
+  if (!accumulator?.hasMetrics) {
+    return null;
+  }
+  const total_ms = accumulator.total_ms > 0 ? accumulator.total_ms : accumulator.preprocess_ms + accumulator.encode_ms + accumulator.decode_ms + accumulator.tokenize_ms;
+  const metrics = {
+    preprocess_ms: accumulator.preprocess_ms,
+    encode_ms: accumulator.encode_ms,
+    decode_ms: accumulator.decode_ms,
+    tokenize_ms: accumulator.tokenize_ms,
+    total_ms,
+    rtf: total_ms > 0 ? accumulator.audioDurationS / (total_ms / 1e3) : 0
+  };
+  if (accumulator.hasMelCache) {
+    metrics.mel_cache = {
+      cached_frames: accumulator.cached_frames,
+      new_frames: accumulator.new_frames
+    };
+  }
+  return metrics;
+}
+function joinTimedWords(words) {
+  let text = "";
+  for (const word of words) {
+    const part = word?.text ?? "";
+    if (!part) continue;
+    if (!text) {
+      text = part;
+    } else if (/^[,.;:!?)}\]]+$/.test(part)) {
+      text += part;
+    } else {
+      text += ` ${part}`;
+    }
+  }
+  return text;
+}
+function buildWordChunks(words) {
+  return words.map((word) => ({
+    text: word.text,
+    timestamp: [word.start_time, word.end_time]
+  }));
+}
+function normalizeMergedWordText(text) {
+  return String(text ?? "").normalize("NFKC").toLowerCase().replace(/^[("'“‘\[{]+/g, "").replace(/[.,!?;:)"'”’\]}]+$/g, "").trim();
+}
+function normalizeRawMergedWordText(text) {
+  return String(text ?? "").normalize("NFKC").toLowerCase().trim();
+}
+function dedupeMergedWords(words) {
+  const merged = [];
+  for (const word of words) {
+    const prev = merged.at(-1);
+    const prevText = normalizeMergedWordText(prev?.text);
+    const wordText = normalizeMergedWordText(word?.text);
+    if (prev && prevText === wordText && (prevText.length > 0 || normalizeRawMergedWordText(prev.text) === normalizeRawMergedWordText(word.text)) && word.start_time < prev.end_time) {
+      const prevDuration = prev.end_time - prev.start_time;
+      const nextDuration = word.end_time - word.start_time;
+      if (nextDuration > prevDuration) {
+        merged[merged.length - 1] = word;
+      }
+      continue;
+    }
+    merged.push(word);
+  }
+  return merged;
+}
+const STRONG_SENTENCE_END_REGEX = /[!?…](?:["')\]]+)?$/u;
+const PERIOD_SENTENCE_END_REGEX = /\.(?:["')\]]+)?$/u;
+const TRAILING_CLOSERS_REGEX = /["')\]]+$/gu;
+const LEADING_OPENERS_REGEX = /^[("'“‘\[{]+/u;
+const DOTTED_ACRONYM_REGEX = /^(?:[A-Z]\.){2,}$/;
+const SINGLE_LETTER_ENUM_REGEX = /^[A-Z]\.$/;
+const ROMAN_ENUM_REGEX = /^(?:[IVXLCDM]+)\.$/i;
+const NUMERIC_ENUM_REGEX = /^\d+\.$/;
+const FALLBACK_SEGMENT_GAP_S = 3;
+const NON_BREAKING_PERIOD_WORDS = /* @__PURE__ */ new Set([
+  "mr.",
+  "mrs.",
+  "ms.",
+  "dr.",
+  "prof.",
+  "sr.",
+  "jr.",
+  "vs.",
+  "etc.",
+  "e.g.",
+  "i.e."
+]);
+function stripTrailingClosers(text) {
+  return String(text ?? "").replace(TRAILING_CLOSERS_REGEX, "");
+}
+function looksLikeSentenceStart(text) {
+  const cleaned = String(text ?? "").replace(LEADING_OPENERS_REGEX, "");
+  return /^[A-Z]/.test(cleaned);
+}
+function shouldEndSentenceAfterWord(currentWord, nextWord, gapS = 0) {
+  if (!nextWord) return false;
+  if (gapS >= FALLBACK_SEGMENT_GAP_S) return true;
+  const currentText = String(currentWord?.text ?? "");
+  if (!currentText) return false;
+  if (STRONG_SENTENCE_END_REGEX.test(currentText)) return true;
+  if (!PERIOD_SENTENCE_END_REGEX.test(currentText)) return false;
+  const stripped = stripTrailingClosers(currentText);
+  const lowered = stripped.toLowerCase();
+  if (NON_BREAKING_PERIOD_WORDS.has(lowered) || DOTTED_ACRONYM_REGEX.test(stripped) || SINGLE_LETTER_ENUM_REGEX.test(stripped) || ROMAN_ENUM_REGEX.test(stripped) || NUMERIC_ENUM_REGEX.test(stripped)) {
+    return false;
+  }
+  return looksLikeSentenceStart(nextWord.text);
+}
+function partitionWordsIntoSegments(words) {
+  if (!Array.isArray(words) || words.length === 0) {
+    return [];
+  }
+  const segments = [];
+  let current = [];
+  for (let i = 0; i < words.length; ++i) {
+    const word = words[i];
+    current.push(word);
+    const nextWord = words[i + 1] ?? null;
+    const gapS = nextWord ? Math.max(0, nextWord.start_time - word.end_time) : 0;
+    if (shouldEndSentenceAfterWord(word, nextWord, gapS)) {
+      segments.push({
+        words: current,
+        text: joinTimedWords(current),
+        timestamp: [current[0].start_time, current[current.length - 1].end_time]
+      });
+      current = [];
+    }
+  }
+  if (current.length > 0) {
+    segments.push({
+      words: current,
+      text: joinTimedWords(current),
+      timestamp: [current[0].start_time, current[current.length - 1].end_time]
+    });
+  }
+  return segments;
+}
+function buildSegmentChunks(words, text = "") {
+  if (!Array.isArray(words) || words.length === 0) {
+    return text ? [{ text, timestamp: [0, 0] }] : [];
+  }
+  return partitionWordsIntoSegments(words).map((segment) => ({
+    text: segment.text,
+    timestamp: segment.timestamp
+  }));
+}
+function flattenSegmentWords(segments) {
+  return segments.flatMap((segment) => segment.words);
+}
+function mergePendingAndCurrentWords(pendingWords, currentWords) {
+  const normalizedPendingWords = Array.isArray(pendingWords) ? pendingWords : [];
+  const normalizedCurrentWords = Array.isArray(currentWords) ? currentWords : [];
+  if (normalizedPendingWords.length === 0) {
+    return dedupeMergedWords(normalizedCurrentWords);
+  }
+  if (normalizedCurrentWords.length === 0) {
+    return dedupeMergedWords(normalizedPendingWords);
+  }
+  const pendingStart2 = normalizedPendingWords[0].start_time;
+  const currentStart = normalizedCurrentWords[0].start_time;
+  if (currentStart <= pendingStart2 + AUTO_WINDOW_EPSILON_S) {
+    return dedupeMergedWords(normalizedCurrentWords);
+  }
+  return dedupeMergedWords([...normalizedPendingWords, ...normalizedCurrentWords]);
+}
+function normalizeSegmentText(text) {
+  return String(text ?? "").normalize("NFKC").replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase();
+}
+function isDuplicateFinalizedSegment(finalizedSegments, segment) {
+  const normalized = normalizeSegmentText(segment.text);
+  if (!normalized) return false;
+  return finalizedSegments.some(
+    (candidate) => normalizeSegmentText(candidate.text) === normalized && Math.abs(candidate.timestamp[1] - segment.timestamp[1]) < SEGMENT_DEDUP_TOLERANCE_S
+  );
+}
+function appendFinalizedSegment(finalizedSegments, segment) {
+  if (!isDuplicateFinalizedSegment(finalizedSegments, segment)) {
+    finalizedSegments.push(segment);
+  }
+}
+function relocateCursorToNearbyGap(targetS, words) {
+  let best = targetS;
+  let bestDist = CURSOR_SNAP_WINDOW_S + 1;
+  for (let i = 0; i < words.length - 1; ++i) {
+    const current = words[i];
+    const next = words[i + 1];
+    const gapStart = current.end_time;
+    const gapEnd = next.start_time;
+    const gap = gapEnd - gapStart;
+    if (gap < CURSOR_GAP_THRESHOLD_S) continue;
+    for (const candidate of [gapStart, gapEnd]) {
+      if (candidate + AUTO_WINDOW_EPSILON_S < targetS) continue;
+      const dist = candidate - targetS;
+      if (dist <= CURSOR_SNAP_WINDOW_S && dist < bestDist) {
+        best = candidate;
+        bestDist = dist;
+      }
+    }
+  }
+  return best;
+}
+async function runAutoSentenceWindowing({
+  audio,
+  samplingRate,
+  chunkLengthS,
+  baseTimeOffset,
+  transcribeWindow
+}) {
+  const audioDurationS = audio.length / samplingRate;
+  const fallbackOverlapS = Math.min(AUTO_WINDOW_FALLBACK_OVERLAP_S, Math.max(0, chunkLengthS - 1));
+  const fallbackAdvanceS = Math.max(1, chunkLengthS - fallbackOverlapS);
+  const maxWindows = Math.max(
+    4,
+    Math.ceil(Math.max(0, audioDurationS - chunkLengthS) / CURSOR_MIN_ADVANCE_S) + 2
+  );
+  const finalizedSegments = [];
+  let pendingWords = [];
+  let lastTextFallback = "";
+  let startS = 0;
+  let shouldMergePending = false;
+  for (let windowIndex = 0; windowIndex < maxWindows && startS < audioDurationS - AUTO_WINDOW_EPSILON_S; ++windowIndex) {
+    const endS = Math.min(audioDurationS, startS + chunkLengthS);
+    const startSample = Math.max(0, Math.min(audio.length - 1, Math.floor(startS * samplingRate)));
+    const endSample = Math.max(startSample + 1, Math.min(audio.length, Math.ceil(endS * samplingRate)));
+    const windowAudio = audio.subarray(startSample, endSample);
+    const isLastWindow = endS >= audioDurationS - AUTO_WINDOW_EPSILON_S;
+    const output = await transcribeWindow(windowAudio, baseTimeOffset + startS);
+    lastTextFallback = output.text ?? lastTextFallback;
+    const currentWords = Array.isArray(output.words) ? output.words : [];
+    const windowWords = shouldMergePending ? mergePendingAndCurrentWords(pendingWords, currentWords) : dedupeMergedWords(currentWords);
+    const segments = partitionWordsIntoSegments(windowWords);
+    if (isLastWindow) {
+      for (const segment of segments) {
+        appendFinalizedSegment(finalizedSegments, segment);
+      }
+      pendingWords = [];
+      break;
+    }
+    if (segments.length > 1) {
+      const pendingSegment = segments[segments.length - 1];
+      const pendingStartS = pendingSegment.timestamp[0];
+      const pendingRelativeStartS = Math.max(0, pendingStartS - baseTimeOffset);
+      if (pendingRelativeStartS >= startS + CURSOR_MIN_ADVANCE_S - AUTO_WINDOW_EPSILON_S) {
+        const readySegments = segments.slice(0, -1);
+        for (const segment of readySegments) {
+          appendFinalizedSegment(finalizedSegments, segment);
+        }
+        pendingWords = dedupeMergedWords(pendingSegment.words);
+        const nextStartS = Math.min(
+          audioDurationS,
+          Math.max(0, relocateCursorToNearbyGap(pendingStartS, windowWords) - baseTimeOffset)
+        );
+        shouldMergePending = nextStartS > pendingRelativeStartS + AUTO_WINDOW_EPSILON_S;
+        if (nextStartS > startS + AUTO_WINDOW_EPSILON_S) {
+          startS = nextStartS;
+          continue;
+        }
+      }
+    }
+    pendingWords = windowWords;
+    shouldMergePending = true;
+    const fallbackStartS = Math.min(audioDurationS, startS + fallbackAdvanceS);
+    if (fallbackStartS <= startS + AUTO_WINDOW_EPSILON_S) {
+      break;
+    }
+    startS = fallbackStartS;
+  }
+  const words = dedupeMergedWords([...flattenSegmentWords(finalizedSegments), ...pendingWords]);
+  const text = words.length > 0 ? joinTimedWords(words) : String(lastTextFallback ?? "").trim();
+  const chunks = buildSegmentChunks(words, text);
+  return { text, words, chunks };
+}
+async function transcribeLongAudioWithChunks(model, audio, sampleRate = 16e3, opts = {}) {
+  validateAudio(audio);
+  if (typeof sampleRate !== "number" || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+    throw new Error("ParakeetModel.transcribeLongAudio expected `sampleRate` to be a positive finite number.");
+  }
+  const {
+    returnTimestamps = false,
+    chunkLengthS = 0,
+    timeOffset = 0,
+    ...transcribeOptions
+  } = opts;
+  if (typeof timeOffset !== "number" || !Number.isFinite(timeOffset) || timeOffset < 0) {
+    throw new Error("ParakeetModel.transcribeLongAudio expected `timeOffset` to be a finite non-negative number.");
+  }
+  const wantWordTimestamps = returnTimestamps === "word";
+  const wantTimestampChunks = returnTimestamps === true || wantWordTimestamps;
+  const normalizedChunkLengthS = normalizeChunkLengthS(chunkLengthS);
+  const audioDurationS = audio.length / sampleRate;
+  const autoWindowing = normalizedChunkLengthS <= 0 && audioDurationS > AUTO_WINDOW_THRESHOLD_S;
+  const effectiveChunkLengthS = normalizedChunkLengthS > 0 ? normalizedChunkLengthS : autoWindowing ? AUTO_CHUNK_LENGTH_S : 0;
+  const metricsAccumulator = createMetricsAccumulator(audioDurationS);
+  const transcribeWindow = async (windowAudio, windowTimeOffset) => {
+    const output2 = await model.transcribe(windowAudio, sampleRate, {
+      ...transcribeOptions,
+      _skipAudioValidation: true,
+      returnTimestamps: true,
+      timeOffset: windowTimeOffset
+    });
+    accumulateMetrics(metricsAccumulator, output2.metrics);
+    return {
+      text: output2.utterance_text ?? "",
+      words: Array.isArray(output2.words) ? output2.words : []
+    };
+  };
+  if (effectiveChunkLengthS > 0) {
+    const merged = await runAutoSentenceWindowing({
+      audio,
+      samplingRate: sampleRate,
+      chunkLengthS: effectiveChunkLengthS,
+      baseTimeOffset: timeOffset,
+      transcribeWindow
+    });
+    const result = { text: merged.text, metrics: finalizeMetrics(metricsAccumulator) };
+    if (wantTimestampChunks) {
+      result.words = merged.words;
+      result.chunks = wantWordTimestamps ? buildWordChunks(merged.words) : merged.chunks;
+    }
+    return result;
+  }
+  const output = await model.transcribe(audio, sampleRate, {
+    ...transcribeOptions,
+    _skipAudioValidation: true,
+    returnTimestamps: wantTimestampChunks,
+    timeOffset
+  });
+  accumulateMetrics(metricsAccumulator, output.metrics);
+  const text = output.utterance_text ?? "";
+  if (!wantTimestampChunks) {
+    return { text, metrics: finalizeMetrics(metricsAccumulator) };
+  }
+  const words = Array.isArray(output.words) ? output.words : [];
+  return {
+    text,
+    words,
+    chunks: wantWordTimestamps ? buildWordChunks(words) : buildSegmentChunks(words, text),
+    metrics: finalizeMetrics(metricsAccumulator)
+  };
+}
+function sanitizeFiniteAudioSamples(audio, methodName) {
+  if (!(audio instanceof Float32Array || audio instanceof Float64Array)) {
+    return audio;
+  }
+  let sanitized = null;
+  let invalidCount = 0;
+  for (let i = 0; i < audio.length; ++i) {
+    if (!Number.isFinite(audio[i])) {
+      if (!sanitized) {
+        sanitized = audio.slice();
+      }
+      sanitized[i] = 0;
+      invalidCount += 1;
+    }
+  }
+  if (!sanitized) {
+    return audio;
+  }
+  console.warn(
+    `[Parakeet.js] ${methodName} received ${invalidCount} non-finite audio sample(s); replacing them with 0 for compatibility.`
+  );
+  return sanitized;
+}
+function coerceFiniteTimeOffset(value, methodName) {
+  if (Number.isFinite(value)) {
+    return value;
+  }
+  console.warn(`[Parakeet.js] ${methodName} received non-finite timeOffset; using 0 for compatibility.`);
+  return 0;
+}
+class ParakeetModel {
+  /**
+   * Create a Parakeet model wrapper with initialized runtime sessions.
+   * @param {Object} cfg - Model dependencies and runtime options.
+   * @param {ParakeetTokenizer} cfg.tokenizer - Loaded tokenizer instance.
+   * @param {Object} cfg.encoderSession - ONNX Runtime encoder session.
+   * @param {Object} cfg.joinerSession - ONNX Runtime decoder/joiner session.
+   * @param {Object} cfg.preprocessor - Active preprocessor instance (JS or ONNX).
+   * @param {Object} cfg.ort - ONNX Runtime Web namespace/object.
+   * @param {number} [cfg.subsampling=8] - Encoder subsampling factor in frames.
+   * @param {number} [cfg.windowStride=0.01] - Feature frame stride in seconds (10 ms).
+   * @param {(text: string) => string} [cfg.normalizer] - Text normalizer applied to decoded output.
+   * @param {OnnxPreprocessor|null} [cfg.onnxPreprocessor=null] - Optional ONNX preprocessor instance for backend switching.
+   * @param {number} [cfg.nMels] - Number of mel bins (for example 80 or 128).
+   * @param {number} [cfg.maxIncrementalCacheSize=50] - Max decoder-state cache entries for incremental decoding.
+   */
+  constructor({ tokenizer, encoderSession, joinerSession, preprocessor, ort, subsampling = 8, windowStride = 0.01, normalizer = (s) => s, onnxPreprocessor = null, nMels, maxIncrementalCacheSize = 50 }) {
+    this.tokenizer = tokenizer;
+    this.encoderSession = encoderSession;
+    this.joinerSession = joinerSession;
+    this.preprocessor = preprocessor;
+    this.ort = ort;
+    this._onnxPreprocessor = onnxPreprocessor;
+    this._jsPreprocessor = preprocessor instanceof JsPreprocessor ? preprocessor : null;
+    this._incrementalMel = preprocessor instanceof JsPreprocessor ? new IncrementalMelProcessor({ nMels: preprocessor.nMels }) : null;
+    this.blankId = tokenizer.blankId;
+    this.predHidden = 640;
+    this.predLayers = 2;
+    this.maxTokensPerStep = 10;
+    const numLayers = this.predLayers;
+    const hidden = this.predHidden;
+    const size = numLayers * 1 * hidden;
+    const z2 = new Float32Array(size);
+    this._combState1 = new ort.Tensor("float32", z2, [numLayers, 1, hidden]);
+    this._combState2 = new ort.Tensor("float32", z2.slice(), [numLayers, 1, hidden]);
+    this._normalizer = normalizer;
+    this.subsampling = subsampling;
+    this.windowStride = windowStride;
+    this._nMels = nMels || 128;
+    this._targetIdArray = new Int32Array(1);
+    this._targetTensor = new ort.Tensor("int32", this._targetIdArray, [1, 1]);
+    this._targetLenArray = new Int32Array([1]);
+    this._targetLenTensor = new ort.Tensor("int32", this._targetLenArray, [1]);
+    this._encoderFrameBuffer = null;
+    this._encoderFrameTensor = null;
+    this._incrementalCache = /* @__PURE__ */ new Map();
+    this.maxIncrementalCacheSize = maxIncrementalCacheSize;
+    this._warnedMissingDecoderStates = false;
+    this._warnedMissingDurationLogits = false;
+  }
+  /**
+   * Create ParakeetModel by downloading all required assets.
+   * @param {Object} cfg
+   * @param {string} cfg.encoderUrl URL to encoder-model.onnx
+   * @param {string} cfg.decoderUrl URL to decoder_joint-model.onnx
+   * @param {string} cfg.tokenizerUrl URL to vocab.txt or tokens.txt
+   * @param {string} [cfg.preprocessorUrl] URL to nemo80/128.onnx (not needed if preprocessorBackend='js')
+   * @param {('webgpu'|'webgpu-hybrid'|'webgpu-strict'|'wasm')} [cfg.backend='webgpu-hybrid'] Backend mode (`webgpu` alias is accepted for compatibility)
+   * @param {('onnx'|'js')} [cfg.preprocessorBackend='js'] Preprocessor backend: 'js' (default) uses pure JS mel computation (faster, no ONNX overhead, enables incremental streaming), 'onnx' uses nemo*.onnx via WASM
+   * @param {number} [cfg.nMels] Number of mel bins (auto-detected from model config, or 128)
+   * @returns {Promise<ParakeetModel>} Initialized model instance.
+   */
+  static async fromUrls(cfg) {
+    const {
+      encoderUrl,
+      decoderUrl,
+      tokenizerUrl,
+      preprocessorUrl,
+      encoderDataUrl,
+      decoderDataUrl,
+      filenames,
+      backend = "webgpu-hybrid",
+      wasmPaths,
+      subsampling = 8,
+      windowStride = 0.01,
+      verbose = false,
+      enableProfiling = false,
+      enableGraphCapture,
+      cpuThreads = void 0,
+      preprocessorBackend = "js",
+      nMels
+    } = cfg;
+    const useJsPreprocessor = preprocessorBackend === "js";
+    console.log(`[Parakeet.js] Preprocessor backend requested: '${preprocessorBackend}' → ${useJsPreprocessor ? "JS (mel.js)" : "ONNX"}`);
+    if (!encoderUrl || !decoderUrl || !tokenizerUrl || !preprocessorUrl && !useJsPreprocessor) {
+      throw new Error('fromUrls requires encoderUrl, decoderUrl, tokenizerUrl and preprocessorUrl (preprocessorUrl not needed if preprocessorBackend="js")');
+    }
+    let ortBackend = backend;
+    if (backend.startsWith("webgpu")) {
+      ortBackend = "webgpu";
+    }
+    const ort = await initOrt({ backend: ortBackend, wasmPaths, numThreads: cpuThreads });
+    const graphCaptureEnabled = !!enableGraphCapture && backend === "webgpu-strict";
+    const baseSessionOptions = {
+      executionProviders: [],
+      graphOptimizationLevel: "all",
+      executionMode: "parallel",
+      enableCpuMemArena: true,
+      enableMemPattern: true,
+      enableProfiling,
+      enableGraphCapture: graphCaptureEnabled,
+      logSeverityLevel: verbose ? 0 : 2
+    };
+    if (backend === "webgpu-hybrid") {
+      baseSessionOptions.executionProviders = [
+        {
+          name: "webgpu",
+          deviceType: "gpu",
+          powerPreference: "high-performance"
+        },
+        "wasm"
+      ];
+    } else if (backend === "webgpu-strict") {
+      baseSessionOptions.executionProviders = [
+        {
+          name: "webgpu",
+          deviceType: "gpu",
+          powerPreference: "high-performance"
+        }
+      ];
+    } else if (backend === "wasm") {
+      baseSessionOptions.executionProviders = ["wasm"];
+    }
+    console.log(`[Parakeet.js] Creating ONNX sessions with execution mode '${backend}'. Providers:`, baseSessionOptions.executionProviders);
+    if (verbose) {
+      console.log("[Parakeet.js] Verbose logging enabled for ONNX Runtime.");
+    }
+    const encoderSessionOptions = { ...baseSessionOptions };
+    if (encoderDataUrl && filenames?.encoder) {
+      encoderSessionOptions.externalData = [{
+        data: encoderDataUrl,
+        path: filenames.encoder + ".data"
+      }];
+    }
+    const decoderSessionOptions = { ...baseSessionOptions };
+    if (decoderDataUrl && filenames?.decoder) {
+      decoderSessionOptions.externalData = [{
+        data: decoderDataUrl,
+        path: filenames.decoder + ".data"
+      }];
+    }
+    if (backend.startsWith("webgpu")) {
+      decoderSessionOptions.executionProviders = ["wasm"];
+    }
+    async function createSession(url, opts) {
+      try {
+        return await ort.InferenceSession.create(url, opts);
+      } catch (e) {
+        const msg = (e.message || "") + "";
+        if (opts.enableGraphCapture && msg.includes("graph capture")) {
+          console.warn("[Parakeet] Graph-capture unsupported for this model/backend; retrying without it");
+          const retryOpts = { ...opts, enableGraphCapture: false };
+          return await ort.InferenceSession.create(url, retryOpts);
+        }
+        throw e;
+      }
+    }
+    const tokenizerPromise = ParakeetTokenizer.fromUrl(tokenizerUrl);
+    const detectedMels = nMels || 128;
+    const jsPreprocessor = new JsPreprocessor({ nMels: detectedMels });
+    let onnxPreprocessor = null;
+    if (!useJsPreprocessor && preprocessorUrl) {
+      onnxPreprocessor = new OnnxPreprocessor(preprocessorUrl, {
+        backend: "wasm",
+        wasmPaths,
+        enableProfiling,
+        enableGraphCapture: false,
+        numThreads: cpuThreads
+      });
+      console.log(`[Parakeet.js] ONNX preprocessor session created (${detectedMels} mel bins)`);
+    } else if (!useJsPreprocessor && !preprocessorUrl) {
+      console.warn(`[Parakeet.js] ONNX preprocessor requested but no URL provided — falling back to JS`);
+    }
+    const activePreprocessor = useJsPreprocessor ? jsPreprocessor : onnxPreprocessor || jsPreprocessor;
+    const preprocPromise = Promise.resolve(activePreprocessor);
+    const actualBackend = activePreprocessor === jsPreprocessor ? "js" : "onnx";
+    console.log(`[Parakeet.js] Active preprocessor: ${actualBackend === "js" ? "JS (mel.js) — no ONNX preprocessor needed" : "ONNX (nemo128.onnx)"}, ${detectedMels} mel bins`);
+    let encoderSession, joinerSession;
+    if (backend === "webgpu-hybrid") {
+      encoderSession = await createSession(encoderUrl, encoderSessionOptions);
+      joinerSession = await createSession(decoderUrl, decoderSessionOptions);
+    } else {
+      [encoderSession, joinerSession] = await Promise.all([
+        createSession(encoderUrl, encoderSessionOptions),
+        createSession(decoderUrl, decoderSessionOptions)
+      ]);
+    }
+    const [tokenizer, preprocessor] = await Promise.all([tokenizerPromise, preprocPromise]);
+    try {
+      const warmupAudio = new Float32Array(1600);
+      await preprocessor.process(warmupAudio);
+      if (verbose) console.log("[Parakeet.js] Preprocessor warmed up");
+    } catch (e) {
+      console.warn("[Parakeet.js] Preprocessor warm-up failed (non-fatal):", e.message);
+    }
+    return new ParakeetModel({
+      tokenizer,
+      encoderSession,
+      joinerSession,
+      preprocessor,
+      ort,
+      subsampling,
+      windowStride,
+      onnxPreprocessor: onnxPreprocessor !== preprocessor ? onnxPreprocessor : null,
+      nMels: detectedMels
+    });
+  }
+  /**
+   * Run one decoder+joiner step for a single encoder frame.
+   * @param {Object} encTensor - Encoder frame tensor shaped [1, D, 1].
+   * @param {number} token - Previous token ID (uses blank when not numeric).
+   * @param {{state1: Object, state2: Object}|null} [currentState=null] - Decoder LSTM state tensors.
+   * @returns {Promise<{tokenLogits: Float32Array, step: number, newState: {state1: Object, state2: Object}, _logitsTensor: Object}>}
+   */
+  async _runCombinedStep(encTensor, token, currentState = null) {
+    const singleToken = typeof token === "number" ? token : this.blankId;
+    this._targetIdArray[0] = singleToken;
+    const state1 = currentState?.state1 || this._combState1;
+    const state2 = currentState?.state2 || this._combState2;
+    const feeds = {
+      encoder_outputs: encTensor,
+      targets: this._targetTensor,
+      target_length: this._targetLenTensor,
+      input_states_1: state1,
+      input_states_2: state2
+    };
+    const out = await this.joinerSession.run(feeds);
+    const logits = out["outputs"];
+    const outputState1 = out["output_states_1"];
+    const outputState2 = out["output_states_2"];
+    const seenOutputs = /* @__PURE__ */ new Set();
+    for (const value of Object.values(out)) {
+      if (!value || typeof value.dispose !== "function" || seenOutputs.has(value)) continue;
+      seenOutputs.add(value);
+      if (value === logits || value === outputState1 || value === outputState2) continue;
+      value.dispose();
+    }
+    const vocab = this.tokenizer.id2token.length;
+    const failDecoderStep = (message) => {
+      logits?.dispose?.();
+      const disposed = /* @__PURE__ */ new Set();
+      const disposeUniqueState = (state) => {
+        if (!state) return;
+        for (const tensor of [state.state1, state.state2]) {
+          if (!tensor || tensor === this._combState1 || tensor === this._combState2 || disposed.has(tensor)) continue;
+          disposed.add(tensor);
+          tensor.dispose?.();
+        }
+      };
+      disposeUniqueState({ state1: outputState1, state2: outputState2 });
+      disposeUniqueState(currentState);
+      throw new Error(message);
+    };
+    if (!logits || !logits.data || typeof logits.data.subarray !== "function") {
+      failDecoderStep("ParakeetModel decoder output did not include a valid `outputs` tensor.");
+    }
+    const data = logits.data;
+    if (data.length < vocab) {
+      failDecoderStep(`ParakeetModel decoder output is too small (${data.length}) for vocab size ${vocab}.`);
+    }
+    const totalDim = data.length;
+    const tokenLogits = data.subarray(0, vocab);
+    const durLogits = data.subarray(vocab, totalDim);
+    if ((!outputState1 || !outputState2) && !this._warnedMissingDecoderStates) {
+      this._warnedMissingDecoderStates = true;
+      console.warn(
+        "[Parakeet.js] Decoder output did not include both decoder state tensors; reusing the previous state for compatibility."
+      );
+    }
+    if (durLogits.length === 0 && !this._warnedMissingDurationLogits) {
+      this._warnedMissingDurationLogits = true;
+      console.warn(
+        "[Parakeet.js] Decoder output did not include TDT duration logits; defaulting duration step to 0 for compatibility."
+      );
+    }
+    let step = 0;
+    if (durLogits.length) {
+      let maxVal = -Infinity;
+      for (let i = 0; i < durLogits.length; ++i) if (durLogits[i] > maxVal) {
+        maxVal = durLogits[i];
+        step = i;
+      }
+    }
+    const newState = {
+      state1: outputState1 || state1,
+      state2: outputState2 || state2
+    };
+    return { tokenLogits, step, newState, _logitsTensor: logits };
+  }
+  /**
+   * Copy decoder state tensors into plain typed arrays for transport/storage.
+   * @param {{state1: Object, state2: Object}|null} state - Decoder state to snapshot.
+   * @returns {{s1: Float32Array, s2: Float32Array, dims1: number[], dims2: number[]}|null}
+   */
+  _snapshotDecoderState(state) {
+    if (!state) return null;
+    const s1 = state.state1;
+    const s2 = state.state2;
+    return {
+      s1: new Float32Array(s1.data),
+      s2: new Float32Array(s2.data),
+      dims1: s1.dims.slice(),
+      dims2: s2.dims.slice()
+    };
+  }
+  /**
+   * Restore decoder state tensors from a serialized snapshot.
+   * @param {{s1: Float32Array, s2: Float32Array, dims1: number[], dims2: number[]}|null} snap - Snapshot from `_snapshotDecoderState`.
+   * @returns {{state1: Object, state2: Object}|null}
+   */
+  _restoreDecoderState(snap) {
+    if (!snap) return null;
+    const state1 = new this.ort.Tensor("float32", new Float32Array(snap.s1), snap.dims1);
+    const state2 = new this.ort.Tensor("float32", new Float32Array(snap.s2), snap.dims2);
+    return { state1, state2 };
+  }
+  /**
+   * Compute mel spectrogram features from audio.
+   * Supports incremental caching when using JS preprocessor in streaming mode.
+   *
+   * @param {Float32Array} audio - 16 kHz mono PCM
+   * @param {number} [sampleRate=16000] - Sample rate
+   * @param {Object} [opts] - Optional feature extraction options
+   * @param {number} [opts.prefixSamples=0] - Number of leading samples identical to previous call
+   *   (enables incremental mel caching — only new frames are computed, ~60-70% savings for typical streaming overlap)
+   * @returns {{features: Float32Array, T: number, melBins: number, cached?: boolean, cachedFrames?: number, newFrames?: number}}
+   */
+  async computeFeatures(audio, sampleRate = 16e3, opts = {}) {
+    const { prefixSamples = 0, _skipAudioValidation = false } = opts;
+    const normalizedAudio = _skipAudioValidation ? audio : sanitizeFiniteAudioSamples(audio, "ParakeetModel.computeFeatures");
+    if (this._incrementalMel && prefixSamples > 0) {
+      const result = this._incrementalMel.process(normalizedAudio, prefixSamples);
+      const T = result.length;
+      return {
+        features: result.features,
+        T,
+        melBins: this._nMels,
+        cached: result.cached,
+        cachedFrames: result.cachedFrames,
+        newFrames: result.newFrames
+      };
+    }
+    const { features, length } = await this.preprocessor.process(normalizedAudio);
+    const nFrames = features.length / this._nMels;
+    return { features, T: nFrames, melBins: this._nMels, validLength: length };
+  }
+  /**
+   * Switch preprocessor backend at runtime.
+   * @param {('js'|'onnx')} backend - 'js' for pure JS mel (default, faster, enables caching), 'onnx' for ONNX WASM
+   * @throws {Error} If ONNX backend requested but no ONNX preprocessor was loaded
+   */
+  setPreprocessorBackend(backend) {
+    if (backend === "onnx") {
+      if (!this._onnxPreprocessor) {
+        throw new Error("ONNX preprocessor not available. Load model with preprocessorUrl to enable ONNX backend.");
+      }
+      this.preprocessor = this._onnxPreprocessor;
+      this._incrementalMel = null;
+      console.log("[Parakeet.js] Switched to ONNX preprocessor");
+    } else if (backend === "js") {
+      if (!this._jsPreprocessor) {
+        this._jsPreprocessor = new JsPreprocessor({ nMels: 128 });
+      }
+      this.preprocessor = this._jsPreprocessor;
+      this._incrementalMel = new IncrementalMelProcessor({ nMels: this._jsPreprocessor.nMels });
+      console.log("[Parakeet.js] Switched to JS preprocessor (incremental caching enabled)");
+    } else {
+      throw new Error(`Unknown preprocessor backend: ${backend}. Use 'js' or 'onnx'.`);
+    }
+  }
+  /**
+   * Get the current preprocessor backend type.
+   * @returns {('js'|'onnx')} Current preprocessor backend
+   */
+  getPreprocessorBackend() {
+    return this.preprocessor instanceof JsPreprocessor ? "js" : "onnx";
+  }
+  /**
+   * Reset the incremental mel cache. Call this when starting a new utterance
+   * or when the audio context changes (e.g., new recording session).
+   */
+  resetMelCache() {
+    if (this._incrementalMel) {
+      this._incrementalMel.reset();
+    }
+  }
+  /**
+   * Clear the incremental decoder state cache.
+   * This releases memory used by cached decoder states.
+   */
+  clearIncrementalCache() {
+    this._incrementalCache.clear();
+  }
+  /**
+   * Dispose ORT tensors inside a decoder state object.
+   * Safely skips null states, pre-allocated initial states, and tensors
+   * shared with a `keepState` (to avoid double-dispose when the joiner
+   * falls back to reusing its input state).
+   * @param {object|null} state  - The state whose tensors should be freed.
+   * @param {object|null} [keepState] - A state whose tensors must NOT be freed.
+   */
+  _disposeDecoderState(state, keepState = null) {
+    if (!state) return;
+    if (state.state1 && state.state1 !== this._combState1 && state.state1 !== keepState?.state1) {
+      state.state1.dispose?.();
+    }
+    if (state.state2 && state.state2 !== this._combState2 && state.state2 !== keepState?.state2) {
+      state.state2.dispose?.();
+    }
+  }
+  /**
+   * Get the time stride per encoder frame in seconds.
+   * This is useful for converting frame indices to timestamps.
+   * @returns {number} Time stride in seconds (typically 0.08s for 8x subsampling @ 10ms)
+   */
+  getFrameTimeStride() {
+    return this.subsampling * this.windowStride;
+  }
+  /**
+   * Convert a frame index to absolute time in seconds.
+   * @param {number} frameIndex - Encoder frame index
+   * @param {number} timeOffset - Optional offset to add (default 0)
+   * @returns {number} Time in seconds
+   */
+  frameToTime(frameIndex, timeOffset = 0) {
+    return timeOffset + frameIndex * this.getFrameTimeStride();
+  }
+  /**
+   * Get streaming constants for external use.
+   * @returns {Object} Constants for streaming calculations
+   */
+  getStreamingConstants() {
+    return {
+      subsampling: this.subsampling,
+      windowStride: this.windowStride,
+      frameTimeStride: this.getFrameTimeStride(),
+      melBins: this._nMels,
+      // Dynamic based on initialized config
+      blankId: this.blankId,
+      maxTokensPerStep: this.maxTokensPerStep
+    };
+  }
+  /**
+   * Transcribe 16-kHz mono PCM. Returns full rich output (timestamps/confidences opt-in).
+   * 
+   * Streaming Mode:
+   * Pass `previousDecoderState` from a prior call to continue decoding from that state.
+   * Set `returnDecoderState: true` to receive the decoder state for the next chunk.
+   * Use `timeOffset` to adjust all timestamps by a fixed offset (for absolute timeline).
+   * 
+   * Frame-Aligned Streaming (for advanced merging):
+   * Use `returnFrameIndices`, `returnLogProbs`, and `returnTdtSteps` to get detailed
+   * per-token information for precise alignment when merging overlapping transcriptions.
+   * 
+   * @param {Float32Array} audio - 16-kHz mono PCM audio samples
+   * @param {number} sampleRate - Sample rate (default 16000)
+   * @param {Object} opts - Transcription options
+   * @param {boolean} opts.returnTimestamps - Include word/token timestamps
+   * @param {boolean} opts.returnConfidences - Include confidence scores
+   * @param {number} opts.temperature - Decoding temperature (default 1.0 for greedy)
+   * @param {Object} opts.previousDecoderState - Decoder state from previous chunk (for streaming)
+   * @param {boolean} opts.returnDecoderState - Return decoder state for next chunk
+   * @param {number} opts.timeOffset - Add this offset to all timestamps (seconds)
+   * @param {boolean} opts.returnTokenIds - Include raw token IDs in output
+   * @param {boolean} opts.returnFrameIndices - Include encoder frame index per token (for alignment)
+   * @param {boolean} opts.returnLogProbs - Include raw log probability per token
+   * @param {boolean} opts.returnTdtSteps - Include TDT duration prediction per token
+   * @param {number} opts.prefixSamples - Number of leading audio samples identical to previous call
+   *   (enables incremental mel caching — ~60-70% preprocessing savings for typical streaming overlap)
+   * @param {Object} opts.precomputedFeatures - Pre-computed mel features (bypasses preprocessor entirely)
+   * @param {Float32Array} opts.precomputedFeatures.features - Normalized mel features [melBins, T]
+   * @param {number} opts.precomputedFeatures.T - Number of time frames
+   * @param {number} opts.precomputedFeatures.melBins - Number of mel frequency bins
+   * @returns {Promise<Object>} Transcription result containing text, token/word details, optional metrics, and optional streaming state.
+   */
+  async transcribe(audio, sampleRate = 16e3, opts = {}) {
+    const {
+      returnTimestamps = false,
+      returnConfidences = false,
+      temperature = 1,
+      // Greedy decoding (1.0) is better for ASR than sampling (1.2)
+      debug = false,
+      enableProfiling = true,
+      skipCMVN = false,
+      frameStride = 1,
+      // NEW: Streaming options
+      previousDecoderState = null,
+      // Accept state from previous chunk
+      returnDecoderState = false,
+      // Return state for next chunk
+      timeOffset = 0,
+      // Offset to add to all timestamps
+      returnTokenIds = false,
+      // Include raw token IDs
+      // NEW: Frame-aligned streaming options (for advanced merging)
+      returnFrameIndices = false,
+      // Include encoder frame index per token
+      returnLogProbs = false,
+      // Include raw log probabilities per token
+      returnTdtSteps = false,
+      // Include TDT duration predictions per token
+      // Incremental mel caching for streaming
+      prefixSamples = 0,
+      // Number of leading samples identical to previous call
+      // Pre-computed mel features (bypass preprocessor entirely)
+      precomputedFeatures = null,
+      // { features: Float32Array, T: number, melBins: number }
+      _skipAudioValidation = false
+      // Internal: long-audio helpers can skip re-validating already checked windows
+    } = opts;
+    const normalizedTimeOffset = coerceFiniteTimeOffset(timeOffset, "ParakeetModel.transcribe");
+    const perfEnabled = debug || enableProfiling;
+    let t0, tPreproc = 0, tEncode = 0, tDecode = 0, tToken = 0;
+    if (perfEnabled) t0 = performance.now();
+    let features, T, melBins, melCacheInfo, validLength;
+    let preprocessorPath = precomputedFeatures ? "mel-worker" : this.getPreprocessorBackend();
+    if (precomputedFeatures) {
+      features = precomputedFeatures.features;
+      T = precomputedFeatures.T;
+      melBins = precomputedFeatures.melBins;
+      melCacheInfo = {};
+      console.log(`[Parakeet] Preprocessor: mel-worker (precomputed ${T} frames × ${melBins} mel bins, 0 ms)`);
+    } else if (perfEnabled) {
+      const s = performance.now();
+      ({ features, T, melBins, validLength, ...melCacheInfo } = await this.computeFeatures(audio, sampleRate, { prefixSamples, _skipAudioValidation }));
+      tPreproc = performance.now() - s;
+      const cacheStr = melCacheInfo?.cached ? ` (cached: ${melCacheInfo.cachedFrames} frames, new: ${melCacheInfo.newFrames} frames)` : "";
+      console.log(`[Parakeet] Preprocessor: ${preprocessorPath}, ${T} frames × ${melBins} mel bins, ${tPreproc.toFixed(1)} ms${cacheStr}`);
+    } else {
+      ({ features, T, melBins, validLength, ...melCacheInfo } = await this.computeFeatures(audio, sampleRate, { prefixSamples, _skipAudioValidation }));
+    }
+    if (!features || !features.length || T <= 0 || melBins <= 0) {
+      return {
+        utterance_text: "",
+        words: [],
+        tokens: [],
+        confidence_scores: { overall_log_prob: null, frame: null, frame_avg: null },
+        metrics: perfEnabled ? {
+          preprocess_ms: +tPreproc.toFixed(1),
+          encode_ms: 0,
+          decode_ms: 0,
+          tokenize_ms: 0,
+          total_ms: +(performance.now() - t0).toFixed(1),
+          rtf: 0
+        } : null,
+        is_final: !opts?.incremental
+      };
+    }
+    const audioDur = audio ? audio.length / sampleRate : T * MEL_CONSTANTS.HOP_LENGTH / sampleRate;
+    const input = new this.ort.Tensor("float32", features, [1, melBins, T]);
+    const encoderLength = validLength ?? T;
+    const lenTensor = new this.ort.Tensor("int64", BigInt64Array.from([BigInt(encoderLength)]), [1]);
+    let enc;
+    try {
+      if (perfEnabled) {
+        const s = performance.now();
+        const encOut = await this.encoderSession.run({ audio_signal: input, length: lenTensor });
+        tEncode = performance.now() - s;
+        enc = encOut["outputs"] ?? Object.values(encOut)[0];
+      } else {
+        const encOut = await this.encoderSession.run({ audio_signal: input, length: lenTensor });
+        enc = encOut["outputs"] ?? Object.values(encOut)[0];
+      }
+    } finally {
+      input.dispose?.();
+      lenTensor.dispose?.();
+    }
+    const [, D, Tenc] = enc.dims;
+    let transposed;
+    if (enc.dims.length === 3 && enc.dims[0] === 1 && enc.dims[1] === D && enc.dims[2] === Tenc) {
+      transposed = new Float32Array(Tenc * D);
+      const encData = enc.data;
+      for (let t = 0; t < Tenc; t++) {
+        const tOffset = t * D;
+        let d = 0;
+        for (; d <= D - 8; d += 8) {
+          const srcOffset = d * Tenc + t;
+          transposed[tOffset + d] = encData[srcOffset];
+          transposed[tOffset + d + 1] = encData[srcOffset + Tenc];
+          transposed[tOffset + d + 2] = encData[srcOffset + 2 * Tenc];
+          transposed[tOffset + d + 3] = encData[srcOffset + 3 * Tenc];
+          transposed[tOffset + d + 4] = encData[srcOffset + 4 * Tenc];
+          transposed[tOffset + d + 5] = encData[srcOffset + 5 * Tenc];
+          transposed[tOffset + d + 6] = encData[srcOffset + 6 * Tenc];
+          transposed[tOffset + d + 7] = encData[srcOffset + 7 * Tenc];
+        }
+        for (; d < D; d++) {
+          transposed[tOffset + d] = encData[d * Tenc + t];
+        }
+      }
+    } else {
+      console.warn("[Parakeet] Unexpected encoder output format:", enc.dims);
+      transposed = new Float32Array(enc.data);
+    }
+    enc.dispose?.();
+    if (!this._encoderFrameBuffer || this._encoderFrameBuffer.length !== D) {
+      this._encoderFrameBuffer = new Float32Array(D);
+      this._encoderFrameTensor = new this.ort.Tensor("float32", this._encoderFrameBuffer, [1, D, 1]);
+    }
+    const ids = [];
+    const tokenTimes = [];
+    const tokenConfs = [];
+    const frameConfidenceStats = /* @__PURE__ */ new Map();
+    let overallLogProb = 0;
+    const tokenFrameIndices = [];
+    const tokenLogProbs = [];
+    const tokenTdtSteps = [];
+    const TIME_STRIDE = this.subsampling * this.windowStride;
+    let startFrame = 0;
+    let effectiveTimeOffset = normalizedTimeOffset;
+    let decoderState = null;
+    if (previousDecoderState) {
+      decoderState = this._restoreDecoderState(previousDecoderState);
+      if (debug) console.log("[Parakeet] Restored decoder state from previous chunk");
+    }
+    let prefixFrames = 0;
+    const inc = opts.incremental;
+    if (inc && inc.cacheKey) {
+      prefixFrames = Math.max(0, Math.min(Tenc, Math.floor(((inc.prefixSeconds || 0) + 1e-6) / TIME_STRIDE)));
+      const cached = this._incrementalCache.get(inc.cacheKey);
+      if (cached && cached.prefixFrames === prefixFrames && cached.D === D) {
+        startFrame = prefixFrames;
+        effectiveTimeOffset = normalizedTimeOffset + prefixFrames * TIME_STRIDE;
+        decoderState = this._restoreDecoderState(cached.state);
+        if (debug) console.log(`[Parakeet] Incremental cache hit: skipping ${prefixFrames}/${Tenc} frames (${(prefixFrames / Tenc * 100).toFixed(0)}%)`);
+        this._incrementalCache.delete(inc.cacheKey);
+        this._incrementalCache.set(inc.cacheKey, cached);
+      }
+    }
+    let emittedTokens = 0;
+    const decStartTime = perfEnabled ? performance.now() : 0;
+    let prefixStateCaptured = startFrame > 0 || prefixFrames === 0;
+    for (let t = startFrame; t < Tenc; ) {
+      const frameStart = t * D;
+      this._encoderFrameBuffer.set(transposed.subarray(frameStart, frameStart + D));
+      const prevTok = ids.length ? ids[ids.length - 1] : this.blankId;
+      const { tokenLogits, step, newState, _logitsTensor } = await this._runCombinedStep(this._encoderFrameTensor, prevTok, decoderState);
+      let maxLogit = -Infinity, maxId = 0;
+      const tLen = tokenLogits.length;
+      let i = 0;
+      for (; i < tLen % 8; i++) {
+        if (tokenLogits[i] > maxLogit) {
+          maxLogit = tokenLogits[i];
+          maxId = i;
+        }
+      }
+      for (; i < tLen; i += 8) {
+        const v0 = tokenLogits[i];
+        const v1 = tokenLogits[i + 1];
+        const v2 = tokenLogits[i + 2];
+        const v3 = tokenLogits[i + 3];
+        const v4 = tokenLogits[i + 4];
+        const v5 = tokenLogits[i + 5];
+        const v6 = tokenLogits[i + 6];
+        const v7 = tokenLogits[i + 7];
+        if (v0 > maxLogit) {
+          maxLogit = v0;
+          maxId = i;
+        }
+        if (v1 > maxLogit) {
+          maxLogit = v1;
+          maxId = i + 1;
+        }
+        if (v2 > maxLogit) {
+          maxLogit = v2;
+          maxId = i + 2;
+        }
+        if (v3 > maxLogit) {
+          maxLogit = v3;
+          maxId = i + 3;
+        }
+        if (v4 > maxLogit) {
+          maxLogit = v4;
+          maxId = i + 4;
+        }
+        if (v5 > maxLogit) {
+          maxLogit = v5;
+          maxId = i + 5;
+        }
+        if (v6 > maxLogit) {
+          maxLogit = v6;
+          maxId = i + 6;
+        }
+        if (v7 > maxLogit) {
+          maxLogit = v7;
+          maxId = i + 7;
+        }
+      }
+      let maxVal = maxLogit;
+      if (temperature !== 1) {
+        maxVal = maxLogit / temperature;
+      }
+      let confVal = 1;
+      let logProbVal = 0;
+      if (returnConfidences || returnLogProbs) {
+        const invTemp = 1 / temperature;
+        let s0 = 0, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, s6 = 0, s7 = 0;
+        let i2 = 0;
+        const len2 = tokenLogits.length;
+        for (; i2 <= len2 - 8; i2 += 8) {
+          const v0 = (tokenLogits[i2] - maxLogit) * invTemp;
+          const v1 = (tokenLogits[i2 + 1] - maxLogit) * invTemp;
+          const v2 = (tokenLogits[i2 + 2] - maxLogit) * invTemp;
+          const v3 = (tokenLogits[i2 + 3] - maxLogit) * invTemp;
+          const v4 = (tokenLogits[i2 + 4] - maxLogit) * invTemp;
+          const v5 = (tokenLogits[i2 + 5] - maxLogit) * invTemp;
+          const v6 = (tokenLogits[i2 + 6] - maxLogit) * invTemp;
+          const v7 = (tokenLogits[i2 + 7] - maxLogit) * invTemp;
+          s0 += Math.exp(v0);
+          s1 += Math.exp(v1);
+          s2 += Math.exp(v2);
+          s3 += Math.exp(v3);
+          s4 += Math.exp(v4);
+          s5 += Math.exp(v5);
+          s6 += Math.exp(v6);
+          s7 += Math.exp(v7);
+        }
+        let sumExp = s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7;
+        for (; i2 < len2; i2++) {
+          sumExp += Math.exp((tokenLogits[i2] - maxLogit) * invTemp);
+        }
+        confVal = 1 / sumExp;
+        logProbVal = maxLogit * invTemp - maxVal - Math.log(sumExp);
+        if (returnConfidences) {
+          const stats = frameConfidenceStats.get(t);
+          if (stats) {
+            stats.sum += confVal;
+            stats.count += 1;
+          } else {
+            frameConfidenceStats.set(t, { sum: confVal, count: 1 });
+          }
+          overallLogProb += Math.log(confVal);
+        }
+      }
+      _logitsTensor?.dispose?.();
+      if (maxId !== this.blankId) {
+        this._disposeDecoderState(decoderState, newState);
+        decoderState = newState;
+        ids.push(maxId);
+        if (returnFrameIndices) tokenFrameIndices.push(t);
+        if (returnLogProbs) tokenLogProbs.push(logProbVal);
+        if (returnTdtSteps) tokenTdtSteps.push(step);
+        if (returnTimestamps) {
+          const durFrames = step > 0 ? step : 1;
+          const endFrame = Math.min(Tenc, t + Math.max(1, durFrames));
+          const start = effectiveTimeOffset + t * TIME_STRIDE;
+          const end = effectiveTimeOffset + endFrame * TIME_STRIDE;
+          tokenTimes.push([start, end]);
+        }
+        if (returnConfidences) tokenConfs.push(confVal);
+        emittedTokens += 1;
+      } else {
+        this._disposeDecoderState(newState, decoderState);
+      }
+      if (step > 0) {
+        t += step;
+        emittedTokens = 0;
+      } else if (maxId === this.blankId || emittedTokens >= this.maxTokensPerStep) {
+        t += frameStride;
+        emittedTokens = 0;
+      }
+      if (inc && inc.cacheKey && !prefixStateCaptured && t >= prefixFrames) {
+        const snap = this._snapshotDecoderState(decoderState);
+        if (!this._incrementalCache.has(inc.cacheKey) && this._incrementalCache.size >= this.maxIncrementalCacheSize) {
+          const oldestKey = this._incrementalCache.keys().next().value;
+          if (debug) {
+            console.log(`[Parakeet] Incremental cache full (${this.maxIncrementalCacheSize}); evicting oldest entry: ${oldestKey}`);
+          }
+          this._incrementalCache.delete(oldestKey);
+        }
+        if (this._incrementalCache.has(inc.cacheKey)) {
+          this._incrementalCache.delete(inc.cacheKey);
+        }
+        this._incrementalCache.set(inc.cacheKey, { state: snap, prefixFrames, D });
+        prefixStateCaptured = true;
+      }
+    }
+    if (perfEnabled) {
+      tDecode = performance.now() - decStartTime;
+    }
+    let tokenStart;
+    if (perfEnabled) tokenStart = performance.now();
+    const text = this._normalizer(this.tokenizer.decode(ids));
+    if (perfEnabled) tToken = performance.now() - tokenStart;
+    if (!returnTimestamps && !returnConfidences) {
+      if (perfEnabled) {
+        const total = performance.now() - t0;
+        const rtf = audioDur / (total / 1e3);
+        console.log(`[Perf] RTF: ${rtf.toFixed(2)}x (audio ${audioDur.toFixed(2)} s, time ${(total / 1e3).toFixed(2)} s)`);
+        console.table({ Preprocess: `${tPreproc.toFixed(1)} ms`, Encode: `${tEncode.toFixed(1)} ms`, Decode: `${tDecode.toFixed(1)} ms`, Tokenize: `${tToken.toFixed(1)} ms`, Total: `${total.toFixed(1)} ms` });
+      }
+      const metrics = perfEnabled ? {
+        preprocess_ms: +tPreproc.toFixed(1),
+        encode_ms: +tEncode.toFixed(1),
+        decode_ms: +tDecode.toFixed(1),
+        tokenize_ms: +tToken.toFixed(1),
+        total_ms: +(performance.now() - t0).toFixed(1),
+        rtf: +(audioDur / ((performance.now() - t0) / 1e3)).toFixed(2),
+        preprocessor_backend: preprocessorPath,
+        mel_cache: melCacheInfo?.cached ? {
+          cached_frames: melCacheInfo.cachedFrames,
+          new_frames: melCacheInfo.newFrames
+        } : null
+      } : null;
+      const result2 = { utterance_text: text, words: [], metrics, is_final: !previousDecoderState };
+      if (returnDecoderState) {
+        result2.decoderState = this._snapshotDecoderState(decoderState);
+      }
+      if (returnTokenIds) {
+        result2.tokenIds = ids.slice();
+      }
+      if (returnFrameIndices) {
+        result2.frameIndices = tokenFrameIndices.slice();
+      }
+      if (returnLogProbs) {
+        result2.logProbs = tokenLogProbs.slice();
+      }
+      if (returnTdtSteps) {
+        result2.tdtSteps = tokenTdtSteps.slice();
+      }
+      this._disposeDecoderState(decoderState, previousDecoderState);
+      return result2;
+    }
+    const words = [];
+    const tokensDetailed = [];
+    let currentWord = "", wordStart = 0, wordEnd = 0;
+    let wordConfs = [];
+    ids.forEach((tokId, i) => {
+      const raw = this.tokenizer.id2token[tokId];
+      if (raw === this.tokenizer.blankToken) return;
+      const isWordStart = raw.startsWith("▁");
+      const cleanTok = isWordStart ? raw.slice(1) : raw;
+      const ts2 = tokenTimes[i] || [null, null];
+      const conf = tokenConfs[i];
+      const tokEntry = { token: cleanTok, raw_token: raw, is_word_start: isWordStart };
+      if (returnTimestamps) {
+        tokEntry.start_time = +ts2[0].toFixed(3);
+        tokEntry.end_time = +ts2[1].toFixed(3);
+      }
+      if (returnConfidences) tokEntry.confidence = +conf.toFixed(4);
+      tokensDetailed.push(tokEntry);
+      if (isWordStart) {
+        if (currentWord) {
+          const avg = wordConfs.length ? wordConfs.reduce((a, b) => a + b, 0) / wordConfs.length : 0;
+          words.push({ text: currentWord, start_time: +wordStart.toFixed(3), end_time: +wordEnd.toFixed(3), confidence: +avg.toFixed(4) });
+        }
+        currentWord = cleanTok;
+        if (returnTimestamps) {
+          wordStart = ts2[0];
+          wordEnd = ts2[1];
+        }
+        wordConfs = returnConfidences ? [conf] : [];
+      } else {
+        currentWord += cleanTok;
+        if (returnTimestamps) wordEnd = ts2[1];
+        if (returnConfidences) wordConfs.push(conf);
+      }
+    });
+    if (currentWord) {
+      const avg = wordConfs.length ? wordConfs.reduce((a, b) => a + b, 0) / wordConfs.length : 0;
+      words.push({ text: currentWord, start_time: +wordStart.toFixed(3), end_time: +wordEnd.toFixed(3), confidence: +avg.toFixed(4) });
+    }
+    const avgWordConf = words.length && returnConfidences ? words.reduce((a, b) => a + b.confidence, 0) / words.length : null;
+    const avgTokenConf = tokensDetailed.length && returnConfidences ? tokensDetailed.reduce((a, b) => a + (b.confidence || 0), 0) / tokensDetailed.length : null;
+    if (perfEnabled) {
+      const total = performance.now() - t0;
+      const rtf = audioDur / (total / 1e3);
+      console.log(`[Perf] RTF: ${rtf.toFixed(2)}x (audio ${audioDur.toFixed(2)} s, time ${(total / 1e3).toFixed(2)} s)`);
+      console.table({ Preprocess: `${tPreproc.toFixed(1)} ms`, Encode: `${tEncode.toFixed(1)} ms`, Decode: `${tDecode.toFixed(1)} ms`, Tokenize: `${tToken.toFixed(1)} ms`, Total: `${total.toFixed(1)} ms` });
+    }
+    const frameConfs = Array.from(frameConfidenceStats.entries()).sort((a, b) => a[0] - b[0]).map(([, stats]) => stats.sum / stats.count);
+    const result = {
+      utterance_text: text,
+      words,
+      tokens: tokensDetailed,
+      confidence_scores: returnConfidences ? {
+        token: tokenConfs.map((c) => +c.toFixed(4)),
+        token_avg: +avgTokenConf?.toFixed(4),
+        word: words.map((w) => w.confidence),
+        word_avg: +avgWordConf?.toFixed(4),
+        frame: frameConfs.map((f) => +f.toFixed(4)),
+        frame_avg: frameConfs.length ? +(frameConfs.reduce((a, b) => a + b, 0) / frameConfs.length).toFixed(4) : null,
+        overall_log_prob: +overallLogProb.toFixed(6)
+      } : { overall_log_prob: null, frame: null, frame_avg: null },
+      metrics: perfEnabled ? {
+        preprocess_ms: +tPreproc.toFixed(1),
+        encode_ms: +tEncode.toFixed(1),
+        decode_ms: +tDecode.toFixed(1),
+        tokenize_ms: +tToken.toFixed(1),
+        total_ms: +(performance.now() - t0).toFixed(1),
+        rtf: +(audioDur / ((performance.now() - t0) / 1e3)).toFixed(2),
+        preprocessor_backend: preprocessorPath,
+        mel_cache: melCacheInfo?.cached ? {
+          cached_frames: melCacheInfo.cachedFrames,
+          new_frames: melCacheInfo.newFrames
+        } : null
+      } : null,
+      is_final: !inc && !previousDecoderState
+      // mark non-final when incremental or streaming mode
+    };
+    if (returnDecoderState) {
+      result.decoderState = this._snapshotDecoderState(decoderState);
+    }
+    if (returnTokenIds) {
+      result.tokenIds = ids.slice();
+    }
+    if (returnFrameIndices) {
+      result.frameIndices = tokenFrameIndices.slice();
+    }
+    if (returnLogProbs) {
+      result.logProbs = tokenLogProbs.map((lp) => +lp.toFixed(6));
+    }
+    if (returnTdtSteps) {
+      result.tdtSteps = tokenTdtSteps.slice();
+    }
+    this._disposeDecoderState(decoderState, previousDecoderState);
+    return result;
+  }
+  /**
+   * Create a stateful streaming transcriber for this model.
+   * This provides a convenient API for processing sequential audio chunks
+   * without manually wiring decoder-state handoff between calls.
+   * For overlapping windows that require dedupe/stitching, use
+   * app-side merge logic suited to your overlap strategy.
+   * 
+   * @param {Object} opts - Streaming options
+   * @param {number} opts.chunkDuration - Expected chunk duration in seconds (for timestamp calculation)
+   * @param {boolean} opts.returnTimestamps - Include timestamps in output
+   * @param {boolean} opts.returnConfidences - Include confidence scores
+   * @returns {StatefulStreamingTranscriber}
+   */
+  createStreamingTranscriber(opts = {}) {
+    return new StatefulStreamingTranscriber(this, opts);
+  }
+  /**
+   * Transcribe long-form audio with sentence-aware windowing and chunk assembly.
+   * This is intended for full recordings where a single `transcribe()` call is
+   * less convenient than a built-in windowing helper.
+   *
+   * @param {Float32Array|Float64Array} audio - Full audio buffer.
+   * @param {number} sampleRate - Sample rate (default 16000).
+   * @param {Object} opts - Long-audio transcription options.
+   * @returns {Promise<{ text: string, words?: Array<{ text: string, start_time: number, end_time: number, confidence?: number }>, chunks?: Array<{ text: string, timestamp: [number, number] }> }>}
+   */
+  async transcribeLongAudio(audio, sampleRate = 16e3, opts = {}) {
+    return transcribeLongAudioWithChunks(this, audio, sampleRate, opts);
+  }
+  /**
+   * Stop ORT profiling (if enabled) for all sessions and print a quick summary
+   * of time spent on GPU (WebGPU) vs CPU (WASM) kernels. Returns the parsed
+   * summary object for further inspection.
+   * @returns {Object<string, {gpu_us: number, cpu_us: number, total_us: number}>|null} Parsed profile summary keyed by profile filename.
+   */
+  endProfiling() {
+    try {
+      this.encoderSession?.endProfiling();
+    } catch (e) {
+    }
+    try {
+      this.joinerSession?.endProfiling();
+    } catch (e) {
+    }
+    const FS = this.ort?.env?.wasm?.FS;
+    if (!FS) {
+      console.warn("[Parakeet] Profiling FS not accessible");
+      return null;
+    }
+    const files = FS.readdir("/tmp").filter((f) => f.startsWith("profile_") && f.endsWith(".json"));
+    if (!files.length) {
+      console.warn("[Parakeet] No profiling files found. Was profiling enabled?");
+      return null;
+    }
+    const summary = {};
+    for (const file of files) {
+      try {
+        const txt = FS.readFile("/tmp/" + file, { encoding: "utf8" });
+        const events = JSON.parse(txt);
+        let gpu = 0, cpu = 0;
+        for (const ev of events) {
+          if (ev.cat === "Node") {
+            const prov = ev.args?.provider;
+            if (prov === "webgpu") gpu += ev.dur;
+            else if (prov) cpu += ev.dur;
+          }
+        }
+        summary[file] = { gpu_us: gpu, cpu_us: cpu, total_us: gpu + cpu };
+      } catch (err2) {
+        console.warn("[Parakeet] Failed to parse profile file", file, err2);
+      }
+    }
+    console.table(summary);
+    return summary;
+  }
+}
+class StatefulStreamingTranscriber {
+  /**
+   * Create a streaming transcriber.
+   * @param {ParakeetModel} model - The Parakeet model to use
+   * @param {Object} opts - Options
+   * @param {boolean} opts.returnTimestamps - Include timestamps (default: true)
+   * @param {boolean} opts.returnConfidences - Include confidence scores (default: false)
+   * @param {boolean} opts.returnTokenIds - Include raw token IDs (default: false)
+   * @param {number} opts.sampleRate - Audio sample rate (default: 16000)
+   * @param {boolean} opts.debug - Enable debug logging (default: false)
+   */
+  constructor(model, opts = {}) {
+    this.model = model;
+    this.opts = {
+      returnTimestamps: opts.returnTimestamps ?? true,
+      returnConfidences: opts.returnConfidences ?? false,
+      returnTokenIds: opts.returnTokenIds ?? false,
+      sampleRate: opts.sampleRate ?? 16e3,
+      debug: opts.debug ?? false
+    };
+    this._decoderState = null;
+    this._currentOffset = 0;
+    this._totalWords = [];
+    this._totalTokenIds = [];
+    this._chunkCount = 0;
+    this._isFinalized = false;
+    this._metrics = {
+      preprocess_ms: 0,
+      encode_ms: 0,
+      decode_ms: 0,
+      tokenize_ms: 0,
+      total_ms: 0,
+      cached_frames: 0,
+      new_frames: 0
+    };
+    this._hasMetrics = false;
+    this._hasMelCacheMetrics = false;
+  }
+  _accumulateMetrics(metrics) {
+    if (!metrics || typeof metrics !== "object") {
+      return;
+    }
+    this._hasMetrics = true;
+    for (const key of ["preprocess_ms", "encode_ms", "decode_ms", "tokenize_ms", "total_ms"]) {
+      if (typeof metrics[key] === "number" && Number.isFinite(metrics[key])) {
+        this._metrics[key] += metrics[key];
+      }
+    }
+    if (metrics.mel_cache && typeof metrics.mel_cache === "object") {
+      this._hasMelCacheMetrics = true;
+      if (typeof metrics.mel_cache.cached_frames === "number" && Number.isFinite(metrics.mel_cache.cached_frames)) {
+        this._metrics.cached_frames += metrics.mel_cache.cached_frames;
+      }
+      if (typeof metrics.mel_cache.new_frames === "number" && Number.isFinite(metrics.mel_cache.new_frames)) {
+        this._metrics.new_frames += metrics.mel_cache.new_frames;
+      }
+    }
+  }
+  _getCumulativeMetrics() {
+    if (!this._hasMetrics) {
+      return null;
+    }
+    const total_ms = this._metrics.total_ms > 0 ? this._metrics.total_ms : this._metrics.preprocess_ms + this._metrics.encode_ms + this._metrics.decode_ms + this._metrics.tokenize_ms;
+    const metrics = {
+      preprocess_ms: this._metrics.preprocess_ms,
+      encode_ms: this._metrics.encode_ms,
+      decode_ms: this._metrics.decode_ms,
+      tokenize_ms: this._metrics.tokenize_ms,
+      total_ms,
+      rtf: total_ms > 0 ? this._currentOffset / (total_ms / 1e3) : 0
+    };
+    if (this._hasMelCacheMetrics) {
+      metrics.mel_cache = {
+        cached_frames: this._metrics.cached_frames,
+        new_frames: this._metrics.new_frames
+      };
+    }
+    return metrics;
+  }
+  /**
+   * Process an audio chunk and return the cumulative transcription.
+   * 
+   * @param {Float32Array} audio - Audio samples (16kHz mono PCM)
+   * @returns {Promise<Object>} Transcription result with cumulative text and words
+   */
+  async processChunk(audio) {
+    if (this._isFinalized) {
+      throw new Error("Streamer is finalized. Create a new instance to process more audio.");
+    }
+    const chunkDuration = audio.length / this.opts.sampleRate;
+    const result = await this.model.transcribe(audio, this.opts.sampleRate, {
+      returnTimestamps: this.opts.returnTimestamps,
+      returnConfidences: this.opts.returnConfidences,
+      returnTokenIds: this.opts.returnTokenIds,
+      previousDecoderState: this._decoderState,
+      returnDecoderState: true,
+      timeOffset: this._currentOffset
+    });
+    this._decoderState = result.decoderState;
+    this._currentOffset += chunkDuration;
+    this._chunkCount++;
+    this._accumulateMetrics(result.metrics);
+    if (result.words && result.words.length > 0) {
+      this._totalWords.push(...result.words);
+    }
+    if (this.opts.returnTokenIds && result.tokenIds) {
+      this._totalTokenIds.push(...result.tokenIds);
+    }
+    if (this.opts.debug) {
+      console.log(`[Streamer] Chunk ${this._chunkCount}: "${result.utterance_text}" (${result.words?.length || 0} words, offset: ${this._currentOffset.toFixed(2)}s)`);
+    }
+    return {
+      // Current chunk text
+      chunkText: result.utterance_text,
+      chunkWords: result.words || [],
+      // Cumulative transcript (NO MERGING - just concatenation!)
+      text: this._totalWords.map((w) => w.text).join(" "),
+      words: this._totalWords.slice(),
+      // Metadata
+      totalDuration: this._currentOffset,
+      chunkCount: this._chunkCount,
+      is_final: false,
+      // Optional data
+      ...this.opts.returnTokenIds ? { tokenIds: this._totalTokenIds.slice() } : {},
+      ...this.opts.returnConfidences && result.confidence_scores ? { confidence_scores: result.confidence_scores } : {},
+      metrics: this._getCumulativeMetrics()
+    };
+  }
+  /**
+   * Finalize the streaming session and return the complete transcript.
+   * After calling finalize(), no more chunks can be processed.
+   * 
+   * @returns {Object} Final transcription result
+   */
+  finalize() {
+    this._isFinalized = true;
+    return {
+      text: this._totalWords.map((w) => w.text).join(" "),
+      words: this._totalWords.slice(),
+      totalDuration: this._currentOffset,
+      chunkCount: this._chunkCount,
+      is_final: true,
+      ...this.opts.returnTokenIds ? { tokenIds: this._totalTokenIds.slice() } : {},
+      metrics: this._getCumulativeMetrics()
+    };
+  }
+  /**
+   * Reset the streamer to process a new audio stream.
+   * @returns {void}
+   */
+  reset() {
+    this._decoderState = null;
+    this._currentOffset = 0;
+    this._totalWords = [];
+    this._totalTokenIds = [];
+    this._chunkCount = 0;
+    this._isFinalized = false;
+    this._metrics = {
+      preprocess_ms: 0,
+      encode_ms: 0,
+      decode_ms: 0,
+      tokenize_ms: 0,
+      total_ms: 0,
+      cached_frames: 0,
+      new_frames: 0
+    };
+    this._hasMetrics = false;
+    this._hasMelCacheMetrics = false;
+  }
+  /**
+   * Get current state for inspection/debugging.
+   * @returns {{hasDecoderState: boolean, currentOffset: number, wordCount: number, chunkCount: number, isFinalized: boolean}}
+   */
+  getState() {
+    return {
+      hasDecoderState: this._decoderState !== null,
+      currentOffset: this._currentOffset,
+      wordCount: this._totalWords.length,
+      chunkCount: this._chunkCount,
+      isFinalized: this._isFinalized
+    };
+  }
+}
+const STUDIO_GPU_SECONDS = {
+  rumble: 20,
+  "parakeet-tdt": 60,
+  cohere: 60
+};
+const STUDIO_CPU_SECONDS = 20;
+const PRELOAD_SECONDS = 15;
+function limitFor(profile, family2, gpu) {
+  if (profile === "preload") return PRELOAD_SECONDS;
+  return gpu ? STUDIO_GPU_SECONDS[family2] : STUDIO_CPU_SECONDS;
+}
+function batchMaxUtteranceSeconds(family2, profile, gpu, requestedSeconds) {
+  const limit = limitFor(profile, family2, gpu);
+  if (requestedSeconds === void 0 || !Number.isFinite(requestedSeconds) || requestedSeconds <= 0) {
+    return limit;
+  }
+  return Math.min(requestedSeconds, limit);
+}
+function totalSamples(queued, incoming) {
+  let total = incoming;
+  for (const job of queued) total += job.samples;
+  return total;
+}
+function selectDecodeEviction(queued, incomingSamples, budget, batch = false) {
+  if (batch || queued.length === 0) return -1;
+  const total = totalSamples(queued, incomingSamples);
+  if (total <= budget.softSamples) return -1;
+  const oldest = (predicate) => {
+    for (let index = 0; index < queued.length; index += 1) {
+      if (predicate(queued[index])) return index;
+    }
+    return -1;
+  };
+  const partial = oldest((job) => job.kind === "interim");
+  if (partial >= 0) return partial;
+  const correction = oldest((job) => job.kind === "final" && job.hasText);
+  if (correction >= 0) return correction;
+  if (total > budget.hardSamples) return oldest((job) => job.kind === "final");
+  return -1;
+}
+const LIVE_MAX_UTTERANCE_SECONDS = 10;
+const DEFAULT_SEGMENTATION = {
+  // Measured on 12 real Japanese clips through the live pipeline with a music
+  // bed: 0.2/0.15 recovered quiet onsets the stock 0.3/0.2 cut off, moved the
+  // first interim ~50 ms earlier and lowered interim churn (0.23 -> 0.17).
+  // Silero's stock 0.5 is too strict for tab audio; 0.5 also lost the first
+  // words of quiet speech. Re-checked against Silero v6.3: 0.2/0.15 still gave
+  // the same rows and CER as the neighbouring values, so they stay.
+  startThreshold: 0.2,
+  // Keep hysteresis below the start threshold so weak consonants do not end a
+  // line, but not so low that BGM/noise tails keep it open (0.1 measured worse
+  // churn, 0.3 fragmented short lines).
+  continueThreshold: 0.15,
+  // Real-video check (66 subtitle-referenced anime/drama clips): 0.4 s dropped
+  // four short or quiet lines with no final at all; 0.2 s recovered two and
+  // lowered live CER 0.176 -> 0.155, while music-only and silence clips still
+  // produced nothing. 0.1 s and 0 changed nothing further. Silero v6.3 raises
+  // the floor for short bursts: a 0.22 s crying burst now formed a garbage
+  // line, while 0.25 s drops it and still keeps the 0.8 s quiet clip.
+  minSpeechSamples: 0.25 * 16e3,
+  // Measured on 12 Japanese clips through the live pipeline: CER 0.268 at
+  // 0.4 s, 0.254 at 0.6 s, 0.239 at 0.8 s, 0.215 at 1.0 s, and interim churn
+  // bottomed at 0.8 s (0.05). 1.0 s buys little more CER for another 200 ms
+  // after speech stops, so 0.8 s is the balance. A shorter threshold keeps
+  // less context (0.3 s fragmented short lines; CER 0.285). Real-video check:
+  // 0.4/0.6/0.8 s gave the same live CER and line count, so 0.8 s is kept for
+  // the cleaner app/TTS result rather than for a measured real-video gain.
+  // Silero v6.3's faster end-of-speech detection already trims the model's
+  // own delay; 0.6 s matched 0.8 s on clean speech but fragmented more with a
+  // music bed, so the 0.8 s wall-clock wait is kept.
+  endSilenceSamples: 0.8 * 16e3,
+  // About four Silero frames. Shorter dips are usually stop consonants inside
+  // a word, not the silence a subtitle line should change on.
+  minPauseSamples: 0.12 * 16e3,
+  // A line cut needs a real breath, not a word gap. 0.12 s split
+  // "extraordinary" into "extreme" + "extraordinary" on the TED clip.
+  maxUtterancePauseSamples: 0.3 * 16e3,
+  preSpeechSamples: 0.3 * 16e3,
+  trailingPadSamples: 0.15 * 16e3,
+  // Bounds how long one live caption line can stay open during wall-to-wall
+  // speech. 6 s matched timed-text guides but split continuous Japanese and
+  // real-English speech, costing CER; the measured 10 s cap recovers it.
+  // The live overlay draws the newest final complete, so a long English line
+  // can wrap to 3-4 rows.
+  maxUtteranceSamples: LIVE_MAX_UTTERANCE_SECONDS * 16e3,
+  // A hard cut at exactly the cap lands mid-word on podcasts and continuous
+  // narration. Run up to 1.5 s longer until at least a cue pause appears.
+  maxUtteranceOverrunSamples: 1.5 * 16e3,
+  softOverrunCut: false,
+  // Disabled for live and Studio. Prepared video captions pass the same
+  // values explicitly through the batch init message.
+  startupSamples: 0,
+  startupMaxUtteranceSamples: 6 * 16e3,
+  startupMaxUtteranceOverrunSamples: 1.5 * 16e3
+};
+class SpeechSegmenter {
+  config;
+  emit;
+  /** Circular buffer of audio that arrived before speech started. */
+  ring;
+  ringWrite = 0;
+  ringCount = 0;
+  current = new Float32Array(0);
+  currentLength = 0;
+  /** Best cut point in the overrun tail, when no pause arrives in time. */
+  overrunCut = null;
+  /** Absolute sample where `current` begins in the source stream. */
+  currentStartSample = 0;
+  /** Absolute sample of the first speech frame, before any pre-speech pad. */
+  firstSpeechAt = 0;
+  /** Total analysis-frame samples fed since the stream started. */
+  streamSamples = 0;
+  speaking = false;
+  silenceSamples = 0;
+  speechSamples = 0;
+  lastSpeechAt = 0;
+  probabilitySum = 0;
+  probabilityFrames = 0;
+  /** Absolute resume positions of pauses inside the open utterance. */
+  pauseSamples = [];
+  /** Parallel to `pauseSamples`: absolute position where each pause began. */
+  pauseStarts = [];
+  /** Parallel to `pauseSamples`: speech samples collected before the pause. */
+  pauseSpeechSamples = [];
+  constructor(config, emit) {
+    this.config = config;
+    this.emit = emit;
+    this.ring = new Float32Array(Math.max(config.preSpeechSamples, 1));
+  }
+  /** Total samples fed into the segmenter, for progress and diagnostics. */
+  get processedSamples() {
+    return this.streamSamples;
+  }
+  /** Feed one analysis frame (fixed size, for Silero 512 samples at 16 kHz). */
+  feedFrame(frame, probability) {
+    const frameStart = this.streamSamples;
+    this.streamSamples += frame.length;
+    const isSpeech = this.speaking ? probability >= this.config.continueThreshold : probability >= this.config.startThreshold;
+    if (!this.speaking) {
+      if (!isSpeech) {
+        this.writeRing(frame);
+        return;
+      }
+      this.speaking = true;
+      this.silenceSamples = 0;
+      this.firstSpeechAt = frameStart;
+      this.currentStartSample = Math.max(0, frameStart - this.ringCount);
+      this.appendRaw(this.readRing());
+    }
+    this.append(frame, probability);
+    if (isSpeech) {
+      if (this.silenceSamples >= this.config.minPauseSamples) {
+        this.pauseSamples.push(frameStart);
+        this.pauseStarts.push(frameStart - this.silenceSamples);
+        this.pauseSpeechSamples.push(this.speechSamples);
+      }
+      this.silenceSamples = 0;
+      this.speechSamples += frame.length;
+      this.lastSpeechAt = this.currentLength;
+    } else {
+      this.silenceSamples += frame.length;
+    }
+    if (this.silenceSamples >= this.config.endSilenceSamples) {
+      this.emitCurrent(false);
+      return;
+    }
+    if (this.currentLength >= this.currentCap()) {
+      if (this.config.softOverrunCut === true && !this.inStartupWindow()) {
+        this.recordOverrunCut(probability);
+      }
+      this.cutAtMax();
+    }
+  }
+  /** Emits whatever is buffered (capture is stopping). */
+  flush() {
+    if (this.speaking) this.emitCurrent(false);
+  }
+  /** True while an utterance is being collected. */
+  get active() {
+    return this.speaking;
+  }
+  /** Samples collected for the utterance in progress (0 when idle). */
+  get bufferedSamples() {
+    return this.currentLength;
+  }
+  /**
+   * Absolute stream sample where speech in the open utterance began, or null
+   * when nothing is waiting on a caption. Prepared playback uses this to pause
+   * before it reaches a line the engine has heard but not written yet.
+   */
+  get pendingSpeechStart() {
+    return this.speaking && this.speechSamples > 0 ? this.firstSpeechAt : null;
+  }
+  /**
+   * Copy of the utterance in progress, for interim decoding. Does not end the
+   * utterance; trailing audio is trimmed exactly like a final emission.
+   */
+  snapshot() {
+    if (!this.speaking || this.currentLength === 0) return null;
+    const end = Math.min(
+      this.currentLength,
+      this.lastSpeechAt + this.config.trailingPadSamples
+    );
+    const length = Math.max(end, 0);
+    return {
+      audio: this.current.slice(0, length),
+      meanProbability: this.probabilityFrames > 0 ? this.probabilitySum / this.probabilityFrames : 0,
+      startSample: this.currentStartSample,
+      endSample: this.currentStartSample + length,
+      speechStartSample: this.firstSpeechAt,
+      speechEndSample: this.currentStartSample + this.lastSpeechAt,
+      pauseSamples: this.pauseSamples.slice()
+    };
+  }
+  /** True while the open utterance started inside the post-reset startup window. */
+  inStartupWindow() {
+    const startup = this.config.startupSamples ?? 0;
+    return startup > 0 && this.currentStartSample < startup;
+  }
+  /** Line cap for the open utterance: short during startup, long afterwards. */
+  currentCap() {
+    return this.inStartupWindow() ? this.config.startupMaxUtteranceSamples ?? this.config.maxUtteranceSamples : this.config.maxUtteranceSamples;
+  }
+  currentOverrun() {
+    return this.inStartupWindow() ? this.config.startupMaxUtteranceOverrunSamples ?? this.config.maxUtteranceOverrunSamples : this.config.maxUtteranceOverrunSamples;
+  }
+  /**
+   * Ends the open line once the cap is reached. If a completed pause is in
+   * the buffer, split there: the first line ends at the speech before the
+   * pause and the post-pause audio becomes the start of the next line. This
+   * keeps lines near the target instead of cutting mid-word. With no pause,
+   * run into the overrun. Prepared captions with `softOverrunCut` cut at the
+   * quietest frame seen there instead of chopping at an arbitrary sample; a
+   * fully voiced overrun or a mode without the option falls back to the hard
+   * cut.
+   */
+  cutAtMax() {
+    const cap = this.currentCap();
+    const overrun = this.currentOverrun();
+    const minSplit = Math.max(this.config.minSpeechSamples, cap / 2);
+    for (let i = this.pauseSamples.length - 1; i >= 0; i--) {
+      const splitEnd = this.pauseStarts[i] - this.currentStartSample;
+      const resume = this.pauseSamples[i] - this.currentStartSample;
+      if (resume <= 0 || resume > this.currentLength) continue;
+      if (splitEnd < minSplit) continue;
+      if (resume - splitEnd < this.config.maxUtterancePauseSamples) continue;
+      this.emitAtPause(i);
+      return;
+    }
+    if (this.currentLength >= cap + overrun) {
+      const cut = this.overrunCut;
+      if (this.config.softOverrunCut === true && !this.inStartupWindow() && cut !== null && cut.probability < this.config.continueThreshold) {
+        this.emitAtCut(cut);
+      } else {
+        this.emitCurrent(true);
+      }
+    }
+  }
+  /**
+   * Remembers the quietest frame once the open utterance is past its full cap
+   * (prepared captions only). A dip below the continue threshold is a word
+   * gap, breath or short pause: a much better cut point than the exact overrun
+   * edge, which lands mid-word in continuous speech.
+   */
+  recordOverrunCut(probability) {
+    const best = this.overrunCut;
+    if (best !== null && probability >= best.probability) return;
+    this.overrunCut = {
+      end: this.currentLength,
+      probability,
+      speechSamples: this.speechSamples,
+      frames: this.probabilityFrames,
+      sum: this.probabilitySum,
+      lastSpeechAt: this.lastSpeechAt
+    };
+  }
+  /**
+   * Splits at a quiet frame in the overrun: emits the speech before the cut
+   * and carries the audio after it into the continuation, like emitAtPause.
+   */
+  emitAtCut(cut) {
+    const oldLength = this.currentLength;
+    const oldFrames = this.probabilityFrames;
+    const oldSum = this.probabilitySum;
+    const oldSpeechSamples = this.speechSamples;
+    const oldLastSpeechAt = this.lastSpeechAt;
+    const oldStartSample = this.currentStartSample;
+    const cutEnd = Math.max(0, Math.min(oldLength, cut.end));
+    const audioEnd = Math.max(
+      0,
+      Math.min(cutEnd, cut.lastSpeechAt + this.config.trailingPadSamples)
+    );
+    const audio = this.current.slice(0, audioEnd);
+    const keep = cut.speechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    if (keep) {
+      this.emit({
+        audio,
+        meanProbability: cut.frames > 0 ? cut.sum / cut.frames : 0,
+        startSample: oldStartSample,
+        endSample: oldStartSample + audio.length,
+        speechStartSample: this.firstSpeechAt,
+        speechEndSample: oldStartSample + cut.lastSpeechAt,
+        pauseSamples: this.pauseSamples.filter(
+          (sample) => sample > oldStartSample && sample <= oldStartSample + audioEnd
+        )
+      });
+    }
+    this.current.copyWithin(0, cutEnd, oldLength);
+    this.currentLength = oldLength - cutEnd;
+    this.currentStartSample = oldStartSample + cutEnd;
+    this.firstSpeechAt = this.currentStartSample;
+    this.lastSpeechAt = Math.max(0, oldLastSpeechAt - cutEnd);
+    this.speechSamples = Math.max(0, oldSpeechSamples - cut.speechSamples);
+    this.probabilityFrames = Math.max(0, oldFrames - cut.frames);
+    this.probabilitySum = Math.max(0, oldSum - cut.sum);
+    this.silenceSamples = Math.min(this.silenceSamples, this.currentLength);
+    this.speaking = true;
+    this.overrunCut = null;
+    const pauses = [];
+    const starts = [];
+    const speech = [];
+    for (let i = 0; i < this.pauseSamples.length; i++) {
+      if (this.pauseSamples[i] <= this.currentStartSample) continue;
+      pauses.push(this.pauseSamples[i]);
+      starts.push(this.pauseStarts[i]);
+      speech.push(Math.max(0, this.pauseSpeechSamples[i] - cut.speechSamples));
+    }
+    this.pauseSamples = pauses;
+    this.pauseStarts = starts;
+    this.pauseSpeechSamples = speech;
+  }
+  /** Emits the pre-pause part and keeps the post-pause audio buffered. */
+  emitAtPause(index) {
+    const oldLength = this.currentLength;
+    const oldFrames = this.probabilityFrames;
+    const meanProbability = oldFrames > 0 ? this.probabilitySum / oldFrames : 0;
+    const splitEnd = this.pauseStarts[index] - this.currentStartSample;
+    const resume = this.pauseSamples[index] - this.currentStartSample;
+    const end = Math.min(
+      oldLength,
+      Math.max(0, splitEnd + this.config.trailingPadSamples)
+    );
+    const audio = this.current.slice(0, end);
+    const firstSpeechSamples = this.pauseSpeechSamples[index];
+    const keep = firstSpeechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    if (keep) {
+      const startSample = this.currentStartSample;
+      this.emit({
+        audio,
+        meanProbability,
+        startSample,
+        endSample: startSample + audio.length,
+        speechStartSample: this.firstSpeechAt,
+        speechEndSample: startSample + splitEnd,
+        pauseSamples: this.pauseSamples.slice(0, index)
+      });
+    }
+    this.current.copyWithin(0, resume, oldLength);
+    this.currentLength = oldLength - resume;
+    this.currentStartSample += resume;
+    this.firstSpeechAt = this.currentStartSample;
+    this.speechSamples = Math.max(0, this.speechSamples - firstSpeechSamples);
+    this.lastSpeechAt = Math.max(0, this.lastSpeechAt - resume);
+    this.pauseSamples = this.pauseSamples.slice(index + 1);
+    this.pauseStarts = this.pauseStarts.slice(index + 1);
+    this.pauseSpeechSamples = this.pauseSpeechSamples.slice(index + 1);
+    const retainedFraction = oldLength > 0 ? this.currentLength / oldLength : 0;
+    this.probabilityFrames = Math.max(1, Math.round(oldFrames * retainedFraction));
+    this.probabilitySum = meanProbability * this.probabilityFrames;
+    this.overrunCut = null;
+  }
+  emitCurrent(cut) {
+    const end = Math.min(
+      this.currentLength,
+      this.lastSpeechAt + this.config.trailingPadSamples
+    );
+    const audio = this.current.slice(0, Math.max(end, 0));
+    const meanProbability = this.probabilityFrames > 0 ? this.probabilitySum / this.probabilityFrames : 0;
+    const keep = this.speechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    const startSample = this.currentStartSample;
+    const speechStartSample = this.firstSpeechAt;
+    const speechEndSample = this.currentStartSample + this.lastSpeechAt;
+    const pauseSamples = this.pauseSamples.slice();
+    this.reset(cut);
+    if (keep) {
+      this.emit({
+        audio,
+        meanProbability,
+        startSample,
+        endSample: startSample + audio.length,
+        speechStartSample,
+        speechEndSample,
+        pauseSamples
+      });
+    }
+  }
+  reset(cut) {
+    this.currentLength = 0;
+    this.currentStartSample = this.streamSamples;
+    this.silenceSamples = 0;
+    this.speechSamples = 0;
+    this.lastSpeechAt = 0;
+    this.probabilitySum = 0;
+    this.probabilityFrames = 0;
+    this.pauseSamples = [];
+    this.pauseStarts = [];
+    this.pauseSpeechSamples = [];
+    this.overrunCut = null;
+    this.speaking = cut;
+    this.firstSpeechAt = this.streamSamples;
+    if (cut) this.ringCount = 0;
+  }
+  append(frame, probability) {
+    this.ensureCapacity(frame.length);
+    this.current.set(frame, this.currentLength);
+    this.currentLength += frame.length;
+    this.probabilitySum += probability;
+    this.probabilityFrames += 1;
+  }
+  appendRaw(samples) {
+    if (samples.length === 0) return;
+    this.ensureCapacity(samples.length);
+    this.current.set(samples, this.currentLength);
+    this.currentLength += samples.length;
+  }
+  ensureCapacity(extra) {
+    const needed = this.currentLength + extra;
+    if (needed <= this.current.length) return;
+    let capacity = Math.max(this.current.length, 4096);
+    while (capacity < needed) capacity *= 2;
+    const next = new Float32Array(capacity);
+    next.set(this.current.subarray(0, this.currentLength));
+    this.current = next;
+  }
+  writeRing(frame) {
+    const length = this.ring.length;
+    const start = Math.max(0, frame.length - length);
+    for (let i = start; i < frame.length; i++) {
+      this.ring[this.ringWrite] = frame[i];
+      this.ringWrite = (this.ringWrite + 1) % length;
+    }
+    this.ringCount = Math.min(this.ringCount + (frame.length - start), length);
+  }
+  readRing() {
+    const count2 = this.ringCount;
+    this.ringCount = 0;
+    if (count2 === 0) return new Float32Array(0);
+    const length = this.ring.length;
+    const output = new Float32Array(count2);
+    let read = (this.ringWrite - count2 + length) % length;
+    for (let i = 0; i < count2; i++) {
+      output[i] = this.ring[read];
+      read = (read + 1) % length;
+    }
+    return output;
+  }
+}
+const INIT_TIMEOUT_MS = 3e4;
+class VadClient {
+  constructor(worker, timeoutMs) {
+    this.worker = worker;
+    this.timeoutMs = timeoutMs;
+  }
+  pending = /* @__PURE__ */ new Map();
+  nextId = 1;
+  ready = false;
+  failed = false;
+  initTimer = null;
+  initResolve = null;
+  initReject = null;
+  static async create(wasmPaths, timeoutMs) {
+    let worker;
+    try {
+      worker = new Worker(new URL(
+        /* @vite-ignore */
+        "" + new URL("vad-worker-CN88Llws.js", import.meta.url).href,
+        import.meta.url
+      ), {
+        type: "module"
+      });
+    } catch (error) {
+      console.warn("[brevier] could not start the VAD worker", error);
+      return null;
+    }
+    const client = new VadClient(worker, timeoutMs);
+    try {
+      await client.start(wasmPaths);
+      return client;
+    } catch (error) {
+      console.warn("[brevier] Silero VAD worker unavailable; using energy VAD", error);
+      client.dispose();
+      return null;
+    }
+  }
+  /** Speech probability for one 512-sample 16 kHz frame. */
+  score(frame) {
+    if (this.failed || !this.ready) {
+      return Promise.reject(new Error("The voice activity worker is not available."));
+    }
+    const id = this.nextId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        this.fail(new Error("Voice activity detection stopped responding."));
+      }, this.timeoutMs);
+      this.pending.set(id, { resolve, reject, timer });
+      this.worker.postMessage({ type: "frame", id, samples: frame });
+    });
+  }
+  /**
+   * Clears Silero's recurrent state after stale audio is dropped. Posted in
+   * order with frames, so the worker applies it at the same timeline point.
+   */
+  reset() {
+    if (this.failed) return;
+    this.worker.postMessage({ type: "reset" });
+  }
+  dispose() {
+    this.failed = true;
+    if (this.initTimer !== null) clearTimeout(this.initTimer);
+    this.initTimer = null;
+    this.initResolve = null;
+    this.initReject = null;
+    this.rejectPending(new Error("Voice activity detection was stopped."));
+    try {
+      this.worker.terminate();
+    } catch {
+    }
+  }
+  start(wasmPaths) {
+    return new Promise((resolve, reject) => {
+      this.initResolve = resolve;
+      this.initReject = reject;
+      this.initTimer = setTimeout(() => {
+        this.initTimer = null;
+        const failure = new Error("The voice activity model timed out while loading.");
+        this.initReject = null;
+        this.initResolve = null;
+        reject(failure);
+      }, INIT_TIMEOUT_MS);
+      this.worker.onmessage = (event) => {
+        const message = event.data;
+        if (message.type === "ready") {
+          this.ready = true;
+          this.clearInitTimer();
+          this.initReject = null;
+          this.initResolve?.();
+          this.initResolve = null;
+          return;
+        }
+        if (message.type === "probability") {
+          const pending2 = this.pending.get(message.id);
+          if (!pending2) return;
+          this.pending.delete(message.id);
+          clearTimeout(pending2.timer);
+          pending2.resolve(message.probability);
+          return;
+        }
+        this.fail(new Error(message.message));
+      };
+      this.worker.onerror = (event) => {
+        this.fail(new Error(event.message || "The voice activity worker failed."));
+      };
+      this.worker.postMessage({ type: "init", wasmPaths });
+    });
+  }
+  clearInitTimer() {
+    if (this.initTimer !== null) clearTimeout(this.initTimer);
+    this.initTimer = null;
+  }
+  fail(error) {
+    if (this.failed) return;
+    this.failed = true;
+    this.ready = false;
+    this.clearInitTimer();
+    this.initReject?.(error);
+    this.initReject = null;
+    this.initResolve = null;
+    this.rejectPending(error);
+    console.warn("[brevier] the VAD worker failed", error.message);
+  }
+  rejectPending(error) {
+    for (const pending2 of this.pending.values()) {
+      clearTimeout(pending2.timer);
+      pending2.reject(error);
+    }
+    this.pending.clear();
+  }
+}
+function padAudioFrame(samples, length) {
+  const frame = new Float32Array(length);
+  frame.set(samples.subarray(0, length));
+  return frame;
+}
+class StreamingResampler {
+  constructor(inputRate) {
+    this.inputRate = inputRate;
+    this.ratio = inputRate / 16e3;
+  }
+  ratio;
+  /** Input tail that did not fill a whole output sample yet. */
+  buffer = new Float32Array(0);
+  /** Fractional read position in `buffer`, used by non-integer ratios. */
+  position = 0;
+  push(samples) {
+    if (this.inputRate === 16e3 || samples.length === 0) return samples;
+    const merged = new Float32Array(this.buffer.length + samples.length);
+    merged.set(this.buffer);
+    merged.set(samples, this.buffer.length);
+    if (Number.isInteger(this.ratio)) {
+      const length = Math.floor(merged.length / this.ratio);
+      const output2 = new Float32Array(length);
+      for (let i = 0; i < length; i++) {
+        let sum = 0;
+        const start = i * this.ratio;
+        for (let j = 0; j < this.ratio; j++) sum += merged[start + j];
+        output2[i] = sum / this.ratio;
+      }
+      this.buffer = merged.slice(length * this.ratio);
+      return output2;
+    }
+    const output = [];
+    let position = this.position;
+    while (position + 1 < merged.length) {
+      const index = Math.floor(position);
+      const fraction = position - index;
+      const a = merged[index];
+      const b = merged[index + 1];
+      output.push(a + (b - a) * fraction);
+      position += this.ratio;
+    }
+    const consumed = Math.min(Math.floor(position), merged.length);
+    this.buffer = merged.slice(consumed);
+    this.position = position - consumed;
+    return Float32Array.from(output);
+  }
+}
+const TARGET_RMS = 0.06;
+const MAX_GAIN = 15;
+const PEAK_LIMIT = 0.98;
+function normalizeUtterance(audio, options2 = {}) {
+  if (audio.length === 0) return audio;
+  if (options2.enabled === false) return audio;
+  const targetRms = options2.targetRms ?? TARGET_RMS;
+  const maxGain = options2.maxGain ?? MAX_GAIN;
+  const peakLimit = options2.peakLimit ?? PEAK_LIMIT;
+  let sum = 0;
+  let peak = 0;
+  for (let i = 0; i < audio.length; i++) {
+    const sample = audio[i];
+    sum += sample * sample;
+    const magnitude = Math.abs(sample);
+    if (magnitude > peak) peak = magnitude;
+  }
+  const rms = Math.sqrt(sum / audio.length);
+  if (rms < 1e-5 || peak < 1e-5) return audio;
+  let gain = targetRms / rms;
+  if (gain > maxGain) gain = maxGain;
+  if (peak * gain > peakLimit) gain = peakLimit / peak;
+  if (Math.abs(gain - 1) < 0.05) return audio;
+  const output = new Float32Array(audio.length);
+  for (let i = 0; i < audio.length; i++) output[i] = audio[i] * gain;
+  return output;
+}
+const HALLUCINATION_PATTERNS = [
+  /^ご視聴(ありがとうございました|ありがとうございます)[。!！]?$/u,
+  /^チャンネル登録お願いします[。!！]?$/u,
+  /^(thank you for watching|please subscribe|subtitles? by .+|amara\.org.*)$/iu
+];
+function sanitizeTranscript(text, options2 = {}) {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  if (trimmed.replace(/[\s\p{P}\p{S}]/gu, "") === "") return "";
+  const notes = (trimmed.match(/[♪♫♬🎵🎶]/gu) ?? []).length;
+  if (notes >= 3 || notes / trimmed.length > 0.15) return "";
+  if (/(.)\1{7,}/u.test(trimmed)) return "";
+  if (hasRepeatedUnit(trimmed)) return "";
+  const probability = options2.speechProbability ?? 1;
+  if (probability < 0.5 && HALLUCINATION_PATTERNS.some((pattern) => pattern.test(trimmed))) {
+    return "";
+  }
+  if (options2.collapseRepeatedPassages && options2.utteranceSeconds) {
+    return collapseRepeatedPassages(trimmed, options2.utteranceSeconds);
+  }
+  return trimmed;
+}
+const MAX_PASSAGE_CHARS_PER_SECOND = 30;
+function collapseRepeatedPassages(text, utteranceSeconds) {
+  if (!Number.isFinite(utteranceSeconds) || utteranceSeconds <= 0) return text;
+  const maxUnit = Math.min(160, Math.floor(text.length / 4));
+  for (let unit = 20; unit <= maxUnit; unit++) {
+    for (let start = 0; start + unit * 4 <= text.length; start++) {
+      const phrase = text.slice(start, start + unit);
+      if (phrase.trim().length < 12) continue;
+      let repeats = 1;
+      while (text.startsWith(phrase, start + repeats * unit)) repeats++;
+      const repeatedLength = repeats * unit;
+      if (repeats >= 4 && repeatedLength / utteranceSeconds > MAX_PASSAGE_CHARS_PER_SECOND) {
+        return text.slice(0, start + unit) + text.slice(start + repeats * unit);
+      }
+    }
+  }
+  return text;
+}
+function hasRepeatedUnit(text) {
+  const maxUnit = Math.min(12, Math.floor(text.length / 4));
+  for (let unit = 2; unit <= maxUnit; unit++) {
+    for (let start = 0; start + unit * 4 <= text.length; start++) {
+      const unitText = text.slice(start, start + unit);
+      let repeats = 1;
+      while (text.startsWith(unitText, start + repeats * unit)) {
+        repeats++;
+        if (repeats >= 4) return true;
+      }
+    }
+  }
+  return false;
+}
+const SAMPLE_RATE = 16e3;
+const VAD_FRAME_SAMPLES = 512;
+const VAD_CONTEXT_SAMPLES = 64;
+const VAD_MODEL_ID = "silero-vad";
+const ENERGY_SPEECH_RMS = 5e-3;
+const MIN_MEAN_PROBABILITY = 0.05;
+const INTERIM_DEFAULTS = {
+  rumble: { first: 2, step: 2.5 },
+  "parakeet-tdt": { first: 0.8, step: 1.2 },
+  cohere: { first: 1.5, step: 2 }
+};
+const DECODE_TIMEOUT_MS = 25e3;
+const CPU_DECODE_TIMEOUT_MS = 12e4;
+const BATCH_DECODE_TIMEOUT_MS = 12e4;
+const VAD_TIMEOUT_MS = 1e4;
+const VAD_RETRY_MS = 3e4;
+const MAX_PENDING_SECONDS = 120;
+const DECODE_SOFT_BUDGET_SAMPLES = 30 * SAMPLE_RATE;
+const DECODE_HARD_BUDGET_SAMPLES = 60 * SAMPLE_RATE;
+const MAX_QUEUED_LAG_MS = 12e3;
+const MAX_DECODE_LAG_MS = 8e3;
+const LIVE_GPU_DUTY = 0.5;
+class EngineStallError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "EngineStallError";
+  }
+}
+let rumble = null;
+let tdt = null;
+let cohere = null;
+let language;
+let family = "rumble";
+let label = "Rumble-2-Flash";
 let ortWasmBaseUrl = "";
-let gpuDuty = 0.5;
-let smoothedGenerateMs = 0;
-let gpuReadyAt = 0;
-function validDuty(value) {
+let modelId = RUMBLE_MODEL.id;
+let sizeMB;
+let cpuSizeMB;
+let forceCpu = false;
+let rumbleVariant;
+let batchMode = false;
+let decodeTimeoutMs = DECODE_TIMEOUT_MS;
+let gpuActive = false;
+let gpuPaced = false;
+let progressModel = label;
+let progressSizeMB;
+let lastProgressPostAt = 0;
+let tdtModel = PARAKEET_TDT_MODEL;
+let overrides = {};
+let initSegmentation;
+let initMinMeanProbability;
+function minMeanProbability() {
+  return overrides.minMeanProbability ?? initMinMeanProbability ?? MIN_MEAN_PROBABILITY;
+}
+function interimFirstSamples() {
+  return (overrides.interimFirstSeconds ?? INTERIM_DEFAULTS[family].first) * SAMPLE_RATE;
+}
+function interimStepSamples() {
+  return (overrides.interimStepSeconds ?? INTERIM_DEFAULTS[family].step) * SAMPLE_RATE;
+}
+let vadModel = null;
+let vadClient = null;
+let vadPromise = null;
+let vadState = null;
+let vadRetryAt = 0;
+let vadContext = new Float32Array(VAD_CONTEXT_SAMPLES);
+const vadSampleRate = new Tensor2("int64", [SAMPLE_RATE], []);
+let pending = new Float32Array(4096);
+let pendingLength = 0;
+let pendingStart = 0;
+let resampler = null;
+let resamplerRate = 0;
+let vadDrain = null;
+let session = 0;
+let segmenter = createSegmenter();
+let speakerClient = null;
+let speakersEnabled = false;
+let speakerReady = false;
+let speakerInitGeneration = 0;
+const speakerTimeline = new SpeakerTimeline();
+let speakerPushedSamples = 0;
+let lastSpeaker = null;
+let speakerProgressGated = false;
+let pendingSpeakerProgress = null;
+const speakerWorkerId = (globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2)).replace(/-/g, "").slice(0, 8);
+let speakerEpoch = 0;
+let speakerNamespace = `${speakerWorkerId}-0`;
+function beginSpeakerEpoch() {
+  speakerEpoch += 1;
+  speakerNamespace = `${speakerWorkerId}-${speakerEpoch}`;
+}
+function namespacedSpeaker(speaker) {
+  return speaker === void 0 ? void 0 : `${speakerNamespace}:${speaker}`;
+}
+const LIVE_SPEAKER_MAX_LAG_SECONDS = 15;
+let speakerWaiters = [];
+const LIVE_SPEAKER_WAIT_MS = 2500;
+const BATCH_SPEAKER_WAIT_MS = 3e4;
+const decodeQueue = [];
+let decodeRunning = false;
+let decodeIdleWaiters = [];
+let lastQueueWarnAt = 0;
+let currentLineId = null;
+let lineCounter = 0;
+let linePrefix = "";
+let interimAt = 0;
+let interimLineId = null;
+let interimQueued = false;
+let pendingFinal = null;
+let lastPostedInterim = null;
+let lastDecodeMs = 0;
+let decodeReadyAt = 0;
+let smoothedDecodeMs = 0;
+let gpuDutySetting = LIVE_GPU_DUTY;
+function post(message) {
+  self.postMessage(message);
+}
+function withTimeout(promise, ms2, message) {
+  let timer = null;
+  const timeout = new Promise((_resolve, reject) => {
+    timer = setTimeout(() => reject(new EngineStallError(message)), ms2);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer !== null) clearTimeout(timer);
+  });
+}
+function activeDecodeCount() {
+  return decodeQueue.length + (decodeRunning ? 1 : 0);
+}
+function gpuDutyTarget() {
+  const override = overrides.gpuDutyTarget;
+  return typeof override === "number" && override > 0 && override <= 1 ? override : gpuDutySetting;
+}
+function validGpuDuty(value) {
   return typeof value === "number" && Number.isFinite(value) && value > 0 && value <= 1;
 }
 async function waitForGpuSlot() {
   for (; ; ) {
-    const remaining = gpuReadyAt - Date.now();
+    const remaining = decodeReadyAt - Date.now();
     if (remaining <= 0) return;
+    if (batchMode || !gpuPaced || decodeQueue.length > 1) {
+      decodeReadyAt = 0;
+      return;
+    }
     await new Promise((resolve) => setTimeout(resolve, Math.min(remaining, 50)));
   }
 }
-function post(message) {
-  self.postMessage(
-    message
-  );
+function enqueueDecode(task, kind, lineId, options2 = {}) {
+  const hasText = options2.hasText === true;
+  const samples = options2.samples ?? 0;
+  if (!batchMode) {
+    for (; ; ) {
+      const index = selectDecodeEviction(
+        decodeQueue,
+        samples,
+        { softSamples: DECODE_SOFT_BUDGET_SAMPLES, hardSamples: DECODE_HARD_BUDGET_SAMPLES },
+        false
+      );
+      if (index < 0) break;
+      const [dropped] = decodeQueue.splice(index, 1);
+      if (dropped.kind === "interim" && dropped.lineId === interimLineId) {
+        interimLineId = null;
+        interimQueued = false;
+      }
+      const now = Date.now();
+      if (now - lastQueueWarnAt > 1e4) {
+        lastQueueWarnAt = now;
+        const what = dropped.kind === "interim" ? "partial" : dropped.hasText ? "correction" : "line";
+        console.warn(`[brevier] dropped a queued ${what} to catch up`);
+      }
+    }
+    const oldest = decodeQueue[0];
+    if (oldest && Date.now() - oldest.queuedAt > MAX_QUEUED_LAG_MS) {
+      decodeQueue.shift();
+      if (oldest.kind === "interim" && oldest.lineId === interimLineId) {
+        interimLineId = null;
+        interimQueued = false;
+      }
+      const now = Date.now();
+      if (now - lastQueueWarnAt > 1e4) {
+        lastQueueWarnAt = now;
+        console.warn("[brevier] skipped the oldest queued line to stay live");
+      }
+    }
+  }
+  decodeQueue.push({
+    task,
+    session,
+    queuedAt: Date.now(),
+    kind,
+    lineId,
+    hasText,
+    samples
+  });
+  void runDecodeQueue();
+}
+async function runDecodeQueue() {
+  if (decodeRunning) return;
+  decodeRunning = true;
+  try {
+    while (decodeQueue.length > 0) {
+      await waitForGpuSlot();
+      const job = decodeQueue.shift();
+      if (!job) break;
+      if (job.session !== session) continue;
+      if (!batchMode && job.kind === "interim" && Date.now() - job.queuedAt > MAX_DECODE_LAG_MS) {
+        clearInterim(job.lineId);
+        continue;
+      }
+      const startedAt = Date.now();
+      try {
+        await job.task(job.session);
+      } catch (error) {
+        try {
+          post({ type: "error", message: errorMessage(error) });
+        } catch {
+        }
+      } finally {
+        if (!batchMode && gpuPaced) {
+          smoothedDecodeMs = smoothDecodeMs(smoothedDecodeMs, Date.now() - startedAt);
+          decodeReadyAt = Date.now() + gpuGapMs(smoothedDecodeMs, gpuDutyTarget());
+        }
+      }
+    }
+  } finally {
+    decodeRunning = false;
+    const waiters = decodeIdleWaiters;
+    decodeIdleWaiters = [];
+    for (const resolve of waiters) resolve();
+  }
+}
+function waitForDecodeIdle() {
+  if (!decodeRunning && decodeQueue.length === 0) return Promise.resolve();
+  return new Promise((resolve) => decodeIdleWaiters.push(resolve));
 }
 function baseName(file) {
   const parts = file.split("/");
   return parts[parts.length - 1] || file;
 }
-let lastProgressPostAt = 0;
 function reportProgress(progress) {
   if (progress.status !== "progress" && progress.status !== "download") return;
   const total = typeof progress.total === "number" ? progress.total : 0;
@@ -38818,133 +43497,864 @@ function reportProgress(progress) {
   post({
     type: "progress",
     file: baseName(progress.file ?? ""),
-    fraction
+    fraction,
+    model: progressModel,
+    sizeMB: progressSizeMB,
+    stage: "speech"
   });
 }
-async function loadGenerator() {
-  if (generator) return generator;
-  const gpu = navigator.gpu;
-  if (!gpu) {
-    throw new Error("The on-device model needs WebGPU, which this browser does not expose.");
+function speakerCoveredSamples() {
+  return speakerTimeline.endFrame * speakerTimeline.frameSamplesPerFrame;
+}
+function resolveSpeakerWaiters(force = false) {
+  if (speakerWaiters.length === 0) return;
+  const now = Date.now();
+  const covered = speakerCoveredSamples();
+  const remaining = [];
+  for (const waiter of speakerWaiters) {
+    if (force || covered >= waiter.endSample || now >= waiter.deadline) {
+      clearTimeout(waiter.timer);
+      waiter.resolve();
+    } else {
+      remaining.push(waiter);
+    }
   }
-  const adapter = await gpu.requestAdapter();
-  if (!adapter) {
-    throw new Error("No WebGPU adapter was found on this machine.");
+  speakerWaiters = remaining;
+}
+function handleSpeakerFrames(message) {
+  speakerTimeline.append(message);
+  resolveSpeakerWaiters(false);
+}
+function waitForSpeakerCoverage(endSample) {
+  if (!speakerClient || !speakerReady) return Promise.resolve();
+  if (speakerCoveredSamples() >= endSample) return Promise.resolve();
+  const waitMs = batchMode ? BATCH_SPEAKER_WAIT_MS : LIVE_SPEAKER_WAIT_MS;
+  return new Promise((resolve) => {
+    const waiter = {
+      endSample,
+      deadline: Date.now() + waitMs,
+      timer: setTimeout(() => resolveSpeakerWaiters(false), waitMs),
+      resolve
+    };
+    speakerWaiters.push(waiter);
+  });
+}
+function postSpeakerProgress(message) {
+  const progress = {
+    type: "progress",
+    file: message.file,
+    fraction: message.fraction,
+    model: message.model,
+    ...message.sizeMB !== void 0 ? { sizeMB: message.sizeMB } : {},
+    stage: "speakers"
+  };
+  if (speakerProgressGated) {
+    pendingSpeakerProgress = progress;
+    return;
   }
+  post(progress);
+}
+function flushSpeakerProgress() {
+  speakerProgressGated = false;
+  const pending2 = pendingSpeakerProgress;
+  pendingSpeakerProgress = null;
+  if (pending2) post(pending2);
+}
+async function initSpeakerClient(ortWasmBaseUrl2, onProgress = postSpeakerProgress) {
+  let created = null;
+  const { client, ready } = SpeakerWorkerClient.create(ortWasmBaseUrl2, {
+    onFrames: (message) => handleSpeakerFrames(message),
+    onFlush: () => resolveSpeakerWaiters(true),
+    onProgress,
+    onError: (message) => {
+      console.warn(
+        "[brevier] speaker detection stopped; captions continue without speakers:",
+        message
+      );
+      if (created !== null && speakerClient === created) clearSpeakerSession();
+    }
+  });
+  created = client;
+  speakerClient = client;
+  speakerReady = false;
+  try {
+    await ready;
+    if (speakerClient === client) speakerReady = true;
+  } catch (error) {
+    client.dispose();
+    if (speakerClient === client) {
+      speakerClient = null;
+      speakerReady = false;
+    }
+    throw new Error(
+      `Speaker detection could not start. ${errorMessage(error)} Turn it off in settings to caption without speakers.`
+    );
+  }
+}
+function startSpeakerClientInBackground() {
+  if (!speakersEnabled || speakerClient) return;
+  const generation = ++speakerInitGeneration;
+  const progress = () => {
+  };
+  void initSpeakerClient(ortWasmBaseUrl, progress).catch((error) => {
+    if (generation !== speakerInitGeneration) return;
+    console.warn(
+      "[brevier] speaker detection could not restart; captions continue without speakers:",
+      errorMessage(error)
+    );
+  });
+}
+function clearSpeakerSession() {
+  speakerInitGeneration += 1;
+  beginSpeakerEpoch();
+  resolveSpeakerWaiters(true);
+  speakerClient?.dispose();
+  speakerClient = null;
+  speakerReady = false;
+  speakerTimeline.reset();
+  speakerPushedSamples = 0;
+  lastSpeaker = null;
+}
+async function resetSpeakerSession() {
+  beginSpeakerEpoch();
+  resolveSpeakerWaiters(true);
+  speakerTimeline.reset();
+  speakerPushedSamples = 0;
+  lastSpeaker = null;
+  if (speakerClient && speakerReady) {
+    await speakerClient.reset();
+    return;
+  }
+  if (speakerClient) clearSpeakerSession();
+  if (!speakersEnabled) return;
+  if (batchMode) {
+    await initSpeakerClient(ortWasmBaseUrl);
+  } else {
+    startSpeakerClientInBackground();
+  }
+}
+function speakerPartsFor(utterance, baseLineId) {
+  if (!speakerClient || !speakerReady) return [{ utterance, lineId: baseLineId }];
+  const analysis = analyzeSpeakerSlices(
+    speakerTimeline,
+    utterance.speechStartSample,
+    utterance.speechEndSample
+  );
+  if (analysis.slices.length === 0) return [{ utterance, lineId: baseLineId }];
+  if (analysis.slices.length === 1 || !analysis.covered) {
+    const speaker = namespacedSpeaker(analysis.slices[0]?.speaker);
+    return [
+      {
+        utterance,
+        lineId: baseLineId,
+        ...speaker !== void 0 ? { speaker } : {}
+      }
+    ];
+  }
+  return analysis.slices.map((slice3, index) => {
+    const first = index === 0;
+    const last = index === analysis.slices.length - 1;
+    const audioStart = first ? utterance.startSample : slice3.startSample;
+    const audioEnd = last ? utterance.endSample : slice3.endSample;
+    const from = Math.max(0, audioStart - utterance.startSample);
+    const to = Math.min(utterance.audio.length, Math.max(from + 1, audioEnd - utterance.startSample));
+    const audio = utterance.audio.slice(from, to);
+    const part = {
+      audio,
+      meanProbability: utterance.meanProbability,
+      startSample: first ? utterance.startSample : slice3.startSample,
+      endSample: last ? utterance.endSample : slice3.endSample,
+      speechStartSample: first ? utterance.speechStartSample : slice3.startSample,
+      speechEndSample: last ? utterance.speechEndSample : slice3.endSample,
+      pauseSamples: utterance.pauseSamples.filter(
+        (sample) => sample > slice3.startSample && sample < slice3.endSample
+      )
+    };
+    const partSpeaker = namespacedSpeaker(slice3.speaker);
+    return {
+      utterance: part,
+      lineId: first ? baseLineId : `${baseLineId}-${index + 1}`,
+      ...partSpeaker !== void 0 ? { speaker: partSpeaker } : {}
+    };
+  });
+}
+function postFinalCaption(text, lineId, part, provisional = false) {
+  let speakerTurn;
+  if (part.speaker !== void 0) {
+    speakerTurn = part.speaker !== lastSpeaker;
+    lastSpeaker = part.speaker;
+  }
+  post({
+    type: "caption",
+    kind: "final",
+    text,
+    lineId,
+    ...provisional ? { provisional: true } : {},
+    ...part.speaker !== void 0 ? { speaker: part.speaker, speakerTurn: speakerTurn === true } : {},
+    ...batchMode ? {
+      startSample: part.utterance.speechStartSample,
+      endSample: Math.max(
+        part.utterance.speechStartSample + 1,
+        part.utterance.speechEndSample
+      ),
+      ...part.utterance.pauseSamples.length > 0 ? { pauseSamples: part.utterance.pauseSamples } : {}
+    } : {}
+  });
+}
+function enqueueFinal(utterance, lineId, hasText = false, attributeSpeakers = true) {
+  enqueueDecode(
+    (jobSession) => decodeUtterance(utterance, lineId, jobSession, attributeSpeakers),
+    "final",
+    lineId,
+    { hasText, samples: utterance.audio.length }
+  );
+}
+function createSegmenter() {
+  const config = {
+    ...DEFAULT_SEGMENTATION,
+    ...initSegmentation,
+    ...overrides.segmentation
+  };
+  if (batchMode) {
+    const overrideCap = overrides.segmentation?.maxUtteranceSamples;
+    if (overrideCap !== void 0) {
+      config.maxUtteranceSamples = overrideCap;
+    } else {
+      const profile = (config.startupSamples ?? 0) > 0 ? "preload" : "studio";
+      const requestedSeconds = initSegmentation?.maxUtteranceSamples !== void 0 ? initSegmentation.maxUtteranceSamples / SAMPLE_RATE : void 0;
+      config.maxUtteranceSamples = batchMaxUtteranceSeconds(family, profile, gpuActive, requestedSeconds) * SAMPLE_RATE;
+    }
+  }
+  return new SpeechSegmenter(config, (utterance) => {
+    const lineId = currentLineId ?? `w-${linePrefix}${++lineCounter}`;
+    currentLineId = null;
+    interimAt = 0;
+    if (utterance.meanProbability < minMeanProbability()) return;
+    const posted = lastPostedInterim;
+    if (posted && posted.lineId === lineId && posted.text) {
+      lastPostedInterim = null;
+      post({ type: "caption", kind: "final", text: posted.text, lineId, provisional: true });
+      enqueueFinal(utterance, lineId, true);
+      return;
+    }
+    if (interimQueued && interimLineId === lineId) {
+      if (pendingFinal && pendingFinal.lineId !== lineId) {
+        const older = pendingFinal;
+        pendingFinal = null;
+        enqueueFinal(older.utterance, older.lineId);
+      }
+      pendingFinal = { lineId, utterance };
+      return;
+    }
+    lastPostedInterim = null;
+    enqueueFinal(utterance, lineId);
+  });
+}
+function configureEnv(gpu) {
   const wasm = env.backends?.onnx?.wasm;
   if (wasm) {
     wasm.wasmPaths = ortWasmBaseUrl;
     wasm.proxy = false;
-    wasm.numThreads = 1;
+    wasm.numThreads = family === "cohere" && !gpu ? ortThreadCount() : 1;
   }
-  env.allowLocalModels = false;
+  env.allowLocalModels = true;
   env.allowRemoteModels = true;
+  env.localModelPath = new URL("../models/", self.location.href).href;
   env.useBrowserCache = true;
-  env.fetch = compressedFetchForRepo(repo);
-  generator = pipeline2("text-generation", repo, {
-    device: "webgpu",
-    dtype: "q4f16",
-    progress_callback: reportProgress
-  });
-  generator.catch(() => {
-    generator = null;
-  });
-  return generator;
+  env.fetch = fetchParallel;
 }
-function extractGenerated(output) {
-  const first = Array.isArray(output) ? output[0] : output;
-  const generated = first?.generated_text;
-  if (Array.isArray(generated)) {
-    const last = generated[generated.length - 1];
-    return typeof last?.content === "string" ? last.content.trim() : "";
+function getVad() {
+  if (!vadPromise) {
+    vadPromise = (async () => {
+      try {
+        const model = await AutoModel.from_pretrained(VAD_MODEL_ID, {
+          config: { model_type: "custom" },
+          dtype: "fp32",
+          device: "wasm",
+          local_files_only: true
+        });
+        vadModel = model;
+        return model;
+      } catch (error) {
+        console.warn("[brevier] Silero VAD unavailable; using energy detection", error);
+        return null;
+      }
+    })();
   }
-  return typeof generated === "string" ? generated.trim() : "";
+  return vadPromise;
 }
-async function warmUp(pipe) {
+function chooseBackend(gpu, f16) {
+  gpuActive = gpu;
+  decodeTimeoutMs = gpu ? DECODE_TIMEOUT_MS : CPU_DECODE_TIMEOUT_MS;
+  if (batchMode) decodeTimeoutMs = Math.max(decodeTimeoutMs, BATCH_DECODE_TIMEOUT_MS);
+  progressModel = gpu ? label : `${label} (CPU)`;
+  const gpuSize = family !== "rumble" && family !== "cohere" || f16;
+  progressSizeMB = gpu && gpuSize ? sizeMB : cpuSizeMB ?? sizeMB;
+}
+function reportDownload(progress) {
+  reportProgress({ status: "progress", loaded: progress.loaded, total: progress.total, file: progress.file });
+}
+async function getTdtFile(path, rawSize) {
+  if (!rawSize) {
+    return getModelFile(tdtModel.id, path, { progress: reportDownload, fetchModel: fetchParallel });
+  }
+  const options2 = {
+    progress: reportDownload,
+    fetchModel: async (url) => {
+      const response = await fetchParallel(`${url}.zst`);
+      if (!response.ok) {
+        console.info("[tdt] compressed model missing, using raw", path);
+        return fetchParallel(url);
+      }
+      console.info("[tdt] compressed model", path);
+      return zstdResponse(response, rawSize, path);
+    }
+  };
   try {
-    await pipe([{ role: "user", content: `${prompt}Hello` }], {
-      max_new_tokens: 8,
-      do_sample: false
+    return await getModelFile(tdtModel.id, path, options2);
+  } catch (error) {
+    console.warn("[tdt] compressed model failed, using raw", path, error);
+    return getModelFile(tdtModel.id, path, {
+      progress: reportDownload,
+      fetchModel: fetchParallel
     });
+  }
+}
+async function loadTranscriber(gpu) {
+  const cpuThreads = ortThreadCount();
+  gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
+  const f16Variant = (family === "rumble" || family === "cohere") && gpu ? await webGpuSupportsF16() : false;
+  chooseBackend(gpu, f16Variant);
+  if (family === "rumble") {
+    if (rumble) return;
+    rumble = await RumbleRuntime.load({
+      baseUrl: `https://huggingface.co/${modelId}/resolve/main/`,
+      wasmPaths: ortWasmBaseUrl,
+      device: gpu ? "webgpu" : "wasm",
+      variant: rumbleVariant,
+      f16: f16Variant,
+      onProgress: reportDownload
+    });
+    return;
+  }
+  if (family === "parakeet-tdt") {
+    if (tdt) return;
+    const encoder = gpu ? tdtModel.encoder : tdtModel.cpuEncoder ?? tdtModel.encoder;
+    const encoderSize = gpu ? tdtModel.encoderSize : tdtModel.cpuEncoderSize;
+    const [encoderUrl, decoderUrl, tokenizerUrl] = await Promise.all([
+      getTdtFile(encoder, encoderSize),
+      getTdtFile(tdtModel.decoder, tdtModel.decoderSize),
+      getTdtFile(tdtModel.vocab)
+    ]);
+    tdt = await ParakeetModel.fromUrls({
+      encoderUrl,
+      decoderUrl,
+      tokenizerUrl,
+      backend: gpu ? "webgpu-hybrid" : "wasm",
+      preprocessorBackend: "js",
+      nMels: tdtModel.nMels ?? 128,
+      wasmPaths: ortWasmBaseUrl,
+      // The hybrid decoder and the CPU encoder both use ORT WASM; explicit
+      // before either session. Measured warm over repeated runs on 47 and
+      // 130 s clips, the 4-thread GPU-hybrid decoder was 8-12% faster and
+      // the CPU fallback roughly 3-5x faster. Non-isolated runs resolve to 1.
+      cpuThreads
+    });
+    applyTdtOverrides();
+    return;
+  }
+  if (family === "cohere") {
+    if (cohere) return;
+    const dtype = gpu && f16Variant ? "q4f16" : "q4";
+    cohere = await pipeline2("automatic-speech-recognition", modelId, {
+      dtype,
+      device: gpu ? "webgpu" : "wasm",
+      progress_callback: reportProgress,
+      env: {
+        allowLocalModels: false,
+        allowRemoteModels: true,
+        fetch: compressedFetchForRepo(modelId)
+      }
+    });
+    return;
+  }
+}
+function engineReady() {
+  if (family === "rumble") return rumble !== null;
+  if (family === "parakeet-tdt") return tdt !== null;
+  if (family === "cohere") return cohere !== null;
+  return false;
+}
+function applyTdtOverrides() {
+  if (!tdt) return;
+  const maxSymbols = overrides.tdtDecode?.maxSymbolsPerStep;
+  if (typeof maxSymbols === "number" && maxSymbols > 0) {
+    tdt.maxTokensPerStep = Math.floor(maxSymbols);
+  }
+}
+async function transcribeAudio(audio) {
+  const normalized = normalizeUtterance(audio, overrides.normalize);
+  if (family === "rumble") {
+    if (!rumble) return "";
+    return rumble.transcribe(normalized, language, { generation: overrides.rumble });
+  }
+  if (family === "parakeet-tdt") {
+    if (!tdt) return "";
+    const result = await tdt.transcribe(normalized, SAMPLE_RATE, { enableProfiling: false });
+    return result.utterance_text ?? "";
+  }
+  if (family === "cohere") {
+    if (!cohere) return "";
+    const result = await cohere(normalized, {
+      language,
+      transcript_mode: "clean"
+    });
+    return result.text ?? "";
+  }
+  return "";
+}
+async function transcribeWithTimeout(audio) {
+  const simulatedDelay = overrides.decodeDelayMs ?? 0;
+  if (simulatedDelay > 0) {
+    await new Promise((resolve) => setTimeout(resolve, simulatedDelay));
+  }
+  return withTimeout(
+    transcribeAudio(audio),
+    decodeTimeoutMs,
+    "The speech model stopped responding. Restarting captions…"
+  );
+}
+async function warmUp() {
+  try {
+    await transcribeWithTimeout(new Float32Array(SAMPLE_RATE));
   } catch {
   }
 }
-const PARTIAL_INTERVAL_MS = 60;
-async function translateText(text, onPartial, context = "") {
-  const pipe = await loadGenerator();
-  const maxNewTokens = Math.max(32, Math.min(256, Math.ceil(text.length * 2) + 16));
-  let streamed = "";
-  let lastPost = 0;
-  const streamer = new TextStreamer(pipe.tokenizer, {
-    skip_prompt: true,
-    callback_function: (chunk2) => {
-      streamed += chunk2;
-      const now = Date.now();
-      if (now - lastPost < PARTIAL_INTERVAL_MS) return;
-      lastPost = now;
-      const partial = streamed.trim();
-      if (partial) onPartial(partial);
+function energyProbability(frame) {
+  let sum = 0;
+  for (let i = 0; i < frame.length; i++) sum += frame[i] * frame[i];
+  const threshold = overrides.vad?.energySpeechRms ?? ENERGY_SPEECH_RMS;
+  return Math.sqrt(sum / frame.length) >= threshold ? 1 : 0;
+}
+async function frameProbability(frame) {
+  if (overrides.vad?.forceEnergy) return energyProbability(frame);
+  if (vadClient) {
+    try {
+      return await vadClient.score(frame);
+    } catch {
+      vadClient.dispose();
+      vadClient = null;
+      return energyProbability(frame);
     }
+  }
+  const model = vadModel && Date.now() >= vadRetryAt ? vadModel : null;
+  if (!model) return energyProbability(frame);
+  try {
+    if (!vadState) {
+      vadState = new Tensor2("float32", new Float32Array(2 * 128), [2, 1, 128]);
+    }
+    const window2 = new Float32Array(VAD_CONTEXT_SAMPLES + frame.length);
+    window2.set(vadContext, 0);
+    window2.set(frame, VAD_CONTEXT_SAMPLES);
+    const input = new Tensor2("float32", window2, [1, window2.length]);
+    const result = await withTimeout(
+      model({ input, sr: vadSampleRate, state: vadState }),
+      VAD_TIMEOUT_MS,
+      "Voice activity detection stopped responding."
+    );
+    const probability = Number(result.output.data[0] ?? 0);
+    const previousState = vadState;
+    vadState = result.stateN;
+    if (previousState && previousState !== vadState) previousState.dispose?.();
+    result.output.dispose?.();
+    vadContext = frame.slice(frame.length - VAD_CONTEXT_SAMPLES);
+    vadRetryAt = 0;
+    return probability;
+  } catch {
+    vadRetryAt = Date.now() + VAD_RETRY_MS;
+    vadState = null;
+    vadContext = new Float32Array(VAD_CONTEXT_SAMPLES);
+    console.warn("[brevier] Silero VAD failed; retrying it in 30 s");
+    return energyProbability(frame);
+  }
+}
+function pendingAvailable() {
+  return pendingLength - pendingStart;
+}
+function compactPending() {
+  if (pendingStart === 0) return;
+  pending.copyWithin(0, pendingStart, pendingLength);
+  pendingLength -= pendingStart;
+  pendingStart = 0;
+}
+function enqueue(samples) {
+  const maxPending = MAX_PENDING_SECONDS * SAMPLE_RATE;
+  if (!batchMode && pendingAvailable() + samples.length > maxPending) {
+    dropStaleAudio(true);
+  }
+  compactPending();
+  if (pendingLength + samples.length > pending.length) {
+    let capacity = pending.length;
+    while (capacity < pendingLength + samples.length) capacity *= 2;
+    const next = new Float32Array(capacity);
+    next.set(pending.subarray(0, pendingLength));
+    pending = next;
+  }
+  pending.set(samples, pendingLength);
+  pendingLength += samples.length;
+}
+function drainVad() {
+  if (vadDrain) return vadDrain;
+  const drainSession = session;
+  vadDrain = (async () => {
+    while (pendingAvailable() >= VAD_FRAME_SAMPLES) {
+      if (session !== drainSession) return;
+      const frameStart = pendingStart;
+      const frame = pending.slice(frameStart, frameStart + VAD_FRAME_SAMPLES);
+      pendingStart = frameStart + VAD_FRAME_SAMPLES;
+      const probability = await frameProbability(frame);
+      if (session !== drainSession) return;
+      segmenter.feedFrame(frame, probability);
+      maybeQueueInterim();
+    }
+    if (pendingStart === pendingLength) {
+      pendingStart = 0;
+      pendingLength = 0;
+    }
+  })().finally(() => {
+    vadDrain = null;
   });
-  const content = context && contextPrompt ? `${context}
-
-${contextPrompt}${text}` : `${prompt}${text}`;
-  const output = await pipe([{ role: "user", content }], {
-    max_new_tokens: maxNewTokens,
-    do_sample: false,
-    streamer
-  });
-  return extractGenerated(output);
+  return vadDrain;
+}
+async function settleVad(final = true) {
+  const settleSession = session;
+  while (vadDrain || pendingAvailable() >= VAD_FRAME_SAMPLES) {
+    await drainVad();
+  }
+  if (session !== settleSession || pendingAvailable() === 0) return;
+  if (!final) return;
+  const tail = pending.slice(pendingStart, pendingLength);
+  pendingStart = 0;
+  pendingLength = 0;
+  const probability = await frameProbability(padAudioFrame(tail, VAD_FRAME_SAMPLES));
+  if (session !== settleSession) return;
+  segmenter.feedFrame(tail, probability);
+}
+async function decodeUtterance(utterance, lineId, jobSession, attributeSpeakers = true) {
+  if (!engineReady()) return;
+  try {
+    if (attributeSpeakers && speakerClient) {
+      await waitForSpeakerCoverage(utterance.speechEndSample);
+      if (jobSession !== session) return;
+    }
+    const parts = attributeSpeakers ? speakerPartsFor(utterance, lineId) : [{ utterance, lineId }];
+    for (const part of parts) {
+      if (jobSession !== session) return;
+      const text = await transcribeWithTimeout(part.utterance.audio);
+      if (jobSession !== session) return;
+      const cleaned = sanitizeTranscript(text, {
+        speechProbability: part.utterance.meanProbability,
+        collapseRepeatedPassages: batchMode,
+        utteranceSeconds: part.utterance.audio.length / SAMPLE_RATE
+      });
+      if (cleaned) postFinalCaption(cleaned, part.lineId, part);
+    }
+  } catch (error) {
+    if (jobSession !== session) return;
+    post({ type: "error", message: errorMessage(error) });
+  }
+}
+async function decodeInterim(audio, meanProbability, lineId, jobSession) {
+  if (!engineReady()) {
+    clearInterim(lineId);
+    return;
+  }
+  let text = "";
+  const startedAt = Date.now();
+  try {
+    text = sanitizeTranscript(await transcribeWithTimeout(audio), {
+      speechProbability: meanProbability
+    });
+  } catch (error) {
+    if (jobSession === session && error instanceof Error && error.name === "EngineStallError") {
+      post({ type: "error", message: error.message });
+    }
+  } finally {
+    lastDecodeMs = Date.now() - startedAt;
+    clearInterim(lineId);
+  }
+  if (jobSession !== session) return;
+  const pending2 = pendingFinal;
+  if (pending2 && pending2.lineId === lineId) {
+    pendingFinal = null;
+    lastPostedInterim = null;
+    if (text) post({ type: "caption", kind: "final", text, lineId });
+    enqueueFinal(pending2.utterance, lineId, text.length > 0);
+    return;
+  }
+  if (text && lineId === currentLineId) {
+    lastPostedInterim = { lineId, text };
+    post({ type: "caption", kind: "interim", text, lineId });
+  }
+}
+function clearInterim(lineId) {
+  if (interimLineId !== lineId) return;
+  interimLineId = null;
+  interimQueued = false;
+}
+function maybeQueueInterim() {
+  if (batchMode || interimQueued || !engineReady() || activeDecodeCount() > 0) return;
+  const buffered = segmenter.bufferedSamples;
+  const threshold = interimAt === 0 ? interimFirstSamples() : interimAt + interimStepSamples();
+  const stepSeconds = overrides.interimStepSeconds ?? INTERIM_DEFAULTS[family].step;
+  const adaptive = overrides.adaptiveInterimGate !== false && interimAt > 0 && lastDecodeMs > stepSeconds * 1e3;
+  const decodeGate = adaptive ? Math.max(0, lastDecodeMs * 1.5 / 1e3 - stepSeconds) * SAMPLE_RATE : 0;
+  if (buffered < threshold + decodeGate) return;
+  const snapshot = segmenter.snapshot();
+  if (!snapshot || snapshot.audio.length === 0) return;
+  if (snapshot.meanProbability < minMeanProbability()) return;
+  if (!currentLineId) currentLineId = `w-${linePrefix}${++lineCounter}`;
+  const lineId = currentLineId;
+  interimAt = buffered;
+  interimLineId = lineId;
+  interimQueued = true;
+  enqueueDecode(
+    (jobSession) => decodeInterim(snapshot.audio, snapshot.meanProbability, lineId, jobSession),
+    "interim",
+    lineId,
+    { samples: snapshot.audio.length }
+  );
+}
+function appendAudio(samples, sampleRate) {
+  if (!resampler || resamplerRate !== sampleRate) {
+    resampler = new StreamingResampler(sampleRate);
+    resamplerRate = sampleRate;
+  }
+  const converted = resampler.push(samples);
+  if (converted.length === 0) return;
+  if (speakerClient) {
+    speakerClient.push(converted);
+    speakerPushedSamples += converted.length;
+    if (!batchMode && speakerReady && speakerPushedSamples - speakerCoveredSamples() > LIVE_SPEAKER_MAX_LAG_SECONDS * SAMPLE_RATE) {
+      console.warn("[brevier] speaker detection fell behind live audio; restarting it");
+      void resetSpeakerSession();
+    }
+  }
+  enqueue(converted);
+  void drainVad();
+}
+async function stop() {
+  decodeReadyAt = 0;
+  await settleVad();
+  segmenter.flush();
+  if (speakerClient) {
+    if (speakerReady) await speakerClient.flush();
+    else clearSpeakerSession();
+  }
+  await settleDecodes();
+}
+async function settleDecodes() {
+  for (; ; ) {
+    const pending2 = pendingFinal;
+    if (pending2) {
+      pendingFinal = null;
+      enqueueFinal(pending2.utterance, pending2.lineId);
+    }
+    if (!decodeRunning && decodeQueue.length === 0) return;
+    await waitForDecodeIdle();
+  }
+}
+function dropStaleAudio(keepOpenLine = false) {
+  const carried = keepOpenLine ? segmenter.snapshot() : null;
+  const carriedPending = keepOpenLine ? pendingFinal : null;
+  const carriedLineId = carried && carried.audio.length > 0 ? currentLineId ?? `w-${linePrefix}${++lineCounter}` : null;
+  const carriedHasText = carriedLineId !== null && lastPostedInterim !== null && lastPostedInterim.lineId === carriedLineId;
+  session++;
+  decodeReadyAt = 0;
+  pendingStart = 0;
+  pendingLength = 0;
+  vadClient?.reset();
+  vadState = null;
+  vadContext = new Float32Array(VAD_CONTEXT_SAMPLES);
+  currentLineId = null;
+  interimAt = 0;
+  interimLineId = null;
+  interimQueued = false;
+  lastPostedInterim = null;
+  pendingFinal = null;
+  decodeQueue.length = 0;
+  segmenter = createSegmenter();
+  if (carriedPending) {
+    enqueueFinal(carriedPending.utterance, carriedPending.lineId, false, false);
+  }
+  if (carried && carriedLineId !== null) {
+    enqueueFinal(carried, carriedLineId, carriedHasText, false);
+  }
+  if (keepOpenLine) void resetSpeakerSession();
+}
+function reset() {
+  dropStaleAudio();
+  pendingFinal = null;
+  lastDecodeMs = 0;
+  smoothedDecodeMs = 0;
+  decodeReadyAt = 0;
 }
 async function handle(request) {
   switch (request.type) {
     case "init": {
-      repo = request.repo;
-      prompt = request.prompt;
-      contextPrompt = request.contextPrompt ?? "";
+      language = request.language;
+      batchMode = request.mode === "batch";
+      initSegmentation = request.segmentation;
+      initMinMeanProbability = request.minMeanProbability;
+      family = request.family ?? "rumble";
+      label = request.label ?? "Rumble-2-Flash";
       ortWasmBaseUrl = request.ortWasmBaseUrl;
-      if (validDuty(request.gpuDuty)) gpuDuty = request.gpuDuty;
+      modelId = request.model ?? (family === "cohere" ? COHERE_MODEL.id : RUMBLE_MODEL.id);
+      if (request.rumbleVariant) rumbleVariant = request.rumbleVariant;
+      if (request.sizeMB) sizeMB = request.sizeMB;
+      if (request.cpuSizeMB) cpuSizeMB = request.cpuSizeMB;
+      if (validGpuDuty(request.gpuDuty)) gpuDutySetting = request.gpuDuty;
+      forceCpu = request.forceCpu === true;
+      if (request.tdt) tdtModel = request.tdt;
+      linePrefix = request.linePrefix ? `${request.linePrefix}-` : "";
+      clearSpeakerSession();
+      speakersEnabled = request.speakers === true;
+      speakerProgressGated = false;
+      pendingSpeakerProgress = null;
+      const gpu = forceCpu ? false : await hasWebGpu();
+      configureEnv(gpu);
+      let speakerInit = null;
+      let speakerInitError = null;
       try {
-        const pipe = await loadGenerator();
-        await warmUp(pipe);
-        post({ type: "ready", id: request.id });
+        if (request.speakers) {
+          speakerProgressGated = true;
+          pendingSpeakerProgress = null;
+          speakerInit = initSpeakerClient(ortWasmBaseUrl).catch((error) => {
+            speakerInitError = error;
+          });
+        }
+        vadClient?.dispose();
+        vadClient = null;
+        if (family === "rumble") {
+          vadClient = await VadClient.create(ortWasmBaseUrl, VAD_TIMEOUT_MS);
+        } else {
+          await getVad();
+        }
+        await loadTranscriber(gpu);
+        segmenter = createSegmenter();
+        if (speakerInit) flushSpeakerProgress();
+        await warmUp();
+        if (speakerInit) {
+          await speakerInit;
+          if (speakerInitError) throw speakerInitError;
+        }
+        post({ type: "ready", id: request.id, gpuPaced });
+      } catch (error) {
+        speakerProgressGated = false;
+        pendingSpeakerProgress = null;
+        if (speakerInit) {
+          clearSpeakerSession();
+        }
+        post({ type: "error", id: request.id, message: errorMessage(error) });
+      }
+      return;
+    }
+    case "audio": {
+      appendAudio(request.samples, request.sampleRate);
+      return;
+    }
+    case "batch-audio": {
+      appendAudio(request.samples, request.sampleRate);
+      return;
+    }
+    case "batch-flush": {
+      try {
+        await settleVad(false);
+        if (speakerClient) await speakerClient.flush();
+        await settleDecodes();
+        post({
+          type: "batch-flushed",
+          id: request.id,
+          processedSamples: segmenter.processedSamples,
+          pendingSpeechStart: segmenter.pendingSpeechStart
+        });
       } catch (error) {
         post({ type: "error", id: request.id, message: errorMessage(error) });
       }
       return;
     }
-    case "set-prompt": {
-      prompt = request.prompt;
-      contextPrompt = request.contextPrompt ?? "";
-      post({ type: "prompt-set", id: request.id });
-      return;
-    }
-    case "set-gpu-duty": {
-      if (validDuty(request.duty)) gpuDuty = request.duty;
-      return;
-    }
-    case "translate": {
-      await waitForGpuSlot();
-      const startedAt = Date.now();
+    case "batch-tail": {
       try {
-        const text = await translateText(
-          request.text,
-          (partial) => post({ type: "partial", id: request.id, text: partial }),
-          request.context
-        );
-        smoothedGenerateMs = smoothDecodeMs(smoothedGenerateMs, Date.now() - startedAt);
-        gpuReadyAt = Date.now() + gpuGapMs(smoothedGenerateMs, gpuDuty);
-        post({ type: "result", id: request.id, text });
+        await settleVad();
+        segmenter.flush();
+        if (speakerClient) await speakerClient.flush();
+        await settleDecodes();
+        post({
+          type: "batch-flushed",
+          id: request.id,
+          processedSamples: segmenter.processedSamples
+        });
       } catch (error) {
         post({ type: "error", id: request.id, message: errorMessage(error) });
+      }
+      return;
+    }
+    case "batch-reset": {
+      reset();
+      await resetSpeakerSession();
+      post({ type: "batch-reset-done", id: request.id });
+      return;
+    }
+    case "release-speakers": {
+      clearSpeakerSession();
+      post({ type: "speakers-released", id: request.id });
+      return;
+    }
+    case "transcribe": {
+      try {
+        const text = await transcribeWithTimeout(request.samples);
+        if (text) post({ type: "caption", kind: "final", text, lineId: "dev" });
+      } catch (error) {
+        post({ type: "error", message: errorMessage(error) });
+      }
+      post({ type: "stopped", id: request.id });
+      return;
+    }
+    case "reset": {
+      reset();
+      await resetSpeakerSession();
+      return;
+    }
+    case "config": {
+      overrides = request.overrides ?? {};
+      applyTdtOverrides();
+      reset();
+      await resetSpeakerSession();
+      return;
+    }
+    case "pacing": {
+      if (validGpuDuty(request.gpuDuty)) gpuDutySetting = request.gpuDuty;
+      return;
+    }
+    case "stop": {
+      try {
+        await stop();
+        post({ type: "stopped", id: request.id });
+      } catch (error) {
+        post({ type: "error", id: request.id, message: errorMessage(error) });
+        post({ type: "stopped", id: request.id });
       }
       return;
     }
   }
 }
-let requestChain = Promise.resolve();
+let messageChain = Promise.resolve();
 self.onmessage = (event) => {
-  requestChain = requestChain.then(() => handle(event.data)).catch((error) => {
-    console.error("[translation] request failed", errorMessage(error));
+  const request = event.data;
+  messageChain = messageChain.then(() => handle(request)).catch((error) => {
+    try {
+      post({ type: "error", message: errorMessage(error) });
+    } catch {
+    }
   });
 };

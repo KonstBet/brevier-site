@@ -11251,7 +11251,7 @@ var Decompress = /* @__PURE__ */ (function() {
   };
   return Decompress2;
 })();
-function zstdResponse(source, rawSize, file) {
+function zstdResponse(source, rawSize, file, onError) {
   if (!source.body) throw new Error(`No body to decompress for ${file}.`);
   const reader = source.body.getReader();
   const body = new ReadableStream({
@@ -11289,6 +11289,10 @@ function zstdResponse(source, rawSize, file) {
         failure = error instanceof Error ? error : new Error(String(error));
       }
       if (failure) {
+        try {
+          onError?.(failure);
+        } catch {
+        }
         await reader.cancel().catch(() => {
         });
         controller.error(failure);
@@ -11359,6 +11363,7 @@ function compressedModelTarget(input, config) {
   return { url: target.toString(), file, rawSize };
 }
 function createCompressedModelFetch(config, baseFetch = fetchParallel) {
+  const failedTargets = /* @__PURE__ */ new Set();
   return async (input, init) => {
     const method = (init?.method ?? "GET").toUpperCase();
     const headers = new Headers(init?.headers);
@@ -11366,24 +11371,36 @@ function createCompressedModelFetch(config, baseFetch = fetchParallel) {
       return baseFetch(input, init);
     }
     const target = compressedModelTarget(input, config);
-    if (!target) return baseFetch(input, init);
+    if (!target || failedTargets.has(target.url)) return baseFetch(input, init);
     try {
       const compressed = await baseFetch(target.url, init);
       if (compressed.ok) {
         console.info(`[models] compressed model ${target.file}`);
-        return zstdResponse(compressed, target.rawSize, target.file);
+        return zstdResponse(compressed, target.rawSize, target.file, (error) => {
+          failedTargets.add(target.url);
+          console.warn(`[models] compressed model failed, using raw next time: ${target.file}`, error);
+        });
       }
       await compressed.body?.cancel().catch(() => void 0);
       console.info(`[models] compressed model missing, using raw: ${target.file}`);
     } catch (error) {
+      failedTargets.add(target.url);
       console.warn(`[models] compressed model failed, using raw: ${target.file}`, error);
     }
     return baseFetch(input, init);
   };
 }
+const defaultFetchers = /* @__PURE__ */ new Map();
 function compressedFetchForRepo(repoId, baseFetch = fetchParallel) {
   const config = compressedConfigForRepo(repoId);
-  return config ? createCompressedModelFetch(config, baseFetch) : baseFetch;
+  if (!config) return baseFetch;
+  if (baseFetch !== fetchParallel) return createCompressedModelFetch(config, baseFetch);
+  let fetcher = defaultFetchers.get(repoId);
+  if (!fetcher) {
+    fetcher = createCompressedModelFetch(config);
+    defaultFetchers.set(repoId, fetcher);
+  }
+  return fetcher;
 }
 const DB_NAME = "parakeet-cache-db";
 const STORE_NAME = "file-store";

@@ -2923,7 +2923,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-Bj2qQHm4.js", import.meta.url).href,
+      "" + new URL("worker-BKSR-IHy.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -3859,7 +3859,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-CMScyzDo.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Cx-0QcH3.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -5683,15 +5683,21 @@ function writeWebEntitlement(state) {
   } catch {
   }
 }
+const ENTITLEMENT_REFRESH_MIN_MS = 15e3;
 let entitlementRequest = null;
+let lastEntitlementFetchAt = 0;
 async function loadWebEntitlement() {
   if (entitlementRequest !== null) return entitlementRequest;
+  const token = readWebSessionToken();
+  if (token === null) return { ...FREE_ENTITLEMENT };
+  const cached = readWebCachedEntitlement();
+  if (lastEntitlementFetchAt > 0 && Date.now() - lastEntitlementFetchAt < ENTITLEMENT_REFRESH_MIN_MS) {
+    return cached;
+  }
   const run = (async () => {
-    const token = readWebSessionToken();
-    if (token === null) return { ...FREE_ENTITLEMENT };
-    const cached = readWebCachedEntitlement();
     try {
       const next = await fetchBillingEntitlement(token);
+      lastEntitlementFetchAt = Date.now();
       writeWebEntitlement(next);
       return next;
     } catch (error) {
@@ -5885,7 +5891,7 @@ class LocalLlmTranslationProvider {
     if (validDuty(context.gpuDuty)) this.gpuDuty = context.gpuDuty;
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("translation-worker-BMzAt_Jo.js", import.meta.url).href,
+      "" + new URL("translation-worker-C7mtkvy4.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
