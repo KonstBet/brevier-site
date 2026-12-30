@@ -3859,7 +3859,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-Dfnkt4b4.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-CMScyzDo.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -5067,11 +5067,21 @@ const BILLING_PLANS = [
 new Map(
   BILLING_PLANS.map((entry) => [entry.id, entry])
 );
-const LICENSE_KEY_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-function normalizeLicenseKey(value) {
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function normalizeEmail(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (trimmed.length < 3 || trimmed.length > 254) return null;
+  return EMAIL_PATTERN.test(trimmed) ? trimmed : null;
+}
+function normalizeAccountId(value) {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
-  return LICENSE_KEY_PATTERN.test(trimmed) ? trimmed : null;
+  return TOKEN_PATTERN.test(trimmed) ? trimmed : null;
+}
+function normalizeSessionToken(value) {
+  return normalizeAccountId(value);
 }
 class BillingError extends Error {
   constructor(message, status = null) {
@@ -5111,9 +5121,25 @@ function withOfflineGrace(state, now = Date.now()) {
   }
   return state;
 }
-async function fetchBillingEntitlement(key, options2 = {}) {
-  const normalized = normalizeLicenseKey(key);
-  if (normalized === null) throw new BillingError("That restore key does not look right.");
+function parseSessionResponse(data, fallbackEmail) {
+  if (data === null || typeof data !== "object") return null;
+  const token = normalizeSessionToken(data.token);
+  const accountId = normalizeAccountId(data.accountId);
+  const email = normalizeEmail(data.email ?? fallbackEmail ?? null);
+  const entitlementRaw = data.entitlement ?? data;
+  const entitlement2 = normalizeEntitlement(entitlementRaw);
+  if (token === null || accountId === null || email === null) return null;
+  if (!("entitlement" in data) && typeof data.checkedAt !== "number") return null;
+  return {
+    token,
+    email,
+    accountId,
+    entitlement: { ...entitlement2, checkedAt: Date.now() }
+  };
+}
+async function fetchBillingState(token, options2 = {}) {
+  const normalized = normalizeSessionToken(token);
+  if (normalized === null) throw new BillingError("Sign in to check Brevier Pro.", 401);
   const data = await requestJson(
     `${originOf(options2)}/v1/entitlement`,
     {
@@ -5125,7 +5151,12 @@ async function fetchBillingEntitlement(key, options2 = {}) {
     },
     options2.fetcher ?? globalThis.fetch
   );
-  return { ...normalizeEntitlement(data), checkedAt: Date.now() };
+  const parsed = parseSessionResponse({ ...data, token: normalized });
+  if (parsed === null) throw new BillingError("The payment service sent an unreadable reply.");
+  return parsed;
+}
+async function fetchBillingEntitlement(token, options2 = {}) {
+  return (await fetchBillingState(token, options2)).entitlement;
 }
 const INSTALL_HINT_KEY = "brevier:pwaInstallHintDismissed";
 function initWebPwa() {
@@ -5597,7 +5628,7 @@ class WebStudioLease {
 const STUDIO_MODEL_KEY = "brevier:studioModelChoice";
 const SPEAKER_DISPLAY_KEY = "brevier:speakerDisplay";
 const DETECT_SPEAKERS_KEY = "brevier:detectSpeakers";
-const LICENSE_KEY = "brevier:licenseKey";
+const SESSION_KEY = "brevier:sessionToken";
 const ENTITLEMENT_KEY = "brevier:entitlement";
 const ACCESS_KEY = "brevier:freeAccess";
 const LEGACY_KEYS = [
@@ -5624,11 +5655,18 @@ function extensionBridge() {
   if (bridge === null) bridge = new ExtensionBridge();
   return bridge;
 }
-function readWebLicenseKey() {
+function readWebSessionToken() {
   try {
-    return normalizeLicenseKey(globalThis.localStorage?.getItem(LICENSE_KEY));
+    return normalizeSessionToken(globalThis.localStorage?.getItem(SESSION_KEY));
   } catch {
     return null;
+  }
+}
+function clearWebSession() {
+  try {
+    globalThis.localStorage?.removeItem(SESSION_KEY);
+    globalThis.localStorage?.removeItem(ENTITLEMENT_KEY);
+  } catch {
   }
 }
 function readWebCachedEntitlement() {
@@ -5649,14 +5687,18 @@ let entitlementRequest = null;
 async function loadWebEntitlement() {
   if (entitlementRequest !== null) return entitlementRequest;
   const run = (async () => {
-    const key = readWebLicenseKey();
-    if (key === null) return { ...FREE_ENTITLEMENT };
+    const token = readWebSessionToken();
+    if (token === null) return { ...FREE_ENTITLEMENT };
     const cached = readWebCachedEntitlement();
     try {
-      const next = await fetchBillingEntitlement(key);
+      const next = await fetchBillingEntitlement(token);
       writeWebEntitlement(next);
       return next;
-    } catch {
+    } catch (error) {
+      if (error instanceof BillingError && error.status === 401) {
+        clearWebSession();
+        return { ...FREE_ENTITLEMENT };
+      }
       return cached;
     }
   })();

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>Brevier Pro — account &amp; licence</title>
+    <title>Brevier Pro — account &amp; billing</title>
     <style>
       :root {
         color-scheme: dark;
@@ -137,48 +137,64 @@
         background: rgba(248, 113, 113, 0.1);
         color: var(--red);
       }
-      #statusTitle {
+      #signedInTitle,
+      #authTitle {
         margin: 0 0 4px;
         font-size: 22px;
         line-height: 1.25;
       }
-      #statusDetail {
+      #signedInDetail,
+      #authDetail {
         margin: 0;
         color: #cbd5e1;
         font-size: 14.5px;
       }
-      .key-box {
+      .account-row {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
         gap: 8px;
-        margin-top: 14px;
-        padding: 10px 12px;
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        background: #0a1222;
-      }
-      .key-label {
-        width: 100%;
+        margin-bottom: 14px;
         color: var(--muted);
-        font-size: 12px;
-        font-weight: 650;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
+        font-size: 13.5px;
       }
-      #keyValue {
-        flex: 1;
-        min-width: 0;
+      .account-row strong {
+        color: var(--text);
+        font-weight: 600;
         overflow-wrap: anywhere;
-        color: #cbd5e1;
-        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-        font-size: 12.5px;
       }
-      .actions {
+      .account-row .btn {
+        margin-left: auto;
+      }
+      .auth-form {
+        margin-top: 14px;
+      }
+      .auth-row {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 14px;
+        margin-top: 10px;
+      }
+      input[type='email'],
+      input[type='text'] {
+        flex: 1;
+        min-width: min(240px, 100%);
+        min-height: 40px;
+        padding: 8px 11px;
+        border: 1px solid var(--line-strong);
+        border-radius: 9px;
+        background: #0a1222;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+      }
+      input[type='email']::placeholder,
+      input[type='text']::placeholder {
+        color: #64748b;
+      }
+      input[inputmode='numeric'] {
+        letter-spacing: 0.16em;
+        font-variant-numeric: tabular-nums;
       }
       button,
       .plan {
@@ -212,7 +228,8 @@
         outline: 2px solid var(--blue);
         outline-offset: 2px;
       }
-      .btn:disabled {
+      .btn:disabled,
+      input:disabled {
         cursor: default;
         opacity: 0.6;
       }
@@ -303,26 +320,11 @@
         background: var(--amber);
         color: #231303;
       }
-      .restore-row {
+      .actions {
         display: flex;
         flex-wrap: wrap;
         gap: 8px;
-        margin-top: 12px;
-      }
-      input[type='text'] {
-        flex: 1;
-        min-width: min(260px, 100%);
-        min-height: 40px;
-        padding: 8px 11px;
-        border: 1px solid var(--line-strong);
-        border-radius: 9px;
-        background: #0a1222;
-        color: var(--text);
-        font: inherit;
-        font-size: 14px;
-      }
-      input[type='text']::placeholder {
-        color: #64748b;
+        margin-top: 14px;
       }
       .note {
         margin: 10px 0 0;
@@ -338,11 +340,6 @@
       .hidden {
         display: none !important;
       }
-      .divider {
-        height: 1px;
-        margin: 20px 0;
-        background: var(--line);
-      }
       .steps {
         margin: 12px 0 0;
         padding-left: 20px;
@@ -350,7 +347,7 @@
         font-size: 14px;
       }
       .steps li + li {
-        margin-top: 4px;
+        margin-top: 6px;
       }
       @media (max-width: 640px) {
         .plans {
@@ -370,38 +367,83 @@
       </div>
 
       <p class="eyebrow">Brevier Pro</p>
-      <h1>Your licence &amp; billing</h1>
+      <h1>Your Brevier Pro account</h1>
       <p class="lead">
-        One licence key unlocks unlimited Studio transcriptions, playback while transcribing, video
-        captions, transcript translations and AI summaries in the Brevier extension and Web Studio.
-        Live captions stay free.
+        Sign in with your email to unlock Brevier Pro in the extension and Web Studio, buy a plan
+        and manage your subscription. No password or key to save.
       </p>
 
       <section class="card" aria-labelledby="statusHeading">
         <div class="status-head">
-          <span id="statusPill" class="pill">Checking</span>
+          <span id="statusPill" class="pill">Signed out</span>
           <h2 id="statusHeading">Account status</h2>
         </div>
-        <h3 id="statusTitle">Checking your licence…</h3>
-        <p id="statusDetail">Reading your licence key on this device.</p>
-        <div id="keyBox" class="key-box hidden">
-          <span class="key-label">Your restore key (private — keep it like a licence key)</span>
-          <code id="keyValue"></code>
-          <button id="copyKey" class="btn btn-small" type="button">Copy</button>
+
+        <div id="signedOutView">
+          <h3 id="authTitle">Sign in with your email</h3>
+          <p id="authDetail">
+            We'll email you a 6-digit code. New here? Verifying your email creates your Brevier Pro
+            account automatically.
+          </p>
+          <div class="auth-form">
+            <div id="authEmailRow" class="auth-row">
+              <input
+                id="emailInput"
+                type="email"
+                inputmode="email"
+                autocomplete="email"
+                spellcheck="false"
+                placeholder="you@example.com"
+                aria-label="Email address"
+              />
+              <button id="sendCodeButton" class="btn btn-amber" type="button">Send code</button>
+            </div>
+            <div id="authCodeRow" class="auth-row hidden">
+              <input
+                id="codeInput"
+                type="text"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                maxlength="6"
+                spellcheck="false"
+                placeholder="6-digit code"
+                aria-label="6-digit email code"
+              />
+              <button id="verifyCodeButton" class="btn btn-amber" type="button">Verify &amp; sign in</button>
+            </div>
+            <div id="authCodeActions" class="actions hidden">
+              <button id="resendCodeButton" class="btn btn-small" type="button">Resend code</button>
+              <button id="changeEmailButton" class="btn btn-small" type="button">Use another email</button>
+            </div>
+            <p id="authNote" class="note hidden" role="status"></p>
+          </div>
         </div>
-        <p id="statusNote" class="note hidden" role="status"></p>
-        <div class="actions">
-          <button id="manageButton" class="btn hidden" type="button">Manage subscription</button>
-          <button id="refreshButton" class="btn" type="button">Refresh status</button>
+
+        <div id="signedInView" class="hidden">
+          <div class="account-row">
+            <span>Signed in as</span>
+            <strong id="accountEmail"></strong>
+            <button id="signOutButton" class="btn btn-small" type="button">Sign out</button>
+          </div>
+          <h3 id="signedInTitle">Checking your account…</h3>
+          <p id="signedInDetail"></p>
+          <p id="statusNote" class="note hidden" role="status"></p>
+          <div class="actions">
+            <button id="manageButton" class="btn btn-amber hidden" type="button">
+              Manage subscription
+            </button>
+            <button id="refreshButton" class="btn" type="button">Refresh status</button>
+          </div>
         </div>
       </section>
 
       <section id="plansCard" class="card" aria-labelledby="plansHeading">
-        <h2 id="plansHeading">Upgrade in this browser</h2>
+        <h2 id="plansHeading">Choose a plan</h2>
         <p class="muted">
           Secure Stripe checkout. Prices are in EUR; Stripe Adaptive Pricing shows your local
           currency at checkout. Monthly and yearly plans include a 7-day free trial — a card is
-          required and the plan renews automatically until cancelled.
+          required and the plan renews automatically until cancelled. Click a plan and we will
+          email you a 6-digit sign-in code once, then open checkout with your email prefilled.
         </p>
         <div class="plans">
           <a class="plan" data-plan="monthly" href="#">
@@ -428,35 +470,22 @@
         <p id="plansNote" class="note hidden" role="status"></p>
       </section>
 
-      <section class="card" aria-labelledby="restoreHeading">
-        <h2 id="restoreHeading">Already bought Brevier Pro?</h2>
-        <p class="muted">
-          Paste the restore key from another browser or from the extension's Pro card. The same key
-          works in the extension and the Web Studio.
-        </p>
-        <div class="restore-row">
-          <input
-            id="restoreInput"
-            type="text"
-            placeholder="Paste your restore key"
-            aria-label="Restore key"
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button id="restoreButton" class="btn" type="button">Restore</button>
-        </div>
-        <p id="restoreNote" class="note hidden" role="status"></p>
-        <div class="divider"></div>
-        <h2>Bought in the extension?</h2>
+      <section class="card" aria-labelledby="howHeading">
+        <h2 id="howHeading">How email sign-in works</h2>
         <ol class="steps">
-          <li>After payment, return to the extension tab — Brevier Pro unlocks automatically.</li>
+          <li>Click a plan (or use the sign-in form above), enter your email, and enter the 6-digit code we email you — secure checkout opens automatically with your email prefilled.</li>
+          <li>Your Brevier Pro plan is tied to that email — there is no password or licence key to save.</li>
           <li>
-            In the extension popup's Brevier Pro card, choose <strong>Copy</strong> beside
-            <strong>Restore key</strong> and paste it here to use Pro in this browser too.
+            Use the same email on another device or in Web Studio whenever you need to sign in
+            again. One account works everywhere.
+          </li>
+          <li>
+            Receipts and invoices are sent by Stripe/Link to your checkout email. Use
+            <strong>Manage subscription</strong> to update your card, view invoices or cancel.
           </li>
         </ol>
         <p class="fine" style="margin-top: 12px">
-          Need help with a refund, lost key or billing question? Contact support from the
+          Need help with a refund or billing question? Contact support from the
           <a href="../support.html">Support page</a> using the email on your Stripe receipt.
         </p>
       </section>
