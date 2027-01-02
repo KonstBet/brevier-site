@@ -6,7 +6,7 @@
     <title>Model licenses &amp; notices — Brevier</title>
     <meta
       name="description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
+      content="Licenses and notices for Brevier's on-device models and libraries, including TinyASR, Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
     />
     <link rel="canonical" href="https://konstbet.github.io/brevier-site/licenses.html" />
     <meta name="theme-color" content="#0b1220" />
@@ -22,22 +22,22 @@
     <meta property="og:title" content="Model licenses &amp; notices — Brevier" />
     <meta
       property="og:description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
+      content="Licenses and notices for Brevier's on-device models and libraries, including TinyASR, Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
     />
     <meta property="og:url" content="https://konstbet.github.io/brevier-site/licenses.html" />
     <meta property="og:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1280" />
     <meta property="og:image:height" content="800" />
-    <meta property="og:image:alt" content="Brevier's three on-device speech models and 39 supported languages" />
+    <meta property="og:image:alt" content="Brevier's on-device speech models and 39 supported languages" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Model licenses &amp; notices — Brevier" />
     <meta
       name="twitter:description"
-      content="Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
+      content="Licenses and notices for Brevier's on-device models and libraries, including TinyASR, Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD."
     />
     <meta name="twitter:image" content="https://konstbet.github.io/brevier-site/assets/03-on-device-translation.png" />
-    <meta name="twitter:image:alt" content="Brevier's three on-device speech models and 39 supported languages" />
+    <meta name="twitter:image:alt" content="Brevier's on-device speech models and 39 supported languages" />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -63,7 +63,7 @@
             "@id": "https://konstbet.github.io/brevier-site/licenses.html#webpage",
             "url": "https://konstbet.github.io/brevier-site/licenses.html",
             "name": "Model licenses & notices — Brevier",
-            "description": "Licenses and notices for Brevier's on-device models and libraries, including Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD.",
+            "description": "Licenses and notices for Brevier's on-device models and libraries, including TinyASR, Rumble-2-Flash, Parakeet TDT, Cohere Transcribe and Silero VAD.",
             "isPartOf": {
               "@type": "WebSite",
               "@id": "https://konstbet.github.io/brevier-site/#website",
@@ -77,7 +77,7 @@
               "url": "https://konstbet.github.io/brevier-site/"
             },
             "inLanguage": "en",
-            "dateModified": "2026-12-22"
+            "dateModified": "2027-01-02"
           },
           {
             "@type": "BreadcrumbList",
@@ -129,7 +129,7 @@
       <div class="container">
         <div class="page-header">
           <h1>Model licenses &amp; notices</h1>
-          <p class="meta-line">Last updated: December 22, 2026</p>
+          <p class="meta-line">Last updated: January 2, 2027</p>
           <p class="section-lead">
             Brevier runs every model on your device. The models and libraries below are the work of their
             respective authors; they are not affiliated with and do not endorse this extension.
@@ -193,6 +193,26 @@
             >.
           </p>
 
+          <h2>Cohere Transcribe 2 (2B) (optional Brevier Pro transcription model)</h2>
+          <p>
+            Licensed under the
+            <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener"
+              >Apache License 2.0</a
+            >. Copyright © Cohere Labs. ONNX conversion from
+            <a
+              href="https://huggingface.co/onnx-community/cohere-transcribe-2.0-ONNX"
+              target="_blank"
+              rel="noopener"
+              ><code>onnx-community/cohere-transcribe-2.0-ONNX</code></a
+            >, based on
+            <a
+              href="https://huggingface.co/CohereLabs/cohere-transcribe-2.0"
+              target="_blank"
+              rel="noopener"
+              ><code>CohereLabs/cohere-transcribe-2.0</code></a
+            >.
+          </p>
+
           <h2>parakeet.js (transcription runtime)</h2>
           <p>MIT License. Copyright © Yunus Seyhan Dede.</p>
 
@@ -203,6 +223,24 @@
             <a href="https://github.com/snakers4/silero-vad/releases/tag/v6.3" target="_blank" rel="noopener"
               ><code>snakers4/silero-vad v6.3</code></a
             >.
+          </p>
+
+          <h2>TinyASR (optional fast transcription model)</h2>
+          <p>
+            TinyASR is licensed under the
+            <a href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener"
+              >Apache License 2.0</a
+            >; runtime and models from
+            <a href="https://github.com/dkaraush/tinyasr" target="_blank" rel="noopener"
+              ><code>dkaraush/tinyasr</code></a
+            >
+            and
+            <a href="https://huggingface.co/TelegramMessenger/TinyASR" target="_blank" rel="noopener"
+              ><code>TelegramMessenger/TinyASR</code></a
+            >. The models were trained primarily on YODAS v3 (ESPnet,
+            <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener"
+              >CC BY 3.0</a
+            >).
           </p>
 
           <h2>NVIDIA Nemotron 3 Diarization (speaker detection, optional)</h2>

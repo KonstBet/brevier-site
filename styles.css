@@ -869,6 +869,10 @@ main[id] {
   gap: 18px;
 }
 
+.engine-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .wide-shot {
   margin: 40px 0 0;
 }
@@ -1256,6 +1260,12 @@ main[id] {
 }
 
 /* Responsive */
+
+@media (max-width: 1120px) {
+  .engine-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 
 @media (max-width: 920px) {
   .hero {

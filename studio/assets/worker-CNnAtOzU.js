@@ -37606,7 +37606,7 @@ class SpeakerWorkerClient {
   static create(ortWasmBaseUrl2, hooks) {
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-CWKl_k60.js", import.meta.url).href,
+      "" + new URL("worker-DE7X2r8X.js", import.meta.url).href,
       import.meta.url
     ), { type: "module" });
     const client = new SpeakerWorkerClient(worker, hooks);
@@ -38056,6 +38056,79 @@ function gpuGapMs(decodeMs, duty, maxGapMs = MAX_GPU_GAP_MS) {
   const cap = Number.isFinite(maxGapMs) ? Math.max(0, maxGapMs) : MAX_GPU_GAP_MS;
   return Math.min(cap, gap);
 }
+const TINYASR_CACHE_NAME = "brevier-tinyasr-v2";
+const TINYASR_MODEL_REVISION = "688bb321efd4609a4ff1378647faba0a6ce4e48e";
+const MODELS_BASE_URL = `https://huggingface.co/TelegramMessenger/TinyASR/resolve/${TINYASR_MODEL_REVISION}/models/`;
+const TINYASR_BEAM = 1;
+const TINYASR_PUSH_SAMPLES = 8e4;
+const TINYASR_INTERIM = { first: 0.5, step: 0.8 };
+const TINYASR_STUDIO_CAP_SECONDS = 60;
+const TINYASR_VAD_FILE = "silero_vad.onnx.gz";
+const TINYASR_VAD_URL = `${MODELS_BASE_URL}${TINYASR_VAD_FILE}`;
+const PACKS = {
+  ar: { file: "ar.tzf.gz", sizeMB: 30 },
+  bg: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  cs: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  da: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  de: { file: "fr-de.tzf.gz", sizeMB: 31 },
+  el: { file: "el.tzf.gz", sizeMB: 34 },
+  en: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  es: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  et: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  fa: { file: "fa.tzf.gz", sizeMB: 34 },
+  fi: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  fr: { file: "fr-de.tzf.gz", sizeMB: 31 },
+  hi: { file: "hi-mr-ur.tzf.gz", sizeMB: 30 },
+  hr: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  hu: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  id: { file: "id-ms.tzf.gz", sizeMB: 30 },
+  it: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  ja: { file: "ja.tzf.gz", sizeMB: 37 },
+  ko: { file: "ko.tzf.gz", sizeMB: 36 },
+  lt: { file: "lt-lv.tzf.gz", sizeMB: 35 },
+  lv: { file: "lt-lv.tzf.gz", sizeMB: 35 },
+  mk: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  ms: { file: "id-ms.tzf.gz", sizeMB: 30 },
+  nl: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  pl: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  pt: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  ro: { file: "ro-sq.tzf.gz", sizeMB: 35 },
+  ru: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  sk: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  sl: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  sv: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  th: { file: "th-lo.tzf.gz", sizeMB: 35 },
+  tr: { file: "tr-az.tzf.gz", sizeMB: 30 },
+  uk: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  vi: { file: "vi.tzf.gz", sizeMB: 35 },
+  yue: { file: "yue.tzf.gz", sizeMB: 38 },
+  zh: { file: "zh.tzf.gz", sizeMB: 36 }
+};
+const TINYASR_LANGUAGE_CODES = Object.keys(PACKS);
+const TINYASR_LANGUAGE_OVERRIDES = {
+  zh: "zh-Hans"
+};
+function tinyAsrPackFor(language2) {
+  const entry = PACKS[language2];
+  if (!entry) return null;
+  return {
+    code: TINYASR_LANGUAGE_OVERRIDES[language2] ?? language2,
+    file: entry.file,
+    sizeMB: entry.sizeMB
+  };
+}
+function tinyAsrModelUrl(file) {
+  return `${MODELS_BASE_URL}${file}`;
+}
+function joinTinyAsrWords(words) {
+  let text = "";
+  for (const word of words) {
+    if (!word.text) continue;
+    if (word.join) text += word.text;
+    else text += (text ? " " : "") + word.text;
+  }
+  return text;
+}
 const LANGUAGE_NAMES = {
   ar: "Arabic",
   bg: "Bulgarian",
@@ -38178,6 +38251,7 @@ const COHERE_LANGUAGE_CODES = [
   "zh"
 ];
 options(COHERE_LANGUAGE_CODES);
+options(TINYASR_LANGUAGE_CODES);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
   /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, ...COHERE_LANGUAGE_CODES])
 );
@@ -38203,6 +38277,9 @@ const PARAKEET_TDT_MODEL = {
 };
 const COHERE_MODEL = {
   id: "konstbet/cohere-transcribe-2.0-nano-ONNX"
+};
+const COHERE_2B_MODEL = {
+  id: "konstbet/cohere-transcribe-2.0-ONNX"
 };
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
@@ -39175,6 +39252,17 @@ const COHERE_COMPRESSION = {
     "onnx/decoder_model_merged_q4.onnx_data": 119590912
   }
 };
+const COHERE_2B_COMPRESSION = {
+  repoId: "konstbet/cohere-transcribe-2.0-ONNX",
+  fileSizes: {
+    "onnx/encoder_model_q4f16.onnx_data": 1073306346,
+    "onnx/encoder_model_q4f16.onnx_data_1": 421171200,
+    "onnx/decoder_model_merged_q4f16.onnx_data": 118489088,
+    "onnx/encoder_model_q4.onnx_data": 1073694164,
+    "onnx/encoder_model_q4.onnx_data_1": 1047756800,
+    "onnx/decoder_model_merged_q4.onnx_data": 161583104
+  }
+};
 const HYMT3_COMPRESSION = {
   repoId: "konstbet/Hy-MT3-1.8B-ONNX",
   fileSizes: {
@@ -39193,6 +39281,7 @@ const DIARIZATION_COMPRESSION = {
 };
 function compressedConfigForRepo(repoId) {
   if (repoId === COHERE_COMPRESSION.repoId) return COHERE_COMPRESSION;
+  if (repoId === COHERE_2B_COMPRESSION.repoId) return COHERE_2B_COMPRESSION;
   if (repoId === HYMT3_COMPRESSION.repoId) return HYMT3_COMPRESSION;
   if (repoId === DIARIZATION_COMPRESSION.repoId) return DIARIZATION_COMPRESSION;
   return null;
@@ -39282,6 +39371,12 @@ function chromeMajorVersion() {
   const match = /Chrome\/(\d+)/.exec(ua);
   return match ? Number(match[1]) : 0;
 }
+function adapterIsSoftware(adapter) {
+  if (adapter.isFallbackAdapter === true) return true;
+  const info = adapter.info;
+  const name = `${info?.architecture ?? ""} ${info?.description ?? ""}`.toLowerCase();
+  return name.includes("swiftshader") || name.includes("llvmpipe");
+}
 async function hasWebGpu() {
   const gpu = globalThis.navigator?.gpu;
   if (!gpu) return false;
@@ -39296,11 +39391,7 @@ async function isSoftwareWebGpuAdapter() {
   if (!gpu) return false;
   try {
     const adapter = await gpu.requestAdapter();
-    if (!adapter) return false;
-    if (adapter.isFallbackAdapter === true) return true;
-    const info = adapter.info;
-    const name = `${info?.architecture ?? ""} ${info?.description ?? ""}`.toLowerCase();
-    return name.includes("swiftshader") || name.includes("llvmpipe");
+    return adapter !== null && adapterIsSoftware(adapter);
   } catch {
     return false;
   }
@@ -42529,16 +42620,341 @@ class StatefulStreamingTranscriber {
     };
   }
 }
+const ERR_SIZE = 512;
+const RELAXED_SIMD_PROBE = new Uint8Array([
+  0,
+  97,
+  115,
+  109,
+  1,
+  0,
+  0,
+  0,
+  1,
+  5,
+  1,
+  96,
+  0,
+  1,
+  123,
+  3,
+  2,
+  1,
+  0,
+  10,
+  15,
+  1,
+  13,
+  0,
+  65,
+  1,
+  253,
+  15,
+  65,
+  2,
+  253,
+  15,
+  253,
+  128,
+  2,
+  11
+]);
+function supportsRelaxedSimd() {
+  try {
+    return WebAssembly.validate(RELAXED_SIMD_PROBE);
+  } catch {
+    return false;
+  }
+}
+async function openCache() {
+  try {
+    return await caches.open(TINYASR_CACHE_NAME);
+  } catch {
+    return null;
+  }
+}
+async function loadAsset(url, file, cache3, allowCache, onProgress) {
+  if (allowCache) {
+    const cached = await cache3?.match(url).catch(() => void 0);
+    if (cached) {
+      const bytes2 = new Uint8Array(await cached.arrayBuffer());
+      onProgress?.({ loaded: bytes2.length, total: bytes2.length, file });
+      return bytes2;
+    }
+  }
+  const response = await fetchParallel(url);
+  if (!response.ok) {
+    throw new Error(`Could not download the TinyASR model (HTTP ${response.status}).`);
+  }
+  const total = Number(response.headers.get("content-length")) || 0;
+  let bytes;
+  if (response.body) {
+    const reader = response.body.getReader();
+    let target = total > 0 ? new Uint8Array(total) : null;
+    let written = 0;
+    let chunks = target === null ? [] : null;
+    let totalLoaded = 0;
+    onProgress?.({ loaded: 0, total, file });
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      totalLoaded += value.length;
+      if (target !== null) {
+        if (written + value.length <= target.length) {
+          target.set(value, written);
+          written += value.length;
+        } else {
+          chunks = [target.subarray(0, written), value];
+          target = null;
+        }
+      } else {
+        chunks?.push(value);
+      }
+      onProgress?.({ loaded: totalLoaded, total: total > 0 ? total : totalLoaded, file });
+    }
+    if (target !== null) {
+      bytes = written === target.length ? target : target.subarray(0, written);
+    } else {
+      const merged = new Uint8Array(totalLoaded);
+      let offset = 0;
+      for (const chunk2 of chunks ?? []) {
+        merged.set(chunk2, offset);
+        offset += chunk2.length;
+      }
+      bytes = merged;
+    }
+  } else {
+    bytes = new Uint8Array(await response.arrayBuffer());
+    onProgress?.({ loaded: bytes.length, total: total || bytes.length, file });
+  }
+  if (bytes.length === 0) {
+    throw new Error("The TinyASR model download was empty.");
+  }
+  if (cache3) {
+    await cache3.put(
+      url,
+      new Response(bytes, {
+        headers: { "content-type": "application/octet-stream" }
+      })
+    ).catch(() => void 0);
+  }
+  return bytes;
+}
+async function gunzip(bytes) {
+  const decompressor = new DecompressionStream("gzip");
+  const writer = decompressor.writable.getWriter();
+  const writePromise = (async () => {
+    await writer.write(bytes);
+    await writer.close();
+  })();
+  const reader = decompressor.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    for (; ; ) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        chunks.push(value);
+        total += value.length;
+      }
+    }
+    await writePromise;
+  } catch (error) {
+    await writePromise.catch(() => void 0);
+    throw error;
+  }
+  if (chunks.length === 1) return chunks[0];
+  const output = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk2 of chunks) {
+    output.set(chunk2, offset);
+    offset += chunk2.length;
+  }
+  return output;
+}
+async function fetchWasm(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`The TinyASR runtime file is missing (HTTP ${response.status}).`);
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+function readCString(wasm, ptr) {
+  if (!ptr) return "";
+  const bytes = new Uint8Array(wasm.memory.buffer);
+  let end = ptr;
+  while (end < bytes.length && bytes[end] !== 0) end++;
+  return new TextDecoder().decode(bytes.subarray(ptr, end));
+}
+function putBytes(wasm, bytes) {
+  const ptr = wasm.tinyasr_alloc(bytes.length);
+  new Uint8Array(wasm.memory.buffer).set(bytes, ptr);
+  return ptr;
+}
+class TinyAsrRuntime {
+  model;
+  wasm;
+  lang;
+  pack;
+  err;
+  encoder = new TextEncoder();
+  constructor(wasm, model, pack, err2) {
+    this.wasm = wasm;
+    this.model = model;
+    this.pack = pack;
+    this.lang = pack.code;
+    this.err = err2;
+  }
+  /** True when this runtime already holds exactly this language pack. */
+  matches(pack) {
+    return this.pack.file === pack.file && this.pack.code === pack.code;
+  }
+  static async load(options2) {
+    const { pack } = options2;
+    const base = options2.wasmBaseUrl.endsWith("/") ? options2.wasmBaseUrl : `${options2.wasmBaseUrl}/`;
+    const wasmFile = supportsRelaxedSimd() ? "tinyasr-relaxed.wasm" : "tinyasr.wasm";
+    const wasmBytes = await fetchWasm(`${base}${wasmFile}`);
+    const instantiated = await WebAssembly.instantiate(wasmBytes, {
+      env: { now: () => performance.now() / 1e3 }
+    });
+    const wasm = instantiated.instance.exports;
+    const err2 = wasm.tinyasr_alloc(ERR_SIZE);
+    const errorText = () => readCString(wasm, err2) || "TinyASR could not load the speech model.";
+    const cache3 = await openCache();
+    const packUrl = tinyAsrModelUrl(pack.file);
+    const loadModel = async (allowCache) => {
+      let vadGz = null;
+      let packGz = null;
+      let vad = null;
+      let asr = null;
+      let vadPtr = 0;
+      let asrPtr = 0;
+      let vadLen = 0;
+      let asrLen = 0;
+      try {
+        const [vadLoaded, packLoaded] = await Promise.all([
+          loadAsset(TINYASR_VAD_URL, TINYASR_VAD_FILE, cache3, allowCache),
+          loadAsset(packUrl, pack.file, cache3, allowCache, options2.onProgress)
+        ]);
+        vadGz = vadLoaded;
+        packGz = packLoaded;
+        vad = await gunzip(vadGz);
+        vadGz = null;
+        vadLen = vad.length;
+        vadPtr = putBytes(wasm, vad);
+        vad = null;
+        asr = await gunzip(packGz);
+        packGz = null;
+        asrLen = asr.length;
+        asrPtr = putBytes(wasm, asr);
+        asr = null;
+        return wasm.tinyasr_load(asrPtr, asrLen, vadPtr, vadLen, err2, ERR_SIZE);
+      } finally {
+        if (asrPtr) wasm.tinyasr_dealloc(asrPtr, asrLen);
+        if (vadPtr) wasm.tinyasr_dealloc(vadPtr, vadLen);
+      }
+    };
+    const clearCache = async () => {
+      await Promise.all([
+        cache3?.delete(packUrl).catch(() => void 0),
+        cache3?.delete(TINYASR_VAD_URL).catch(() => void 0)
+      ]);
+    };
+    const hadCached = cache3 !== null && (await cache3.match(packUrl).catch(() => void 0) !== void 0 || await cache3.match(TINYASR_VAD_URL).catch(() => void 0) !== void 0);
+    let model = 0;
+    let lastError = null;
+    const attempt = async (allowCache) => {
+      try {
+        return await loadModel(allowCache);
+      } catch (error) {
+        lastError = error;
+        return 0;
+      }
+    };
+    model = await attempt(true);
+    if (!model && cache3 && hadCached) {
+      await clearCache();
+      model = await attempt(false);
+    }
+    if (!model) {
+      await clearCache();
+      throw lastError ?? new Error(errorText());
+    }
+    return new TinyAsrRuntime(wasm, model, pack, err2);
+  }
+  /** Decodes one utterance (16 kHz mono float) into text and timed words. */
+  transcribe(audio, options2 = {}) {
+    if (this.model === 0) return { text: "", words: [] };
+    const { wasm } = this;
+    const beam = options2.beam && options2.beam > 0 ? Math.floor(options2.beam) : TINYASR_BEAM;
+    const pushSamples = options2.pushSamples && options2.pushSamples > 0 ? Math.floor(options2.pushSamples) : TINYASR_PUSH_SAMPLES;
+    const errorText = () => readCString(wasm, this.err) || "TinyASR could not start recognition.";
+    const langBytes = this.encoder.encode(`${this.lang}\0`);
+    const langPtr = putBytes(wasm, langBytes);
+    let file;
+    try {
+      file = wasm.tinyasr_file_new(this.model, langPtr, beam, this.err, ERR_SIZE);
+    } finally {
+      wasm.tinyasr_dealloc(langPtr, langBytes.length);
+    }
+    if (!file) throw new Error(errorText());
+    const words = [];
+    const drain = () => {
+      for (; ; ) {
+        const result = wasm.tinyasr_file_next(file);
+        if (!result) break;
+        try {
+          const parsed = JSON.parse(readCString(wasm, result));
+          if (Array.isArray(parsed)) {
+            for (const word of parsed) {
+              if (word && typeof word.text === "string") words.push(word);
+            }
+          }
+        } catch {
+        }
+      }
+    };
+    try {
+      for (let offset = 0; offset < audio.length; offset += pushSamples) {
+        const chunk2 = audio.subarray(offset, Math.min(audio.length, offset + pushSamples));
+        const ptr = wasm.tinyasr_alloc(chunk2.length * 4);
+        new Float32Array(wasm.memory.buffer, ptr, chunk2.length).set(chunk2);
+        wasm.tinyasr_file_push(file, ptr, chunk2.length);
+        wasm.tinyasr_dealloc(ptr, chunk2.length * 4);
+        drain();
+      }
+      wasm.tinyasr_file_finish(file);
+      drain();
+    } finally {
+      wasm.tinyasr_file_free(file);
+    }
+    return { text: joinTinyAsrWords(words), words };
+  }
+  dispose() {
+    if (this.model !== 0) {
+      this.wasm.tinyasr_free(this.model);
+      this.model = 0;
+    }
+  }
+}
 const STUDIO_GPU_SECONDS = {
   rumble: 20,
   "parakeet-tdt": 60,
-  cohere: 60
+  cohere: 60,
+  tinyasr: TINYASR_STUDIO_CAP_SECONDS
 };
-const STUDIO_CPU_SECONDS = 20;
+const STUDIO_CPU_SECONDS = {
+  rumble: 20,
+  "parakeet-tdt": 20,
+  cohere: 20,
+  tinyasr: TINYASR_STUDIO_CAP_SECONDS
+};
 const PRELOAD_SECONDS = 15;
 function limitFor(profile, family2, gpu) {
   if (profile === "preload") return PRELOAD_SECONDS;
-  return gpu ? STUDIO_GPU_SECONDS[family2] : STUDIO_CPU_SECONDS;
+  return gpu ? STUDIO_GPU_SECONDS[family2] : STUDIO_CPU_SECONDS[family2];
 }
 function batchMaxUtteranceSeconds(family2, profile, gpu, requestedSeconds) {
   const limit = limitFor(profile, family2, gpu);
@@ -42568,6 +42984,275 @@ function selectDecodeEviction(queued, incomingSamples, budget, batch = false) {
   if (correction >= 0) return correction;
   if (total > budget.hardSamples) return oldest((job) => job.kind === "final");
   return -1;
+}
+const REFINE_MAX_SECONDS = 30;
+const REFINE_IDLE_MS = 1e3;
+const REFINE_TTL_MS = 3e4;
+const REFINE_MAX_ENTRIES = 8;
+const MIN_LINE_SIMILARITY = 0.4;
+const LINE_LENGTH_RATIO_MIN = 0.4;
+const LINE_LENGTH_RATIO_MAX = 2.5;
+const LENGTH_RATIO_MIN = 0.6;
+const LENGTH_RATIO_MAX = 1.7;
+function eligible(entry) {
+  return entry.finalDone && !entry.ineligible && !entry.refined;
+}
+function selectRefineChunk(entries, maxSamples) {
+  for (let i = 0; i < entries.length; i++) {
+    const first = entries[i];
+    if (!eligible(first) || first.endedBy !== "cap") continue;
+    if (first.audioLength <= 0 || first.audioLength > maxSamples) continue;
+    let total = first.audioLength;
+    const group = [i];
+    for (let j = i + 1; j < entries.length; j++) {
+      const next = entries[j];
+      if (!eligible(next) || !next.continuedFromCap) break;
+      if (total + next.audioLength > maxSamples) break;
+      group.push(j);
+      total += next.audioLength;
+    }
+    if (group.length >= 2) return group;
+  }
+  return null;
+}
+function chunkBoundariesSeconds(audioLengths, sampleRate = 16e3) {
+  const boundaries = [];
+  let total = 0;
+  for (let i = 0; i < audioLengths.length - 1; i++) {
+    total += audioLengths[i];
+    boundaries.push(total / sampleRate);
+  }
+  return boundaries;
+}
+const CJK_CHAR = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\u0e00-\u0e7f\u0e80-\u0eff\u1000-\u109f\u1780-\u17ff]/u;
+function cleanKey(text) {
+  return text.normalize("NFKC").toLowerCase().replace(/^[\p{P}\p{S}]+/u, "").replace(/[\p{P}\p{S}]+$/u, "");
+}
+function tokenizeForAlignment(text) {
+  const tokens = [];
+  let wordStart = -1;
+  let wordText = "";
+  let offset = 0;
+  const flushWord = () => {
+    if (wordStart < 0) return;
+    const key = cleanKey(wordText);
+    if (key) tokens.push({ key, start: wordStart, end: offset });
+    wordStart = -1;
+    wordText = "";
+  };
+  for (const ch of text) {
+    const next = offset + ch.length;
+    if (/\s/u.test(ch)) {
+      flushWord();
+    } else if (CJK_CHAR.test(ch)) {
+      flushWord();
+      const key = cleanKey(ch);
+      if (key) tokens.push({ key, start: offset, end: next });
+    } else {
+      if (wordStart < 0) {
+        wordStart = offset;
+        wordText = "";
+      }
+      wordText += ch;
+    }
+    offset = next;
+  }
+  flushWord();
+  return tokens;
+}
+function splitByTimestamps(refinedText, boundaries, words) {
+  const lineCount = boundaries.length + 1;
+  if (words.length < lineCount) return null;
+  let cursor = 0;
+  let unmatched = 0;
+  const firstChar = new Array(lineCount).fill(-1);
+  let maxLine = 0;
+  let matched = 0;
+  for (const word of words) {
+    const token = word.text;
+    if (!token) continue;
+    const index = refinedText.indexOf(token, cursor);
+    if (index < 0) {
+      unmatched += 1;
+      continue;
+    }
+    const end = index + token.length;
+    cursor = end;
+    const startTime = Math.min(word.start, word.end);
+    const endTime = Math.max(word.start, word.end);
+    const line = locateLine(startTime, endTime, boundaries);
+    if (line < maxLine) return null;
+    maxLine = line;
+    if (firstChar[line] < 0) firstChar[line] = index;
+    matched += 1;
+  }
+  if (matched < lineCount || unmatched > words.length * 0.1) return null;
+  for (let line = 0; line < lineCount; line++) {
+    if (firstChar[line] < 0) return null;
+    if (line > 0 && firstChar[line] <= firstChar[line - 1]) return null;
+  }
+  const parts = [];
+  for (let line = 0; line < lineCount; line++) {
+    const start = line === 0 ? 0 : firstChar[line];
+    const end = line === lineCount - 1 ? refinedText.length : firstChar[line + 1];
+    parts.push(refinedText.slice(start, end).trim());
+  }
+  return parts;
+}
+function locateLine(start, end, boundaries) {
+  let lower = 0;
+  let bestLine = 0;
+  let bestOverlap = -1;
+  for (let line2 = 0; line2 <= boundaries.length; line2++) {
+    const upper = line2 < boundaries.length ? boundaries[line2] : Infinity;
+    const overlap = Math.min(end, upper) - Math.max(start, lower);
+    if (overlap > bestOverlap) {
+      bestOverlap = overlap;
+      bestLine = line2;
+    }
+    lower = upper;
+  }
+  if (bestOverlap > 0) return bestLine;
+  const mid = (start + end) / 2;
+  let line = 0;
+  while (line < boundaries.length && mid >= boundaries[line]) line++;
+  return line;
+}
+function editDistance(a, b) {
+  const cols = b.length + 1;
+  let previous = new Array(cols);
+  let current = new Array(cols);
+  for (let j = 0; j < cols; j++) previous[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    current[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+    }
+    const swap = previous;
+    previous = current;
+    current = swap;
+  }
+  return previous[b.length];
+}
+function segmentCosts(pattern, refined) {
+  const m = refined.length;
+  const L = pattern.length;
+  const costs = Array.from(
+    { length: m + 1 },
+    () => new Array(m + 1).fill(Infinity)
+  );
+  for (let start = 0; start < m; start++) {
+    let previous = new Array(L + 1);
+    for (let p = 0; p <= L; p++) previous[p] = p;
+    costs[start][start] = L;
+    for (let end = start + 1; end <= m; end++) {
+      const current = new Array(L + 1);
+      current[0] = end - start;
+      for (let p = 1; p <= L; p++) {
+        const cost = pattern[p - 1] === refined[end - 1] ? 0 : 1;
+        current[p] = Math.min(
+          previous[p] + 1,
+          current[p - 1] + 1,
+          previous[p - 1] + cost
+        );
+      }
+      costs[start][end] = current[L];
+      previous = current;
+    }
+  }
+  return costs;
+}
+function splitByAlignment(oldTexts, refinedText) {
+  const lineCount = oldTexts.length;
+  const refinedTokens = tokenizeForAlignment(refinedText);
+  if (refinedTokens.length < lineCount) return null;
+  const refinedKeys = refinedTokens.map((token) => token.key);
+  const patterns = [];
+  for (const text of oldTexts) {
+    const tokens = tokenizeForAlignment(text);
+    if (tokens.length === 0) return null;
+    patterns.push(tokens.map((token) => token.key));
+  }
+  const m = refinedKeys.length;
+  const costs = patterns.map((pattern) => segmentCosts(pattern, refinedKeys));
+  const dp = Array.from(
+    { length: lineCount + 1 },
+    () => new Array(m + 1).fill(Infinity)
+  );
+  const back = Array.from(
+    { length: lineCount + 1 },
+    () => new Array(m + 1).fill(-1)
+  );
+  dp[0][0] = 0;
+  for (let i = 1; i <= lineCount; i++) {
+    const maxK = m - (lineCount - i);
+    for (let k = 1; k <= maxK; k++) {
+      for (let j = i - 1; j < k; j++) {
+        const base = dp[i - 1][j];
+        if (!Number.isFinite(base)) continue;
+        const total = base + costs[i - 1][j][k];
+        if (total < dp[i][k]) {
+          dp[i][k] = total;
+          back[i][k] = j;
+        }
+      }
+    }
+  }
+  if (!Number.isFinite(dp[lineCount][m])) return null;
+  const cuts = new Array(lineCount + 1).fill(0);
+  cuts[lineCount] = m;
+  for (let i = lineCount; i >= 1; i--) {
+    cuts[i - 1] = back[i][cuts[i]];
+    if (cuts[i - 1] < 0) return null;
+  }
+  const parts = [];
+  for (let line = 0; line < lineCount; line++) {
+    const start = line === 0 ? 0 : refinedTokens[cuts[line]].start;
+    const end = line === lineCount - 1 ? refinedText.length : refinedTokens[cuts[line + 1]].start;
+    parts.push(refinedText.slice(start, end).trim());
+  }
+  return parts;
+}
+function splitRefinedText(oldTexts, refinedText, boundaries, words = []) {
+  if (oldTexts.length < 2 || boundaries.length !== oldTexts.length - 1) return null;
+  const text = refinedText.trim();
+  if (!text) return null;
+  if (words.length > 0) {
+    const byTime = splitByTimestamps(text, boundaries, words);
+    if (byTime && byTime.every((part) => part !== "")) return byTime;
+  }
+  const byAlignment = splitByAlignment(oldTexts, text);
+  if (byAlignment && byAlignment.every((part) => part !== "")) return byAlignment;
+  return null;
+}
+function normalizedChars(text) {
+  return Array.from(text.normalize("NFKC").toLowerCase().replace(/[\s\p{P}\p{S}]/gu, ""));
+}
+function textSimilarity(a, b) {
+  const left = normalizedChars(a);
+  const right = normalizedChars(b);
+  const longest = Math.max(left.length, right.length);
+  if (longest === 0) return 1;
+  return 1 - editDistance(left, right) / longest;
+}
+function acceptRefinedLines(oldTexts, newTexts) {
+  if (oldTexts.length !== newTexts.length || oldTexts.length < 2) return false;
+  let oldTotal = 0;
+  let newTotal = 0;
+  for (let i = 0; i < oldTexts.length; i++) {
+    const oldChars = normalizedChars(oldTexts[i]);
+    const newChars = normalizedChars(newTexts[i]);
+    if (oldChars.length === 0 || newChars.length === 0) return false;
+    if (textSimilarity(oldTexts[i], newTexts[i]) < MIN_LINE_SIMILARITY) return false;
+    const ratio = newChars.length / oldChars.length;
+    if (ratio < LINE_LENGTH_RATIO_MIN || ratio > LINE_LENGTH_RATIO_MAX) return false;
+    oldTotal += oldChars.length;
+    newTotal += newChars.length;
+  }
+  if (oldTotal === 0) return false;
+  const totalRatio = newTotal / oldTotal;
+  return totalRatio >= LENGTH_RATIO_MIN && totalRatio <= LENGTH_RATIO_MAX;
 }
 const LIVE_MAX_UTTERANCE_SECONDS = 10;
 const DEFAULT_SEGMENTATION = {
@@ -42653,6 +43338,8 @@ class SpeechSegmenter {
   pauseStarts = [];
   /** Parallel to `pauseSamples`: speech samples collected before the pause. */
   pauseSpeechSamples = [];
+  /** The next emitted utterance continues audio cut off at a hard cap. */
+  fromHardCap = false;
   constructor(config, emit) {
     this.config = config;
     this.emit = emit;
@@ -42740,7 +43427,9 @@ class SpeechSegmenter {
       endSample: this.currentStartSample + length,
       speechStartSample: this.firstSpeechAt,
       speechEndSample: this.currentStartSample + this.lastSpeechAt,
-      pauseSamples: this.pauseSamples.slice()
+      pauseSamples: this.pauseSamples.slice(),
+      endedBy: "silence",
+      continuedFromCap: this.fromHardCap
     };
   }
   /** True while the open utterance started inside the post-reset startup window. */
@@ -42823,6 +43512,8 @@ class SpeechSegmenter {
     );
     const audio = this.current.slice(0, audioEnd);
     const keep = cut.speechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    const continuedFromCap = this.fromHardCap;
+    this.fromHardCap = false;
     if (keep) {
       this.emit({
         audio,
@@ -42833,7 +43524,9 @@ class SpeechSegmenter {
         speechEndSample: oldStartSample + cut.lastSpeechAt,
         pauseSamples: this.pauseSamples.filter(
           (sample) => sample > oldStartSample && sample <= oldStartSample + audioEnd
-        )
+        ),
+        endedBy: "pause",
+        continuedFromCap
       });
     }
     this.current.copyWithin(0, cutEnd, oldLength);
@@ -42874,6 +43567,8 @@ class SpeechSegmenter {
     const audio = this.current.slice(0, end);
     const firstSpeechSamples = this.pauseSpeechSamples[index];
     const keep = firstSpeechSamples >= this.config.minSpeechSamples && audio.length > 0;
+    const continuedFromCap = this.fromHardCap;
+    this.fromHardCap = false;
     if (keep) {
       const startSample = this.currentStartSample;
       this.emit({
@@ -42883,7 +43578,9 @@ class SpeechSegmenter {
         endSample: startSample + audio.length,
         speechStartSample: this.firstSpeechAt,
         speechEndSample: startSample + splitEnd,
-        pauseSamples: this.pauseSamples.slice(0, index)
+        pauseSamples: this.pauseSamples.slice(0, index),
+        endedBy: "pause",
+        continuedFromCap
       });
     }
     this.current.copyWithin(0, resume, oldLength);
@@ -42912,6 +43609,7 @@ class SpeechSegmenter {
     const speechStartSample = this.firstSpeechAt;
     const speechEndSample = this.currentStartSample + this.lastSpeechAt;
     const pauseSamples = this.pauseSamples.slice();
+    const continuedFromCap = this.fromHardCap;
     this.reset(cut);
     if (keep) {
       this.emit({
@@ -42921,7 +43619,9 @@ class SpeechSegmenter {
         endSample: startSample + audio.length,
         speechStartSample,
         speechEndSample,
-        pauseSamples
+        pauseSamples,
+        endedBy: cut ? "cap" : "silence",
+        continuedFromCap
       });
     }
   }
@@ -42938,6 +43638,7 @@ class SpeechSegmenter {
     this.pauseSpeechSamples = [];
     this.overrunCut = null;
     this.speaking = cut;
+    this.fromHardCap = cut;
     this.firstSpeechAt = this.streamSamples;
     if (cut) this.ringCount = 0;
   }
@@ -43256,11 +43957,13 @@ const MIN_MEAN_PROBABILITY = 0.05;
 const INTERIM_DEFAULTS = {
   rumble: { first: 2, step: 2.5 },
   "parakeet-tdt": { first: 0.8, step: 1.2 },
-  cohere: { first: 1.5, step: 2 }
+  cohere: { first: 1.5, step: 2 },
+  tinyasr: { first: TINYASR_INTERIM.first, step: TINYASR_INTERIM.step }
 };
 const DECODE_TIMEOUT_MS = 25e3;
 const CPU_DECODE_TIMEOUT_MS = 12e4;
 const BATCH_DECODE_TIMEOUT_MS = 12e4;
+const COHERE_2B_BATCH_TIMEOUT_MS = 9 * 6e4;
 const VAD_TIMEOUT_MS = 1e4;
 const VAD_RETRY_MS = 3e4;
 const MAX_PENDING_SECONDS = 120;
@@ -43278,10 +43981,12 @@ class EngineStallError extends Error {
 let rumble = null;
 let tdt = null;
 let cohere = null;
+let tinyasr = null;
 let language;
 let family = "rumble";
 let label = "Rumble-2-Flash";
 let ortWasmBaseUrl = "";
+let tinyasrWasmBaseUrl = "";
 let modelId = RUMBLE_MODEL.id;
 let sizeMB;
 let cpuSizeMB;
@@ -43361,6 +44066,80 @@ let lastDecodeMs = 0;
 let decodeReadyAt = 0;
 let smoothedDecodeMs = 0;
 let gpuDutySetting = LIVE_GPU_DUTY;
+let refineEntries = [];
+let refineTimer = null;
+let stopping = false;
+function refineOn() {
+  if (batchMode) return false;
+  if (typeof overrides.refine === "boolean") return overrides.refine;
+  return gpuActive;
+}
+function findRefineEntry(lineId) {
+  return refineEntries.find((entry) => entry.lineId === lineId);
+}
+function cancelRefineTimer() {
+  if (refineTimer !== null) {
+    clearTimeout(refineTimer);
+    refineTimer = null;
+  }
+}
+function clearRefineState() {
+  cancelRefineTimer();
+  refineEntries = [];
+}
+function pruneRefineEntries(now = Date.now()) {
+  refineEntries = refineEntries.filter((entry) => {
+    if (entry.ineligible) return false;
+    if (now - entry.createdAt > REFINE_TTL_MS) return false;
+    if (entry.refined && entry.finalDone) return false;
+    if (entry.finalDone && !entry.continuedFromCap && entry.endedBy !== "cap") {
+      return false;
+    }
+    return true;
+  });
+  while (refineEntries.length > REFINE_MAX_ENTRIES) refineEntries.shift();
+}
+function registerRefineEntry(lineId, utterance) {
+  if (!refineOn() || batchMode || stopping) return null;
+  pruneRefineEntries();
+  const entry = {
+    lineId,
+    utterance,
+    audio: utterance.audio,
+    audioLength: utterance.audio.length,
+    meanProbability: utterance.meanProbability,
+    endedBy: utterance.endedBy,
+    continuedFromCap: utterance.continuedFromCap,
+    finalDone: false,
+    ineligible: false,
+    refined: false,
+    recoveryTried: false,
+    posted: false,
+    text: "",
+    createdAt: Date.now()
+  };
+  refineEntries.push(entry);
+  while (refineEntries.length > REFINE_MAX_ENTRIES) refineEntries.shift();
+  return refineEntries.includes(entry) ? entry : null;
+}
+function hasRefineWork() {
+  if (refineEntries.some((entry) => !entry.finalDone && !entry.recoveryTried && !entry.ineligible)) {
+    return true;
+  }
+  if (family === "rumble") return false;
+  return selectRefineChunk(refineEntries, REFINE_MAX_SECONDS * SAMPLE_RATE) !== null;
+}
+function scheduleRefine() {
+  if (!refineOn() || stopping || batchMode) return;
+  if (refineTimer !== null) return;
+  if (decodeRunning || decodeQueue.length > 0 || pendingFinal || interimQueued) return;
+  pruneRefineEntries();
+  if (!hasRefineWork()) return;
+  refineTimer = setTimeout(() => {
+    refineTimer = null;
+    void runRefineJob();
+  }, REFINE_IDLE_MS);
+}
 function post(message) {
   self.postMessage(message);
 }
@@ -43397,6 +44176,7 @@ async function waitForGpuSlot() {
 function enqueueDecode(task, kind, lineId, options2 = {}) {
   const hasText = options2.hasText === true;
   const samples = options2.samples ?? 0;
+  cancelRefineTimer();
   if (!batchMode) {
     for (; ; ) {
       const index = selectDecodeEviction(
@@ -43476,11 +44256,200 @@ async function runDecodeQueue() {
     const waiters = decodeIdleWaiters;
     decodeIdleWaiters = [];
     for (const resolve of waiters) resolve();
+    scheduleRefine();
   }
 }
 function waitForDecodeIdle() {
   if (!decodeRunning && decodeQueue.length === 0) return Promise.resolve();
   return new Promise((resolve) => decodeIdleWaiters.push(resolve));
+}
+async function runRefineJob() {
+  if (!refineOn() || stopping || batchMode) return;
+  if (decodeRunning || decodeQueue.length > 0 || pendingFinal || interimQueued) return;
+  pruneRefineEntries();
+  const recovery = refineEntries.find(
+    (entry) => !entry.finalDone && !entry.recoveryTried && !entry.ineligible
+  );
+  const chunkIndices = recovery ? null : selectRefineChunk(refineEntries, REFINE_MAX_SECONDS * SAMPLE_RATE);
+  const chunk2 = chunkIndices ? chunkIndices.map((index) => refineEntries[index]).filter((entry) => entry !== void 0) : null;
+  if (!recovery && (!chunk2 || chunk2.length !== chunkIndices?.length)) return;
+  const jobSession = session;
+  await waitForGpuSlot();
+  if (decodeRunning || decodeQueue.length > 0 || pendingFinal || interimQueued || session !== jobSession || stopping) {
+    return;
+  }
+  decodeRunning = true;
+  try {
+    if (recovery) {
+      if (!refineEntries.includes(recovery)) return;
+      await recoverRefineEntry(recovery, jobSession);
+    } else if (chunk2) {
+      if (chunk2.some((entry) => !refineEntries.includes(entry) || entry.refined)) return;
+      await refineChunk(chunk2, jobSession);
+    }
+  } catch (error) {
+    console.warn("[brevier] refine pass failed", error);
+  } finally {
+    decodeRunning = false;
+    pruneRefineEntries();
+    if (decodeQueue.length > 0) {
+      void runDecodeQueue();
+    } else {
+      const waiters = decodeIdleWaiters;
+      decodeIdleWaiters = [];
+      for (const resolve of waiters) resolve();
+      scheduleRefine();
+    }
+  }
+}
+async function recoverRefineEntry(entry, jobSession) {
+  entry.recoveryTried = true;
+  if (!engineReady()) {
+    entry.finalDone = true;
+    return;
+  }
+  const text = await transcribeWithTimeout(entry.audio);
+  if (jobSession !== session) return;
+  const cleaned = sanitizeTranscript(text, {
+    speechProbability: entry.meanProbability,
+    utteranceSeconds: entry.audioLength / SAMPLE_RATE
+  });
+  entry.finalDone = true;
+  if (!cleaned) return;
+  entry.text = cleaned;
+  if (entry.posted) {
+    post({
+      type: "caption",
+      kind: "final",
+      text: cleaned,
+      lineId: entry.lineId,
+      refined: true
+    });
+    return;
+  }
+  entry.posted = true;
+  let part = { utterance: entry.utterance, lineId: entry.lineId };
+  if (speakerClient && speakerReady) {
+    await waitForSpeakerCoverage(entry.utterance.speechEndSample);
+    if (jobSession !== session) return;
+    const parts = speakerPartsFor(entry.utterance, entry.lineId);
+    if (parts.length === 1 && parts[0] !== void 0) part = parts[0];
+  }
+  const previousSpeaker = lastSpeaker;
+  postFinalCaption(cleaned, entry.lineId, part, false, false);
+  lastSpeaker = previousSpeaker;
+}
+async function refineChunk(entries, jobSession) {
+  const markDone = () => {
+    for (const entry of entries) entry.refined = true;
+  };
+  if (!engineReady() || family === "rumble") {
+    markDone();
+    return;
+  }
+  const oldTexts = entries.map((entry) => entry.text);
+  if (oldTexts.some((text) => text.trim() === "")) {
+    markDone();
+    return;
+  }
+  const total = entries.reduce((sum, entry) => sum + entry.audioLength, 0);
+  const joined = new Float32Array(total);
+  let offset = 0;
+  for (const entry of entries) {
+    joined.set(entry.audio, offset);
+    offset += entry.audioLength;
+  }
+  const boundaries = chunkBoundariesSeconds(
+    entries.map((entry) => entry.audioLength),
+    SAMPLE_RATE
+  );
+  let decoded;
+  try {
+    decoded = await transcribeRefineWithTimeout(joined);
+  } catch (error) {
+    markDone();
+    throw error;
+  }
+  if (jobSession !== session) return;
+  markDone();
+  const refinedText = sanitizeTranscript(decoded.text, {
+    speechProbability: 1,
+    collapseRepeatedPassages: true,
+    utteranceSeconds: total / SAMPLE_RATE
+  });
+  if (!refinedText) return;
+  const split = splitRefinedText(oldTexts, refinedText, boundaries, decoded.words);
+  if (!split || !acceptRefinedLines(oldTexts, split)) return;
+  for (let index = 0; index < entries.length; index++) {
+    const next = split[index].trim();
+    if (!next || next === oldTexts[index].trim()) continue;
+    entries[index].text = next;
+    entries[index].posted = true;
+    post({
+      type: "caption",
+      kind: "final",
+      text: next,
+      lineId: entries[index].lineId,
+      refined: true
+    });
+  }
+}
+async function transcribeRefine(audio) {
+  const normalized = normalizeUtterance(audio, overrides.normalize);
+  if (family === "parakeet-tdt") {
+    if (!tdt) return { text: "", words: [] };
+    const result = await tdt.transcribe(normalized, SAMPLE_RATE, {
+      enableProfiling: false,
+      returnTimestamps: true
+    });
+    const words = [];
+    for (const word of result.words ?? []) {
+      const start = word.start_time;
+      const end = word.end_time;
+      if (typeof word.text !== "string" || !Number.isFinite(start) || !Number.isFinite(end)) {
+        continue;
+      }
+      words.push({ text: word.text, start, end });
+    }
+    return { text: result.utterance_text ?? "", words };
+  }
+  if (family === "cohere") {
+    if (!cohere) return { text: "", words: [] };
+    const result = await cohere(normalized, {
+      language,
+      transcript_mode: "clean",
+      return_timestamps: "word"
+    });
+    const words = [];
+    for (const chunk2 of result.chunks ?? []) {
+      const timestamp = chunk2.timestamp;
+      if (!chunk2.text || !timestamp || timestamp.length < 2) continue;
+      const start = Number(timestamp[0]);
+      const end = Number(timestamp[1]);
+      if (!Number.isFinite(start) || !Number.isFinite(end)) continue;
+      words.push({ text: chunk2.text, start, end });
+    }
+    return { text: result.text ?? "", words };
+  }
+  if (family === "tinyasr") {
+    if (!tinyasr) return { text: "", words: [] };
+    const result = tinyasr.transcribe(normalized, overrides.tinyasr);
+    const words = [];
+    for (const word of result.words) {
+      if (typeof word.start !== "number" || typeof word.end !== "number") continue;
+      words.push({ text: word.text, start: word.start, end: word.end });
+    }
+    return { text: result.text, words };
+  }
+  return { text: await transcribeAudio(audio), words: [] };
+}
+const REFINE_TIMEOUT_MS = 1e4;
+function transcribeRefineWithTimeout(audio) {
+  return withTimeout(
+    transcribeRefine(audio),
+    Math.min(decodeTimeoutMs, REFINE_TIMEOUT_MS),
+    "The idle refine pass timed out."
+  );
 }
 function baseName(file) {
   const parts = file.split("/");
@@ -43668,7 +44637,9 @@ function speakerPartsFor(utterance, baseLineId) {
       speechEndSample: last ? utterance.speechEndSample : slice3.endSample,
       pauseSamples: utterance.pauseSamples.filter(
         (sample) => sample > slice3.startSample && sample < slice3.endSample
-      )
+      ),
+      endedBy: utterance.endedBy,
+      continuedFromCap: utterance.continuedFromCap
     };
     const partSpeaker = namespacedSpeaker(slice3.speaker);
     return {
@@ -43678,7 +44649,7 @@ function speakerPartsFor(utterance, baseLineId) {
     };
   });
 }
-function postFinalCaption(text, lineId, part, provisional = false) {
+function postFinalCaption(text, lineId, part, provisional = false, refined = false) {
   let speakerTurn;
   if (part.speaker !== void 0) {
     speakerTurn = part.speaker !== lastSpeaker;
@@ -43690,6 +44661,7 @@ function postFinalCaption(text, lineId, part, provisional = false) {
     text,
     lineId,
     ...provisional ? { provisional: true } : {},
+    ...refined ? { refined: true } : {},
     ...part.speaker !== void 0 ? { speaker: part.speaker, speakerTurn: speakerTurn === true } : {},
     ...batchMode ? {
       startSample: part.utterance.speechStartSample,
@@ -43730,10 +44702,12 @@ function createSegmenter() {
     currentLineId = null;
     interimAt = 0;
     if (utterance.meanProbability < minMeanProbability()) return;
+    const refineEntry = registerRefineEntry(lineId, utterance);
     const posted = lastPostedInterim;
     if (posted && posted.lineId === lineId && posted.text) {
       lastPostedInterim = null;
       post({ type: "caption", kind: "final", text: posted.text, lineId, provisional: true });
+      if (refineEntry) refineEntry.posted = true;
       enqueueFinal(utterance, lineId, true);
       return;
     }
@@ -43786,7 +44760,17 @@ function getVad() {
 function chooseBackend(gpu, f16) {
   gpuActive = gpu;
   decodeTimeoutMs = gpu ? DECODE_TIMEOUT_MS : CPU_DECODE_TIMEOUT_MS;
-  if (batchMode) decodeTimeoutMs = Math.max(decodeTimeoutMs, BATCH_DECODE_TIMEOUT_MS);
+  if (batchMode) {
+    decodeTimeoutMs = Math.max(decodeTimeoutMs, BATCH_DECODE_TIMEOUT_MS);
+    if (family === "cohere" && modelId === COHERE_2B_MODEL.id) {
+      decodeTimeoutMs = Math.max(decodeTimeoutMs, COHERE_2B_BATCH_TIMEOUT_MS);
+    }
+  }
+  if (family === "tinyasr") {
+    progressModel = label;
+    progressSizeMB = sizeMB;
+    return;
+  }
   progressModel = gpu ? label : `${label} (CPU)`;
   const gpuSize = family !== "rumble" && family !== "cohere" || f16;
   progressSizeMB = gpu && gpuSize ? sizeMB : cpuSizeMB ?? sizeMB;
@@ -43825,6 +44809,24 @@ async function loadTranscriber(gpu) {
   gpuPaced = gpu && !await isSoftwareWebGpuAdapter();
   const f16Variant = (family === "rumble" || family === "cohere") && gpu ? await webGpuSupportsF16() : false;
   chooseBackend(gpu, f16Variant);
+  if (family === "tinyasr") {
+    const pack = tinyAsrPackFor(language ?? "");
+    if (!pack) {
+      throw new Error(`TinyASR does not support ${language ?? "this language"}.`);
+    }
+    if (tinyasr?.matches(pack) === true) return;
+    if (tinyasr) {
+      tinyasr.dispose();
+      tinyasr = null;
+    }
+    const wasmBaseUrl = tinyasrWasmBaseUrl || new URL("../tinyasr/", self.location.href).href;
+    tinyasr = await TinyAsrRuntime.load({
+      pack,
+      wasmBaseUrl,
+      onProgress: reportDownload
+    });
+    return;
+  }
   if (family === "rumble") {
     if (rumble) return;
     rumble = await RumbleRuntime.load({
@@ -43883,6 +44885,7 @@ function engineReady() {
   if (family === "rumble") return rumble !== null;
   if (family === "parakeet-tdt") return tdt !== null;
   if (family === "cohere") return cohere !== null;
+  if (family === "tinyasr") return tinyasr !== null;
   return false;
 }
 function applyTdtOverrides() {
@@ -43910,6 +44913,10 @@ async function transcribeAudio(audio) {
       transcript_mode: "clean"
     });
     return result.text ?? "";
+  }
+  if (family === "tinyasr") {
+    if (!tinyasr) return "";
+    return tinyasr.transcribe(normalized, overrides.tinyasr).text;
   }
   return "";
 }
@@ -44041,13 +45048,18 @@ async function settleVad(final = true) {
   segmenter.feedFrame(tail, probability);
 }
 async function decodeUtterance(utterance, lineId, jobSession, attributeSpeakers = true) {
-  if (!engineReady()) return;
+  const entry = findRefineEntry(lineId);
+  if (!engineReady()) {
+    if (entry) entry.finalDone = true;
+    return;
+  }
   try {
     if (attributeSpeakers && speakerClient) {
       await waitForSpeakerCoverage(utterance.speechEndSample);
       if (jobSession !== session) return;
     }
     const parts = attributeSpeakers ? speakerPartsFor(utterance, lineId) : [{ utterance, lineId }];
+    if (entry && parts.length > 1) entry.ineligible = true;
     for (const part of parts) {
       if (jobSession !== session) return;
       const text = await transcribeWithTimeout(part.utterance.audio);
@@ -44057,8 +45069,14 @@ async function decodeUtterance(utterance, lineId, jobSession, attributeSpeakers 
         collapseRepeatedPassages: batchMode,
         utteranceSeconds: part.utterance.audio.length / SAMPLE_RATE
       });
+      if (entry && part.lineId === lineId) {
+        entry.text = cleaned;
+        if (cleaned) entry.posted = true;
+      }
       if (cleaned) postFinalCaption(cleaned, part.lineId, part);
     }
+    if (entry) entry.finalDone = true;
+    scheduleRefine();
   } catch (error) {
     if (jobSession !== session) return;
     post({ type: "error", message: errorMessage(error) });
@@ -44088,7 +45106,11 @@ async function decodeInterim(audio, meanProbability, lineId, jobSession) {
   if (pending2 && pending2.lineId === lineId) {
     pendingFinal = null;
     lastPostedInterim = null;
-    if (text) post({ type: "caption", kind: "final", text, lineId });
+    if (text) {
+      post({ type: "caption", kind: "final", text, lineId });
+      const entry = findRefineEntry(lineId);
+      if (entry) entry.posted = true;
+    }
     enqueueFinal(pending2.utterance, lineId, text.length > 0);
     return;
   }
@@ -44145,6 +45167,8 @@ function appendAudio(samples, sampleRate) {
 }
 async function stop() {
   decodeReadyAt = 0;
+  stopping = true;
+  cancelRefineTimer();
   await settleVad();
   segmenter.flush();
   if (speakerClient) {
@@ -44152,6 +45176,7 @@ async function stop() {
     else clearSpeakerSession();
   }
   await settleDecodes();
+  clearRefineState();
 }
 async function settleDecodes() {
   for (; ; ) {
@@ -44171,6 +45196,7 @@ function dropStaleAudio(keepOpenLine = false) {
   const carriedHasText = carriedLineId !== null && lastPostedInterim !== null && lastPostedInterim.lineId === carriedLineId;
   session++;
   decodeReadyAt = 0;
+  clearRefineState();
   pendingStart = 0;
   pendingLength = 0;
   vadClient?.reset();
@@ -44198,6 +45224,7 @@ function reset() {
   lastDecodeMs = 0;
   smoothedDecodeMs = 0;
   decodeReadyAt = 0;
+  stopping = false;
 }
 async function handle(request) {
   switch (request.type) {
@@ -44209,6 +45236,7 @@ async function handle(request) {
       family = request.family ?? "rumble";
       label = request.label ?? "Rumble-2-Flash";
       ortWasmBaseUrl = request.ortWasmBaseUrl;
+      if (request.tinyasrWasmBaseUrl) tinyasrWasmBaseUrl = request.tinyasrWasmBaseUrl;
       modelId = request.model ?? (family === "cohere" ? COHERE_MODEL.id : RUMBLE_MODEL.id);
       if (request.rumbleVariant) rumbleVariant = request.rumbleVariant;
       if (request.sizeMB) sizeMB = request.sizeMB;
@@ -44219,9 +45247,11 @@ async function handle(request) {
       linePrefix = request.linePrefix ? `${request.linePrefix}-` : "";
       clearSpeakerSession();
       speakersEnabled = request.speakers === true;
+      clearRefineState();
+      stopping = false;
       speakerProgressGated = false;
       pendingSpeakerProgress = null;
-      const gpu = forceCpu ? false : await hasWebGpu();
+      const gpu = family === "tinyasr" ? false : forceCpu ? false : await hasWebGpu();
       configureEnv(gpu);
       let speakerInit = null;
       let speakerInitError = null;

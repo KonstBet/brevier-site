@@ -11318,6 +11318,17 @@ const COHERE_COMPRESSION = {
     "onnx/decoder_model_merged_q4.onnx_data": 119590912
   }
 };
+const COHERE_2B_COMPRESSION = {
+  repoId: "konstbet/cohere-transcribe-2.0-ONNX",
+  fileSizes: {
+    "onnx/encoder_model_q4f16.onnx_data": 1073306346,
+    "onnx/encoder_model_q4f16.onnx_data_1": 421171200,
+    "onnx/decoder_model_merged_q4f16.onnx_data": 118489088,
+    "onnx/encoder_model_q4.onnx_data": 1073694164,
+    "onnx/encoder_model_q4.onnx_data_1": 1047756800,
+    "onnx/decoder_model_merged_q4.onnx_data": 161583104
+  }
+};
 const HYMT3_COMPRESSION = {
   repoId: "konstbet/Hy-MT3-1.8B-ONNX",
   fileSizes: {
@@ -11336,6 +11347,7 @@ const DIARIZATION_COMPRESSION = {
 };
 function compressedConfigForRepo(repoId) {
   if (repoId === COHERE_COMPRESSION.repoId) return COHERE_COMPRESSION;
+  if (repoId === COHERE_2B_COMPRESSION.repoId) return COHERE_2B_COMPRESSION;
   if (repoId === HYMT3_COMPRESSION.repoId) return HYMT3_COMPRESSION;
   if (repoId === DIARIZATION_COMPRESSION.repoId) return DIARIZATION_COMPRESSION;
   return null;

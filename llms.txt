@@ -12,37 +12,39 @@ Chrome Web Store: https://chromewebstore.google.com/detail/brevier-%E2%80%94-pri
 - [Support](https://konstbet.github.io/brevier-site/support.html): installation, troubleshooting, formats, limits, requirements, Web Studio app and bug reporting.
 - [Brevier Pro account](https://konstbet.github.io/brevier-site/account/): sign in with email, buy Brevier Pro in the browser with Stripe, or manage a subscription.
 - [Privacy policy](https://konstbet.github.io/brevier-site/privacy.html): what runs on-device, what is stored locally, Stripe checkout, email sign-in and permissions.
-- Cohere Transcribe 2 Nano: 14 languages including Japanese, Korean, Chinese, Vietnamese and Arabic, about 322 MB first download.
 
 ## Features
 
 - Live captions for any Chrome tab: all 39 languages free, no account, no daily limits, bilingual original + translation captions, adjustable font size, line count, background opacity and unfinished/interim text. The caption bar is draggable, click-through except for its grip, and stays above fullscreen video.
 - Video captions for recorded videos (direct video files, HLS VOD including AES-128, and unencrypted DASH VOD), generated about 50 seconds ahead of playback and shown in Brevier's caption bar or the video's own caption track. DRM players and live streams use live captions instead.
 - On-device translation with Chrome's built-in translator (recommended; Chrome 138+; recent Edge and Vivaldi also provide it) or Hy-MT3 (WebGPU, Apache-2.0). When the built-in translator isn't available and WebGPU is active, Hy-MT3 is selected automatically.
-- Optional on-device speaker detection (Nemotron 3 Diarization, off by default): turn dashes in live and video captions; renameable speaker names in Studio and Notes; included in exports and summaries.
+- Optional on-device speaker detection (Nemotron 3 Diarization, off by default): turn dashes in live and video captions are free on every plan; named speakers, renaming and names in exports and summaries are Brevier Pro.
 - Notes: unlimited text-only local notes from live captions, with an optional read-only on-page notes drawer (Show notes on page, on by default with Save captions to Notes) that shows the latest 200 final lines with elapsed timestamps, a text-size menu and selectable text. Notes can be renamed, deleted, combined and exported as TXT or Markdown for free.
-- On-device AI summaries with Chrome's built-in Prompt API (Chrome 138+; Chrome 148+ on the Web Studio). Three free per month shared by Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries.
+- On-device AI summaries with Chrome's built-in Prompt API (Chrome 138+; Chrome 148+ on the Web Studio). Five shared AI actions a month are free for transcript translations and AI summaries across Studio and Notes; Brevier Pro adds styles, length, focus, formatted HTML reports and unlimited summaries and translations.
 - Brevier Studio: transcribes local MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (audio track only). Files of any size are decoded in chunks and never uploaded. Edit timed lines, click timestamps to seek, queue several files, combine split transcripts, label speakers, translate whole files, selected lines or pasted text, export TXT, SRT, Markdown or VTT, and keep up to 50 recent transcripts in local history. Available as a Web Studio app at /studio/ that can be installed from Chrome, Edge or another Chromium browser (Android and desktop), or added to the Home Screen from Safari on iPhone and iPad.
 - Studio Play while transcribing / Captioned playback: watch or listen to a local file while it transcribes, with captions appearing in 2.5% ready steps. Playing or seeking past the transcribed part pauses playback until captions catch up; once finished, the whole file plays normally. Some containers Chrome cannot preview can still be transcribed without playback while transcribing.
 - Optional opt-in in-page quick panel with controls for live captions, video captions for recorded videos, speech model, language, translation and display.
 
 ## Speech models
 
+- TinyASR: fast CPU WebAssembly model in 37 languages (every offered language except Maltese and Filipino); about 32–40 MB first download (30–38 MB language pack plus a 2 MB VAD file), no WebGPU needed; used first by Auto (performance) and available as an explicit choice.
 - Parakeet TDT: 25 European languages, about 403 MB first download.
 - Rumble-2-Flash: 30 languages; about 556 MB first download on WebGPU (588 MB on CPU), used by Auto and as a manual choice.
-- Auto picks the best speech model per language and falls back if needed. All speech models prefer WebGPU and fall back to CPU.
+- Cohere Transcribe 2 Nano: 14 languages including Japanese, Korean, Chinese, Vietnamese and Arabic, about 322 MB first download. Used by Auto and as a manual choice.
+- Cohere Transcribe 2 (2B): optional Brevier Pro Cohere size choice for live, prepared video and Studio captions in the same 14 languages as Nano, about 1.4 GB first download on WebGPU (~1.5 GB on CPU); choosing Cohere defaults to Nano.
+- Auto has two modes: Auto (accuracy) picks the best speech model per language (Cohere Transcribe 2 Nano, Parakeet TDT or Rumble-2-Flash) and falls back if needed; Auto (performance) puts TinyASR first on the CPU and falls back to the accuracy models for Maltese and Filipino or if TinyASR cannot load. Fresh installs default to Auto (accuracy) with an accelerated WebGPU adapter and Auto (performance) without one; existing stored settings are kept. The three larger ONNX speech models use WebGPU when available and fall back to CPU.
 
 ## Free plan and Brevier Pro
 
-- Free: live captions, all 39 languages, bilingual captions, both translators, every appearance setting, video captions for 2 recorded videos a day, 2 Studio file transcriptions a month, 1 run a month of playback while transcribing, 2 transcript translations a month, 3 AI summaries a month shared by Studio and Notes, unlimited notes, local history and every export.
-- Brevier Pro: unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, plus summary styles, length, focus and formatted HTML reports.
+- Free: live captions, all 39 languages, bilingual captions, both translators, every appearance setting, video captions for 2 recorded videos a day, 2 Studio file transcriptions a month, 1 run a month of playback while transcribing, 5 shared AI actions a month for transcript translations and AI summaries, 1 Studio SRT/VTT subtitle export a month (TXT/Markdown exports stay free), unlimited notes and local history.
+- Brevier Pro: unlimited Studio transcriptions, playback while transcribing, video captions for recorded videos, transcript translations and AI summaries, named speakers and renaming in Studio and Notes, unlimited Studio SRT/VTT exports, plus summary styles, length, focus and formatted HTML reports.
 - Pricing: €4.99/month, €44.99/year or a one-time €99.99 lifetime purchase. Prices are in EUR; Stripe Adaptive Pricing shows local currency at checkout. Signing in with an email one-time code starts a 7-day free trial with no card needed; after 7 days choose a monthly or yearly plan to keep Brevier Pro. Monthly and yearly plans renew automatically until cancelled once purchased. Stripe handles checkout and billing; Brevier is sold by its developer, not Google or Microsoft.
 - Brevier Pro can be bought in the browser on /account/ or from the extension popup, Sign in with the same email in both to unlock Pro; the Web Studio at /studio/ uses that email account and can be installed as an app.
 
 ## Requirements
 
 - Desktop Chrome 131 or newer for the extension; current Chromium-based desktop browsers (Edge, Brave, Opera, Vivaldi) also run it. Chrome 138 or newer for Chrome's built-in translator and AI summaries; Chrome 148 or newer for built-in AI summaries in the Web Studio, whose file transcription also works in current Firefox and other current desktop browsers. The Web Studio installs as an app on desktop, Android and iPhone/iPad (Add to Home Screen); phones and tablets need enough memory for the speech model.
-- WebGPU recommended for live speed and Hy-MT3 translation; CPU fallback works.
+- WebGPU recommended for live speed with the larger speech models and for Hy-MT3 translation; Auto (performance) uses TinyASR on the CPU with no WebGPU requirement and is the default on new installs without active WebGPU; CPU fallback works.
 - Models download once from Hugging Face and are cached locally; after that, features work offline. The Web Studio app shell also opens offline after installation; without installing, the page needs a connection the first time it loads and the speech model always downloads once.
 - Chrome extensions cannot capture chrome:// pages, the Chrome Web Store or other extension pages. DRM video players and live streams use live captions instead of video captions for recorded videos.
 - Only one speech model runs at a time; stop live captions before using Studio. The extension lease and the web app's Web Locks cannot coordinate across each other.

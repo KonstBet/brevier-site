@@ -1,3 +1,64 @@
+const TINYASR_MODEL_LABEL = "TinyASR";
+const TINYASR_VAD_SIZE_MB = 2;
+const PACKS = {
+  ar: { file: "ar.tzf.gz", sizeMB: 30 },
+  bg: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  cs: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  da: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  de: { file: "fr-de.tzf.gz", sizeMB: 31 },
+  el: { file: "el.tzf.gz", sizeMB: 34 },
+  en: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  es: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  et: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  fa: { file: "fa.tzf.gz", sizeMB: 34 },
+  fi: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  fr: { file: "fr-de.tzf.gz", sizeMB: 31 },
+  hi: { file: "hi-mr-ur.tzf.gz", sizeMB: 30 },
+  hr: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  hu: { file: "hu-fi-et.tzf.gz", sizeMB: 36 },
+  id: { file: "id-ms.tzf.gz", sizeMB: 30 },
+  it: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  ja: { file: "ja.tzf.gz", sizeMB: 37 },
+  ko: { file: "ko.tzf.gz", sizeMB: 36 },
+  lt: { file: "lt-lv.tzf.gz", sizeMB: 35 },
+  lv: { file: "lt-lv.tzf.gz", sizeMB: 35 },
+  mk: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  ms: { file: "id-ms.tzf.gz", sizeMB: 30 },
+  nl: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  pl: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  pt: { file: "en-es-it-pt.tzf.gz", sizeMB: 31 },
+  ro: { file: "ro-sq.tzf.gz", sizeMB: 35 },
+  ru: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  sk: { file: "pl-cs-sk.tzf.gz", sizeMB: 30 },
+  sl: { file: "bg-sr-hr-bs-sl-mk.tzf.gz", sizeMB: 35 },
+  sv: { file: "nl-sv-no-da-is-af.tzf.gz", sizeMB: 37 },
+  th: { file: "th-lo.tzf.gz", sizeMB: 35 },
+  tr: { file: "tr-az.tzf.gz", sizeMB: 30 },
+  uk: { file: "en-ru-uk.tzf.gz", sizeMB: 32 },
+  vi: { file: "vi.tzf.gz", sizeMB: 35 },
+  yue: { file: "yue.tzf.gz", sizeMB: 38 },
+  zh: { file: "zh.tzf.gz", sizeMB: 36 }
+};
+const TINYASR_LANGUAGE_CODES = Object.keys(PACKS);
+const TINYASR_LANGUAGE_OVERRIDES = {
+  zh: "zh-Hans"
+};
+function supportsTinyAsrLanguage(code) {
+  return Object.prototype.hasOwnProperty.call(PACKS, code);
+}
+function tinyAsrPackFor(language) {
+  const entry = PACKS[language];
+  if (!entry) return null;
+  return {
+    code: TINYASR_LANGUAGE_OVERRIDES[language] ?? language,
+    file: entry.file,
+    sizeMB: entry.sizeMB
+  };
+}
+function tinyAsrDownloadMB(language) {
+  const pack = tinyAsrPackFor(language);
+  return pack ? pack.sizeMB + TINYASR_VAD_SIZE_MB : null;
+}
 const DEFAULT_LANGUAGE = "en";
 const LANGUAGE_NAMES = {
   ar: "Arabic",
@@ -75,7 +136,7 @@ const RUMBLE_LANGUAGE_CODES = [
   "yue",
   "zh"
 ];
-options(RUMBLE_LANGUAGE_CODES);
+const RUMBLE_LANGUAGES = options(RUMBLE_LANGUAGE_CODES);
 const PARAKEET_TDT_LANGUAGE_CODES = [
   "bg",
   "hr",
@@ -103,7 +164,7 @@ const PARAKEET_TDT_LANGUAGE_CODES = [
   "ru",
   "uk"
 ];
-options(PARAKEET_TDT_LANGUAGE_CODES);
+const PARAKEET_TDT_LANGUAGES = options(PARAKEET_TDT_LANGUAGE_CODES);
 const COHERE_LANGUAGE_CODES = [
   "ar",
   "de",
@@ -120,7 +181,8 @@ const COHERE_LANGUAGE_CODES = [
   "vi",
   "zh"
 ];
-options(COHERE_LANGUAGE_CODES);
+const COHERE_LANGUAGES = options(COHERE_LANGUAGE_CODES);
+const TINYASR_LANGUAGES = options(TINYASR_LANGUAGE_CODES);
 const SUPPORTED_LANGUAGE_CODES = Array.from(
   /* @__PURE__ */ new Set([...RUMBLE_LANGUAGE_CODES, ...PARAKEET_TDT_LANGUAGE_CODES, ...COHERE_LANGUAGE_CODES])
 );
@@ -128,7 +190,7 @@ const SUPPORTED_LANGUAGES = options(SUPPORTED_LANGUAGE_CODES);
 const RUMBLE_SET = new Set(RUMBLE_LANGUAGE_CODES);
 const TDT_SET = new Set(PARAKEET_TDT_LANGUAGE_CODES);
 const COHERE_SET = new Set(COHERE_LANGUAGE_CODES);
-new Set(SUPPORTED_LANGUAGE_CODES);
+const SUPPORTED_SET = new Set(SUPPORTED_LANGUAGE_CODES);
 function supportsRumbleLanguage(code) {
   return RUMBLE_SET.has(code);
 }
@@ -137,6 +199,9 @@ function supportsParakeetTdtLanguage(code) {
 }
 function supportsCohereLanguage(code) {
   return COHERE_SET.has(code);
+}
+function isSupportedLanguage(code) {
+  return SUPPORTED_SET.has(code);
 }
 const RUMBLE_MODEL = {
   label: "Rumble-2-Flash",
@@ -155,7 +220,13 @@ const COHERE_MODEL = {
   sizeMB: 322,
   cpuSizeMB: 334
 };
-function engineConfig(id, settings2) {
+const COHERE_2B_MODEL = {
+  id: "konstbet/cohere-transcribe-2.0-ONNX",
+  label: "Cohere Transcribe 2 (2B)",
+  sizeMB: 1400,
+  cpuSizeMB: 1500
+};
+function engineConfig(id, settings2, options2 = {}) {
   switch (id) {
     case "rumble":
       return {
@@ -174,30 +245,51 @@ function engineConfig(id, settings2) {
         sizeMB: PARAKEET_TDT_MODEL.sizeMB,
         cpuSizeMB: PARAKEET_TDT_MODEL.cpuSizeMB
       };
-    case "cohere":
+    case "cohere": {
+      const model = options2.cohereSize === "2b" ? COHERE_2B_MODEL : COHERE_MODEL;
       return {
-        label: COHERE_MODEL.label,
-        model: COHERE_MODEL.id,
+        label: model.label,
+        model: model.id,
         family: "cohere",
         language: settings2.language,
-        sizeMB: COHERE_MODEL.sizeMB,
-        cpuSizeMB: COHERE_MODEL.cpuSizeMB
+        sizeMB: model.sizeMB,
+        cpuSizeMB: model.cpuSizeMB
       };
+    }
+    case "tinyasr": {
+      const pack = tinyAsrPackFor(settings2.language);
+      const sizeMB = tinyAsrDownloadMB(settings2.language) ?? 35;
+      return {
+        label: TINYASR_MODEL_LABEL,
+        model: pack?.file ?? "tinyasr",
+        family: "tinyasr",
+        language: settings2.language,
+        sizeMB,
+        cpuSizeMB: sizeMB
+      };
+    }
     default: {
       const exhaustive = id;
       return exhaustive;
     }
   }
 }
+function engineConfigForCandidate(candidate, settings2, language) {
+  return engineConfig(
+    candidate.id,
+    { ...settings2, language },
+    candidate.cohereSize ? { cohereSize: candidate.cohereSize } : void 0
+  );
+}
 function monthKey(date = /* @__PURE__ */ new Date()) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 const FREE_LIMITS = {
   studioRuns: 2,
-  studioTranslations: 2,
-  summaries: 3,
+  aiActions: 5,
   preparedVideos: 2,
-  studioPlayback: 1
+  studioPlayback: 1,
+  studioSubtitleExports: 1
 };
 function localDayKey(date = /* @__PURE__ */ new Date()) {
   const year = date.getFullYear();
@@ -276,14 +368,22 @@ function emptyAccessUsage(now = /* @__PURE__ */ new Date()) {
     month: monthKey(now),
     day: localDayKey(now),
     studioRuns: 0,
-    studioTranslations: 0,
-    summaries: 0,
+    aiActions: 0,
     studioPlayback: 0,
+    studioSubtitleExports: 0,
     preparedVideoKeys: []
   };
 }
 function clampCount(value, limit) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(limit, Math.floor(value))) : 0;
+}
+function aiActionsFor(raw, limits) {
+  if (typeof raw.aiActions === "number" && Number.isFinite(raw.aiActions)) {
+    return clampCount(raw.aiActions, limits.aiActions);
+  }
+  const translations = clampCount(raw.studioTranslations, limits.aiActions);
+  const summaries = clampCount(raw.summaries, limits.aiActions);
+  return Math.min(limits.aiActions, translations + summaries);
 }
 function normalizeAccessUsage(value, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
   const clean2 = emptyAccessUsage(now);
@@ -295,9 +395,9 @@ function normalizeAccessUsage(value, now = /* @__PURE__ */ new Date(), limits = 
     month: clean2.month,
     day: clean2.day,
     studioRuns: sameMonth ? clampCount(raw.studioRuns, limits.studioRuns) : 0,
-    studioTranslations: sameMonth ? clampCount(raw.studioTranslations, limits.studioTranslations) : 0,
-    summaries: sameMonth ? clampCount(raw.summaries, limits.summaries) : 0,
+    aiActions: sameMonth ? aiActionsFor(raw, limits) : 0,
     studioPlayback: sameMonth ? clampCount(raw.studioPlayback, limits.studioPlayback) : 0,
+    studioSubtitleExports: sameMonth ? clampCount(raw.studioSubtitleExports, limits.studioSubtitleExports) : 0,
     preparedVideoKeys: sameDay && Array.isArray(raw.preparedVideoKeys) ? [
       ...new Set(
         raw.preparedVideoKeys.filter(
@@ -344,17 +444,12 @@ function legacyMonthlyUsage(value, now) {
 function legacyAccessUsage(input, now = /* @__PURE__ */ new Date(), limits = FREE_LIMITS) {
   const usage2 = emptyAccessUsage(now);
   usage2.studioRuns = Math.min(limits.studioRuns, legacyMonthlyUsage(input.studioRuns, now));
-  usage2.studioTranslations = Math.min(
-    limits.studioTranslations,
-    legacyMonthlyUsage(input.studioTranslations, now)
+  const legacyTranslations = legacyMonthlyUsage(input.studioTranslations, now);
+  const legacySummaries = Math.max(
+    legacyMonthlyUsage(input.studioSummaries, now),
+    legacyMonthlyUsage(input.notesSummaries, now)
   );
-  usage2.summaries = Math.min(
-    limits.summaries,
-    Math.max(
-      legacyMonthlyUsage(input.studioSummaries, now),
-      legacyMonthlyUsage(input.notesSummaries, now)
-    )
-  );
+  usage2.aiActions = Math.min(limits.aiActions, legacyTranslations + legacySummaries);
   if (typeof input.preparedVideos === "object" && input.preparedVideos !== null) {
     const raw = input.preparedVideos;
     if (raw.day === usage2.day && Array.isArray(raw.keys)) {
@@ -469,6 +564,127 @@ function trialIsAvailable(state) {
   if (state.status === "pro" || state.subscriber) return false;
   return state.trialStartedAt === 0 && state.paidAt === 0;
 }
+const CONCRETE_ENGINE_LABELS = {
+  "parakeet-tdt": "Parakeet TDT",
+  rumble: "Rumble-2-Flash",
+  cohere: "Cohere Transcribe 2",
+  tinyasr: "TinyASR"
+};
+function autoModeFor(engine) {
+  if (engine === "auto") return "accuracy";
+  if (engine === "auto-performance") return "performance";
+  return null;
+}
+function supportsEngineLanguage(id, language) {
+  switch (id) {
+    case "parakeet-tdt":
+      return supportsParakeetTdtLanguage(language);
+    case "cohere":
+      return supportsCohereLanguage(language);
+    case "rumble":
+      return supportsRumbleLanguage(language);
+    case "tinyasr":
+      return supportsTinyAsrLanguage(language);
+  }
+}
+const COHERE_WINNER_LANGUAGES = /* @__PURE__ */ new Set(["ar", "ja", "ko", "vi", "zh"]);
+const MEASURED_TDT_LANGUAGES = new Set(PARAKEET_TDT_LANGUAGE_CODES);
+const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
+  if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "parakeet-tdt",
+      model: PARAKEET_TDT_MODEL.id,
+      sizeMB: PARAKEET_TDT_MODEL.sizeMB,
+      evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
+    };
+  }
+  if (COHERE_WINNER_LANGUAGES.has(language.code)) {
+    return {
+      code: language.code,
+      name: language.name,
+      engine: "cohere",
+      model: COHERE_MODEL.id,
+      sizeMB: COHERE_MODEL.sizeMB,
+      evidence: "measured"
+    };
+  }
+  return {
+    code: language.code,
+    name: language.name,
+    engine: "rumble",
+    model: RUMBLE_MODEL.id,
+    sizeMB: RUMBLE_MODEL.sizeMB,
+    evidence: "measured"
+  };
+});
+function bestModelFor(code) {
+  return BEST_MODEL_BY_LANGUAGE.find((entry) => entry.code === code);
+}
+function autoEngineOrder(language, mode = "accuracy") {
+  const primary = bestModelFor(language)?.engine;
+  const candidates = primary ? [primary, "cohere", "parakeet-tdt", "rumble"] : ["cohere", "parakeet-tdt", "rumble"];
+  const order = [];
+  for (const id of candidates) {
+    if (order.includes(id)) continue;
+    if (!supportsEngineLanguage(id, language)) continue;
+    order.push(id);
+  }
+  if (mode === "performance" && supportsTinyAsrLanguage(language)) {
+    return ["tinyasr", ...order];
+  }
+  return order;
+}
+function autoEngineCandidates(language, mode = "accuracy") {
+  return autoEngineOrder(language, mode).map((id) => ({ id }));
+}
+function studioEngineOrder(language, preferred, mode = "accuracy") {
+  const order = autoEngineOrder(language, mode).map((id) => ({ id }));
+  if (!preferred) return order;
+  if (!supportsEngineLanguage(preferred.id, language)) return order;
+  const index = order.findIndex((candidate) => candidate.id === preferred.id);
+  if (index < 0) return [preferred, ...order];
+  const rest = [...order.slice(0, index), ...order.slice(index + 1)];
+  if (preferred.cohereSize === "2b" && preferred.id === "cohere") {
+    rest.push({ id: "cohere" });
+  }
+  return [preferred, ...rest];
+}
+function studioStoredModelValue(candidate) {
+  if (candidate === null) return "auto";
+  if (candidate.id === "cohere" && candidate.cohereSize === "2b") return "cohere-2b";
+  return candidate.id;
+}
+function parseStudioStoredModel(value) {
+  if (value === "cohere-2b") return { modelValue: "cohere", cohereSize: "2b" };
+  return { modelValue: value ?? "auto", cohereSize: "nano" };
+}
+const ENGINE_RECOMMENDED_SUFFIX = "— Recommended";
+const ENGINE_OPTION_GROUPS = [
+  {
+    label: "Automatic",
+    options: [
+      { id: "auto", label: "Auto (accuracy)", autoMode: "accuracy" },
+      { id: "auto-performance", label: "Auto (performance)", autoMode: "performance" }
+    ]
+  },
+  {
+    label: "Specific model",
+    options: [
+      { id: "parakeet-tdt", label: CONCRETE_ENGINE_LABELS["parakeet-tdt"] },
+      { id: "cohere", label: CONCRETE_ENGINE_LABELS.cohere },
+      { id: "rumble", label: CONCRETE_ENGINE_LABELS.rumble },
+      { id: "tinyasr", label: CONCRETE_ENGINE_LABELS.tinyasr }
+    ]
+  }
+];
+function recommendedAutoMode(hasWebGpu) {
+  return hasWebGpu ? "accuracy" : "performance";
+}
+function recommendedEngineLabel(label, recommended) {
+  return recommended ? `${label} ${ENGINE_RECOMMENDED_SUFFIX}` : label;
+}
 function errorMessage(error) {
   if (error instanceof Error) return error.message;
   return String(error);
@@ -496,16 +712,20 @@ const PRO_INFO_ITEMS = [
     detail: "2 free recorded videos a day on the free plan."
   },
   {
-    title: "Unlimited Studio file transcriptions",
-    detail: "2 free files a month on the free plan."
+    title: "Unlimited Studio transcriptions and playback",
+    detail: "2 free files a month and 1 run of playback while transcribing on the free plan."
   },
   {
-    title: "Unlimited transcript translations",
-    detail: "2 free translations a month on the free plan."
+    title: "Named speakers in Studio and Notes",
+    detail: "Speaker detection stays free with turn dashes; named speakers, renaming and names in exports and summaries are Pro."
   },
   {
-    title: "Unlimited AI summaries",
-    detail: "For Studio and Notes, with styles, length, focus and formatted HTML reports. 3 free a month shared by both."
+    title: "Unlimited Studio SRT/VTT subtitle exports",
+    detail: "TXT and Markdown exports stay free; 1 Studio SRT/VTT export a month is free."
+  },
+  {
+    title: "Unlimited transcript translations and AI summaries",
+    detail: "5 shared AI actions a month free for Studio and Notes, with summary styles, length, focus and formatted HTML reports."
   }
 ];
 const PRO_INFO_ICON_SVG = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.4"/><path d="M8 7.3v3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="5.05" r="0.95" fill="currentColor"/></svg>';
@@ -1069,13 +1289,13 @@ function recordSupportActivityInState(state, elapsedMs, now = Date.now(), live =
   if (next === state) return state;
   return withDue(next, now);
 }
-const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, translations and AI summaries — all on your device. Live captions stay free.";
+const PRO_PROMPT_BODY = "Unlimited video captions for recorded videos, file transcripts, AI actions, named speakers and Studio subtitle exports — all on your device. Live captions stay free.";
 const PRO_PROMPT_TRIAL = "Brevier Pro starts with a 7-day free trial — sign in with your email, no card needed.";
 const PRO_REMINDER_COPY = {
   live: {
     title: "Live captions stay free",
     tag: "Brevier Pro",
-    body: "Unlimited recorded-video captions, file transcripts and AI summaries.",
+    body: "Unlimited recorded-video captions, file transcripts and AI actions.",
     trial: "7 days free — no card."
   },
   preloaded: {
@@ -1542,12 +1762,13 @@ function getTranslationLanguage(code) {
 function translationLanguageName(code) {
   return getTranslationLanguage(code)?.name ?? code;
 }
-const SETTINGS_VERSION = 5;
+const SETTINGS_VERSION = 6;
 const GPU_USAGE_DEFAULT = 50;
 const DEFAULT_SETTINGS = {
   version: SETTINGS_VERSION,
   engine: "auto",
   language: DEFAULT_LANGUAGE,
+  cohereSize: "nano",
   translation: {
     enabled: false,
     provider: "chrome",
@@ -1566,6 +1787,8 @@ const DEFAULT_SETTINGS = {
   preloadDisplay: "overlay",
   // Opt-in: the in-page panel is useful but should never surprise a viewer.
   pagePanel: false,
+  recentTranscriptEnabled: false,
+  recentTranscriptLines: 3,
   // Speaker detection is opt-in and has a separate model download. Studio and
   // Notes default to speaker names; captions always use turn dashes.
   detectSpeakers: false,
@@ -1576,60 +1799,23 @@ const DEFAULT_SETTINGS = {
   notesPanelFontSize: 15,
   gpuUsagePercent: GPU_USAGE_DEFAULT
 };
-const COHERE_WINNER_LANGUAGES = /* @__PURE__ */ new Set(["ar", "ja", "ko", "vi", "zh"]);
-const MEASURED_TDT_LANGUAGES = new Set(PARAKEET_TDT_LANGUAGE_CODES);
-const BEST_MODEL_BY_LANGUAGE = SUPPORTED_LANGUAGES.map((language) => {
-  if (PARAKEET_TDT_LANGUAGE_CODES.includes(language.code)) {
-    return {
-      code: language.code,
-      name: language.name,
-      engine: "parakeet-tdt",
-      model: PARAKEET_TDT_MODEL.id,
-      sizeMB: PARAKEET_TDT_MODEL.sizeMB,
-      evidence: MEASURED_TDT_LANGUAGES.has(language.code) ? "measured" : "catalog"
-    };
-  }
-  if (COHERE_WINNER_LANGUAGES.has(language.code)) {
-    return {
-      code: language.code,
-      name: language.name,
-      engine: "cohere",
-      model: COHERE_MODEL.id,
-      sizeMB: COHERE_MODEL.sizeMB,
-      evidence: "measured"
-    };
-  }
-  return {
-    code: language.code,
-    name: language.name,
-    engine: "rumble",
-    model: RUMBLE_MODEL.id,
-    sizeMB: RUMBLE_MODEL.sizeMB,
-    evidence: "measured"
-  };
-});
-function bestModelFor(code) {
-  return BEST_MODEL_BY_LANGUAGE.find((entry) => entry.code === code);
+function resolveLanguage(engine, code) {
+  if (!isSupportedLanguage(code)) return DEFAULT_LANGUAGE;
+  if (engine === "cohere" && !supportsCohereLanguage(code)) return DEFAULT_LANGUAGE;
+  if (engine === "parakeet-tdt" && !supportsParakeetTdtLanguage(code)) return DEFAULT_LANGUAGE;
+  if (engine === "rumble" && !supportsRumbleLanguage(code)) return DEFAULT_LANGUAGE;
+  if (engine === "tinyasr" && !supportsTinyAsrLanguage(code)) return DEFAULT_LANGUAGE;
+  return code;
 }
-function autoEngineOrder(language) {
-  const primary = bestModelFor(language)?.engine;
-  const candidates = primary ? [primary, "cohere", "parakeet-tdt", "rumble"] : ["cohere", "parakeet-tdt", "rumble"];
-  const order = [];
-  for (const id of candidates) {
-    if (order.includes(id)) continue;
-    if (id === "rumble" && !supportsRumbleLanguage(language)) continue;
-    if (id === "parakeet-tdt" && !supportsParakeetTdtLanguage(language)) continue;
-    if (id === "cohere" && !supportsCohereLanguage(language)) continue;
-    order.push(id);
-  }
-  return order;
+function languageOptionsForEngine(engine) {
+  if (engine === "cohere") return COHERE_LANGUAGES;
+  if (engine === "parakeet-tdt") return PARAKEET_TDT_LANGUAGES;
+  if (engine === "rumble") return RUMBLE_LANGUAGES;
+  if (engine === "tinyasr") return TINYASR_LANGUAGES;
+  return SUPPORTED_LANGUAGES;
 }
-function studioEngineOrder(language, preferred) {
-  const order = autoEngineOrder(language).map((id) => ({ id }));
-  if (!preferred) return order;
-  const index = order.findIndex((candidate) => candidate.id === preferred.id);
-  if (index <= 0) return order;
-  return [order[index], ...order.slice(0, index), ...order.slice(index + 1)];
+function languageForEngine(engine, current) {
+  return resolveLanguage(engine, current);
 }
 Promise.resolve();
 let supportWriteChain = Promise.resolve();
@@ -1726,68 +1912,493 @@ function startSupportActivityTicker(options2) {
     }
   };
 }
+const WIDE_CHAR = /[\u1100-\u115f\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]/u;
+function isWideCharacter(char) {
+  return WIDE_CHAR.test(char);
+}
+const LATIN_PUNCTUATION = {
+  sentence: ".!?…",
+  clause: ",;:—–",
+  noLineStart: ",.;:!?…)]}»”’",
+  noLineEnd: "([{«“‘",
+  lineBreakAfter: ""
+};
+const ARABIC_PUNCTUATION = {
+  sentence: ".!?؟…",
+  clause: "،؛,:—–",
+  noLineStart: ",.;:!?؟،؛…)]}»”’",
+  noLineEnd: "([{«“‘",
+  lineBreakAfter: ""
+};
+const JAPANESE_PUNCTUATION = {
+  sentence: "。！？!?…",
+  clause: "、，,；;：:",
+  noLineStart: "、。，．！？!?…）)]}］｝】」』〉》〕»”’ー・：；ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ",
+  noLineEnd: "（［｛【「『〈《〔«“‘",
+  lineBreakAfter: "、。，．！？!?…）」』】〉》〕ー・：；"
+};
+const CHINESE_PUNCTUATION = {
+  sentence: "。！？!?…",
+  clause: "，、；：,;:—–",
+  noLineStart: "，。、；：！？!?…）)]}］｝】」』〉》〕»”’",
+  noLineEnd: "（［｛【「『〈《〔«“‘",
+  lineBreakAfter: "，。、；：！？!?…）」』】〉》〕—"
+};
+const KOREAN_PUNCTUATION = {
+  sentence: ".!?…",
+  clause: ",;:—–",
+  noLineStart: ",.;:!?…)]}»”’",
+  noLineEnd: "([{«“‘",
+  lineBreakAfter: ".!?,;:…"
+};
+const THAI_PUNCTUATION = {
+  sentence: ".!?…๚",
+  clause: ",;:—–",
+  noLineStart: ",.;:!?…๚)]}»”’",
+  noLineEnd: "([{«“‘",
+  lineBreakAfter: ".!?,;:…๚"
+};
+const HINDI_PUNCTUATION = {
+  sentence: ".।॥!?…",
+  clause: ",;:—–",
+  noLineStart: ",.;:!?।॥…)]}»”’",
+  noLineEnd: "([{«“‘",
+  lineBreakAfter: ""
+};
+const ENGLISH_SYNTAX = {
+  badEnd: /* @__PURE__ */ new Set([
+    "a",
+    "an",
+    "the",
+    "this",
+    "that",
+    "these",
+    "those",
+    "my",
+    "your",
+    "his",
+    "her",
+    "its",
+    "our",
+    "their",
+    "some",
+    "any",
+    "no",
+    "every",
+    "each",
+    "it",
+    "whole",
+    "other",
+    "another",
+    "such",
+    "same",
+    "own",
+    "few",
+    "many",
+    "much",
+    "several",
+    "all",
+    "both",
+    "either",
+    "neither",
+    "next",
+    "last",
+    "and",
+    "or",
+    "but",
+    "nor",
+    "so",
+    "because",
+    "if",
+    "while",
+    "although",
+    "though",
+    "unless",
+    "than",
+    "as",
+    "to",
+    "of",
+    "in",
+    "on",
+    "at",
+    "for",
+    "with",
+    "from",
+    "by",
+    "into",
+    "onto",
+    "about",
+    "over",
+    "under",
+    "between",
+    "through",
+    "during",
+    "without",
+    "within",
+    "against",
+    "among",
+    "upon",
+    "across",
+    "toward",
+    "towards",
+    "before",
+    "after",
+    "since",
+    "until",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "am",
+    "have",
+    "has",
+    "had",
+    "do",
+    "does",
+    "did",
+    "will",
+    "would",
+    "can",
+    "could",
+    "should",
+    "may",
+    "might",
+    "must",
+    "not",
+    "very",
+    "which",
+    "who",
+    "whom",
+    "whose",
+    "where",
+    "when"
+  ]),
+  badStart: /* @__PURE__ */ new Set([
+    "of",
+    "to",
+    "in",
+    "on",
+    "at",
+    "for",
+    "with",
+    "from",
+    "by",
+    "into",
+    "onto",
+    "about",
+    "over",
+    "under",
+    "between",
+    "through",
+    "during",
+    "without",
+    "within",
+    "against",
+    "among",
+    "upon",
+    "across",
+    "toward",
+    "towards"
+  ]),
+  goodStart: /* @__PURE__ */ new Set([
+    "and",
+    "but",
+    "or",
+    "so",
+    "because",
+    "which",
+    "who",
+    "whom",
+    "whose",
+    "where",
+    "when",
+    "while",
+    "if",
+    "although",
+    "though",
+    "unless",
+    "since",
+    "until",
+    "that",
+    "yet",
+    "nor"
+  ])
+};
+const DEFAULT_PROFILE = {
+  code: "default",
+  lineLimit: 42,
+  readingCps: 17,
+  countMode: "grapheme",
+  unspaced: false,
+  punctuation: LATIN_PUNCTUATION
+};
+const JAPANESE_PROFILE = {
+  code: "ja",
+  lineLimit: 13,
+  readingCps: 4,
+  countMode: "wide",
+  unspaced: true,
+  punctuation: JAPANESE_PUNCTUATION
+};
+const CHINESE_PROFILE = {
+  code: "zh",
+  lineLimit: 16,
+  readingCps: 7,
+  countMode: "wide",
+  unspaced: true,
+  punctuation: CHINESE_PUNCTUATION
+};
+const KOREAN_PROFILE = {
+  code: "ko",
+  lineLimit: 16,
+  readingCps: 10,
+  countMode: "wide",
+  unspaced: false,
+  punctuation: KOREAN_PUNCTUATION
+};
+const THAI_PROFILE = {
+  code: "th",
+  lineLimit: 35,
+  readingCps: 17,
+  countMode: "grapheme",
+  unspaced: true,
+  punctuation: THAI_PUNCTUATION
+};
+const ARABIC_PROFILE = {
+  code: "ar",
+  lineLimit: 42,
+  readingCps: 17,
+  countMode: "grapheme",
+  unspaced: false,
+  punctuation: ARABIC_PUNCTUATION
+};
+const HINDI_PROFILE = {
+  code: "hi",
+  lineLimit: 42,
+  readingCps: 18,
+  countMode: "grapheme",
+  unspaced: false,
+  punctuation: HINDI_PUNCTUATION
+};
+const VIETNAMESE_PROFILE = {
+  code: "vi",
+  lineLimit: 42,
+  readingCps: 17,
+  countMode: "grapheme",
+  unspaced: false,
+  punctuation: LATIN_PUNCTUATION
+};
+const ENGLISH_PROFILE = {
+  code: "en",
+  lineLimit: 42,
+  readingCps: 17,
+  countMode: "grapheme",
+  unspaced: false,
+  punctuation: LATIN_PUNCTUATION,
+  syntax: ENGLISH_SYNTAX
+};
+const PROFILES = {
+  en: ENGLISH_PROFILE,
+  ja: JAPANESE_PROFILE,
+  zh: CHINESE_PROFILE,
+  yue: { ...CHINESE_PROFILE, code: "yue" },
+  ko: KOREAN_PROFILE,
+  th: THAI_PROFILE,
+  ar: ARABIC_PROFILE,
+  fa: { ...ARABIC_PROFILE, code: "fa" },
+  hi: HINDI_PROFILE,
+  vi: VIETNAMESE_PROFILE
+};
+function normalizeSubtitleLanguage(language) {
+  const base = (language ?? "en").trim().toLowerCase().replace(/_/gu, "-").split("-")[0];
+  if (base === "cmn" || base === "zho" || base === "wuu") return "zh";
+  return base || "en";
+}
+function getSubtitleLanguageProfile(language) {
+  return PROFILES[normalizeSubtitleLanguage(language)] ?? DEFAULT_PROFILE;
+}
+function isUnspaced(language) {
+  return getSubtitleLanguageProfile(language).unspaced;
+}
+const graphemeSegmenters = /* @__PURE__ */ new Map();
+const wordSegmenters = /* @__PURE__ */ new Map();
+function cachedSegmenter(cache, language, granularity) {
+  if (typeof Intl.Segmenter !== "function") return null;
+  const locale = normalizeSubtitleLanguage(language);
+  let segmenter = cache.get(locale);
+  if (!segmenter) {
+    try {
+      segmenter = new Intl.Segmenter(locale, { granularity });
+    } catch {
+      segmenter = new Intl.Segmenter(void 0, { granularity });
+    }
+    cache.set(locale, segmenter);
+  }
+  return segmenter;
+}
+function subtitleGraphemes(text, language) {
+  try {
+    const segmenter = cachedSegmenter(graphemeSegmenters, language, "grapheme");
+    if (segmenter) return Array.from(segmenter.segment(text), (part) => part.segment);
+  } catch {
+  }
+  return Array.from(text);
+}
+function subtitleWordSegmenter(language) {
+  try {
+    return cachedSegmenter(wordSegmenters, language, "word");
+  } catch {
+    return null;
+  }
+}
+const THAI_COMPOSITE_MARK = /[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]/u;
+function graphemeUnits(grapheme, profile) {
+  if (profile.countMode === "wide") {
+    const first = Array.from(grapheme)[0] ?? "";
+    return isWideCharacter(first) ? 1 : 0.5;
+  }
+  if (profile.code === "th") {
+    let count = 0;
+    for (const char of Array.from(grapheme)) {
+      if (!THAI_COMPOSITE_MARK.test(char)) count += 1;
+    }
+    return count;
+  }
+  return 1;
+}
+function countSubtitleUnits(text, language = "en") {
+  if (text === "") return 0;
+  const profile = getSubtitleLanguageProfile(language);
+  const normalized = text.normalize("NFC");
+  let units2 = 0;
+  for (const grapheme of subtitleGraphemes(normalized, language)) {
+    units2 += graphemeUnits(grapheme, profile);
+  }
+  return units2;
+}
+function splitSubtitleTextByUnits(text, language, maxUnits) {
+  const profile = getSubtitleLanguageProfile(language);
+  const limit = Math.max(0.5, maxUnits);
+  const output = [];
+  let current = "";
+  let units2 = 0;
+  for (const grapheme of subtitleGraphemes(text, language)) {
+    const next = graphemeUnits(grapheme, profile);
+    if (current !== "" && units2 + next > limit + 1e-9) {
+      output.push(current);
+      current = "";
+      units2 = 0;
+    }
+    current += grapheme;
+    units2 += next;
+  }
+  if (current !== "") output.push(current);
+  return output;
+}
+function joinCueText(first, second, language) {
+  if (first === "") return second;
+  if (second === "") return first;
+  return isUnspaced(language) ? `${first}${second}` : `${first} ${second}`;
+}
+function joinSubtitleUnits(units2, language) {
+  return units2.join(isUnspaced(language) ? "" : " ");
+}
 const CAPTION_READING_TAIL_MS = 500;
 const CAPTION_READING_CHARS_PER_SECOND = 17;
 const CAPTION_READING_MIN_MS = 1200;
 const CAPTION_READING_MAX_MS = 7e3;
-const CAPTION_MERGE_MAX_GAP_SECONDS = 0.4;
-const CAPTION_MERGE_MAX_EARLY_SECONDS = 0.8;
+const CAPTION_MIN_GAP_SECONDS = 0.08;
+const CAPTION_MAX_CHAINED_GAP_SECONDS = 0.5;
+const CAPTION_CONTIGUOUS_GAP_SECONDS = 1e-3;
+const CAPTION_MERGE_MAX_GAP_SECONDS = CAPTION_MAX_CHAINED_GAP_SECONDS;
+const CAPTION_MERGE_MAX_EARLY_SECONDS = 1;
 const CAPTION_MERGE_MAX_SPAN_SECONDS = CAPTION_READING_MAX_MS / 1e3;
+const CAPTION_MAX_CUE_SECONDS = CAPTION_READING_MAX_MS / 1e3;
+const PART_SEPARATOR_SECONDS = 1 / CAPTION_READING_CHARS_PER_SECOND;
 function shouldMergeCaption(first, next, fits) {
   if (next.start <= first.start) return false;
   const gap = next.start - first.end;
-  if (gap > CAPTION_MERGE_MAX_GAP_SECONDS) return false;
+  if (gap >= CAPTION_MERGE_MAX_GAP_SECONDS) return false;
   const beforeNext = next.start - first.start;
-  if (beforeNext >= readingTimeMs(first.text) / 1e3) return false;
+  const readingSeconds = first.readingMs !== void 0 ? first.readingMs / 1e3 : readingTimeMs(first.text, first.language) / 1e3;
+  if (beforeNext >= readingSeconds) return false;
   if (beforeNext > CAPTION_MERGE_MAX_EARLY_SECONDS) return false;
   if (Math.max(first.end, next.end) - first.start > CAPTION_MERGE_MAX_SPAN_SECONDS) {
     return false;
   }
   return fits();
 }
-function readingTimeMs(text) {
-  const normalized = text.replace(/\s+/gu, " ").trim();
-  if (normalized === "") return 0;
-  const chars = Array.from(normalized).length;
-  const raw = CAPTION_READING_TAIL_MS + chars / CAPTION_READING_CHARS_PER_SECOND * 1e3;
+function normalizeReadingText(text) {
+  return text.replace(/\s+/gu, " ").trim();
+}
+function readingTimeForParts(parts) {
+  let raw = CAPTION_READING_TAIL_MS;
+  let nonEmpty = 0;
+  for (const part of parts) {
+    const normalized = normalizeReadingText(part.text);
+    if (normalized === "") continue;
+    if (nonEmpty > 0) raw += PART_SEPARATOR_SECONDS * 1e3;
+    const profile = getSubtitleLanguageProfile(part.language);
+    raw += countSubtitleUnits(normalized, part.language) / profile.readingCps * 1e3;
+    nonEmpty += 1;
+  }
+  if (nonEmpty === 0) return 0;
   return Math.min(
     CAPTION_READING_MAX_MS,
     Math.max(CAPTION_READING_MIN_MS, Math.ceil(raw))
   );
 }
+function closeCaptionGapEnd(displayEnd, start, nextStart, limit = Number.POSITIVE_INFINITY) {
+  if (nextStart === null || nextStart === void 0) return displayEnd;
+  const visibleGap = nextStart - displayEnd;
+  if (!(visibleGap > 0) || visibleGap >= CAPTION_MAX_CHAINED_GAP_SECONDS) {
+    return displayEnd;
+  }
+  const targetGap = visibleGap < CAPTION_MIN_GAP_SECONDS ? CAPTION_CONTIGUOUS_GAP_SECONDS : CAPTION_MIN_GAP_SECONDS;
+  const target = nextStart - targetGap;
+  if (target <= displayEnd) return displayEnd;
+  if (target > start + CAPTION_MAX_CUE_SECONDS) return displayEnd;
+  return Math.max(displayEnd, Math.min(target, limit));
+}
+function readingTimeMs(text, language = "en") {
+  return readingTimeForParts([{ text, language }]);
+}
 const SAMPLE_RATE$1 = 16e3;
 function hasSubtitleTimestamps(text) {
   return /\d{1,2}:\d{2}(?::\d{2})?[,.]\d{1,3}\s*-->\s*/u.test(text);
 }
-const MAX_LINE_CHARS = 42;
-const CJK_LINE_CHARS = 20;
-const THAI_LINE_CHARS = 30;
-const MAX_CUE_SECONDS = 7;
-const MIN_GAP_SECONDS = 0.08;
+const MAX_CUE_SECONDS = CAPTION_MAX_CUE_SECONDS;
+const MIN_GAP_SECONDS = CAPTION_MIN_GAP_SECONDS;
 const PAUSE_SNAP_SECONDS = 1;
 const MIN_SNAPPED_CUE_SECONDS = 0.4;
-const CJK_LANGUAGES = /* @__PURE__ */ new Set(["zh", "ja", "ko", "yue"]);
-function isUnspaced(language) {
-  return CJK_LANGUAGES.has(language) || language === "th";
-}
-function lineLimit(language) {
-  if (CJK_LANGUAGES.has(language)) return CJK_LINE_CHARS;
-  if (language === "th") return THAI_LINE_CHARS;
-  return MAX_LINE_CHARS;
+const SENTENCE_BREAK_BONUS = 24;
+const CLAUSE_BREAK_BONUS = 10;
+const CLOSING_BRACKET_BREAK_BONUS = 8;
+const CONJUNCTION_START_BONUS = 6;
+const BAD_WORD_END_PENALTY = 8;
+const BAD_WORD_START_PENALTY = 4;
+const ORPHAN_WORD_PENALTY = 5;
+const BALANCE_WEIGHT = 0.5;
+const CLOSING_BREAK_CHARS = "」』】）》〕”’";
+const JAPANESE_PARTICLES = new Set(Array.from("はがをにでともへのやかねよ"));
+const SINGLE_HAN = new RegExp("^\\p{Script=Han}$", "u");
+const HAN_ONLY = new RegExp("^\\p{Script=Han}+$", "u");
+const PUNCTUATION_OR_SYMBOL = /^[\p{P}\p{S}]$/u;
+function lineLimit(profile) {
+  return profile.lineLimit;
 }
 function cleanText(text) {
   return text.replace(/\s+/gu, " ").trim();
 }
-function segment(text, language, granularity) {
+function segmentWords(text, language) {
   try {
-    if (typeof Intl.Segmenter === "function") {
-      const segmenter = new Intl.Segmenter(language, { granularity });
+    const segmenter = subtitleWordSegmenter(language);
+    if (segmenter) {
       return Array.from(segmenter.segment(text), (part) => part.segment);
     }
   } catch {
-  }
-  if (granularity === "sentence") {
-    return text.match(/[^.!?。！？…]+[.!?。！？…]+|[^.!?。！？…]+$/gu) ?? [text];
   }
   return isUnspaced(language) ? Array.from(text) : text.split(/\s+/u);
 }
@@ -1795,25 +2406,31 @@ function isPunctuation(text) {
   return /^[\p{P}\p{S}]+$/u.test(text);
 }
 function joinUnits(units2, language) {
-  return units2.join(isUnspaced(language) ? "" : " ");
-}
-function joinCueText(first, second, language) {
-  if (first === "") return second;
-  if (second === "") return first;
-  return isUnspaced(language) ? `${first}${second}` : `${first} ${second}`;
+  return joinSubtitleUnits(units2, language);
 }
 function units(text, language) {
   if (!isUnspaced(language)) {
     return text.split(/\s+/u).filter((part) => part !== "");
   }
+  const profile = getSubtitleLanguageProfile(language);
   const output = [];
-  for (const part of segment(text, language, "word")) {
+  for (const part of segmentWords(text, language)) {
     if (part === "") continue;
     if (/^\s+$/u.test(part)) {
       if (output.length > 0 && output[output.length - 1] !== " ") output.push(" ");
       continue;
     }
-    if (isPunctuation(part) && output.length > 0 && output[output.length - 1] !== " ") {
+    const last = output[output.length - 1];
+    const attachable = last !== void 0 && last !== " ";
+    if (isPunctuation(part) && attachable) {
+      output[output.length - 1] += part;
+      continue;
+    }
+    if (attachable && profile.code === "ja" && JAPANESE_PARTICLES.has(part) && !PUNCTUATION_OR_SYMBOL.test(Array.from(last)[Array.from(last).length - 1] ?? "")) {
+      output[output.length - 1] += part;
+      continue;
+    }
+    if (attachable && SINGLE_HAN.test(part) && SINGLE_HAN.test(last) && HAN_ONLY.test(last)) {
       output[output.length - 1] += part;
       continue;
     }
@@ -1822,84 +2439,169 @@ function units(text, language) {
   while (output.length > 0 && output[output.length - 1] === " ") output.pop();
   return output;
 }
-function sentences(text, language) {
-  return segment(text, language, "sentence").map((part) => part.trim()).filter((part) => part !== "");
+const TRAILING_CLOSERS = /[\s"'”’»)\]}）］｝】」』〉》〕]+$/u;
+const LEADING_OPENERS = /^[\s"'“‘«([{（［｛【「『〈《〔]+/u;
+function endPunctuationChar(text) {
+  const stripped = text.replace(TRAILING_CLOSERS, "");
+  const chars = Array.from(stripped);
+  return chars[chars.length - 1] ?? "";
 }
-function splitLongUnit(unit, maxChars) {
-  if (unit.length <= maxChars) return [unit];
-  const parts = [];
-  for (let start = 0; start < unit.length; start += maxChars) {
-    parts.push(unit.slice(start, start + maxChars));
+function endsWithPunctuation(text, characters) {
+  if (characters === "") return false;
+  const char = endPunctuationChar(text);
+  return char !== "" && characters.includes(char);
+}
+function firstVisibleChar(text) {
+  return Array.from(text.trim())[0] ?? "";
+}
+function lastVisibleChar(text) {
+  const chars = Array.from(text.trim());
+  return chars[chars.length - 1] ?? "";
+}
+function validBoundary(left, right, language) {
+  const leftText = left.trim();
+  const rightText = right.trim();
+  if (leftText === "" || rightText === "") return false;
+  const punctuation = getSubtitleLanguageProfile(language).punctuation;
+  if (punctuation.noLineEnd.includes(lastVisibleChar(leftText))) return false;
+  if (punctuation.noLineStart.includes(firstVisibleChar(rightText))) return false;
+  return true;
+}
+function wordKey(token) {
+  return token.replace(LEADING_OPENERS, "").replace(TRAILING_CLOSERS, "").replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "").toLowerCase();
+}
+function boundaryQuality(list, index, language, leftStart = 0, rightEnd = list.length) {
+  if (index <= leftStart || index >= rightEnd) return Number.NEGATIVE_INFINITY;
+  const left = joinUnits(list.slice(leftStart, index), language).trim();
+  const right = joinUnits(list.slice(index, rightEnd), language).trim();
+  if (left === "" || right === "") return Number.NEGATIVE_INFINITY;
+  const profile = getSubtitleLanguageProfile(language);
+  const punctuation = profile.punctuation;
+  let quality = 0;
+  const sentenceEnd = endsWithPunctuation(left, punctuation.sentence);
+  const clauseEnd = !sentenceEnd && endsWithPunctuation(left, punctuation.clause);
+  const closingEnd = !sentenceEnd && !clauseEnd && CLOSING_BREAK_CHARS.includes(lastVisibleChar(left));
+  if (sentenceEnd) quality += SENTENCE_BREAK_BONUS;
+  else if (clauseEnd) quality += CLAUSE_BREAK_BONUS;
+  else if (closingEnd) quality += CLOSING_BRACKET_BREAK_BONUS;
+  else if (profile.syntax) {
+    const leftWords = left.split(/\s+/u).filter(Boolean);
+    const rightWords = right.split(/\s+/u).filter(Boolean);
+    const last = wordKey(leftWords[leftWords.length - 1] ?? "");
+    const first = wordKey(rightWords[0] ?? "");
+    if (profile.syntax.badEnd.has(last)) quality -= BAD_WORD_END_PENALTY;
+    if (profile.syntax.goodStart.has(first)) quality += CONJUNCTION_START_BONUS;
+    else if (profile.syntax.badStart.has(first)) quality -= BAD_WORD_START_PENALTY;
   }
-  return parts;
-}
-function packText(text, language, maxChars) {
-  const output = [];
-  const limit = lineLimit(language);
-  let current = "";
-  const fits = (value) => value.length <= maxChars && (value.length <= limit || splitIndex(value, language, limit) >= 0);
-  const append = (piece) => {
-    const separator = current !== "" && !isUnspaced(language) ? " " : "";
-    const candidate = current + separator + piece;
-    if (fits(candidate)) {
-      current = candidate;
-      return;
-    }
-    if (current !== "") {
-      output.push(current.trim());
-      current = "";
-    }
-    if (fits(piece)) {
-      current = piece;
-      return;
-    }
-    for (const part of splitLongUnit(piece, limit)) {
-      if (part.length === limit) output.push(part);
-      else current = part;
-    }
-  };
-  for (const sentence of sentences(text, language)) {
-    if (sentence.length <= maxChars) {
-      append(sentence);
-      continue;
-    }
-    for (const unit of units(sentence, language)) {
-      append(unit);
+  if (!profile.unspaced) {
+    const leftWords = left.split(/\s+/u).filter(Boolean).length;
+    const rightWords = right.split(/\s+/u).filter(Boolean).length;
+    if (leftWords > 0 && rightWords > 0 && (leftWords === 1 && rightWords > 1 || rightWords === 1 && leftWords > 1)) {
+      quality -= ORPHAN_WORD_PENALTY;
     }
   }
-  if (current.trim() !== "") output.push(current.trim());
-  return output;
+  return quality;
 }
-function splitIndex(text, language, limit) {
-  if (text.length <= limit) return -1;
-  const list = units(text, language);
-  if (list.length <= 1) return -1;
+function countTokens(list, language) {
+  const sep = isUnspaced(language) ? 0 : countSubtitleUnits(" ", language);
+  const prefix = new Array(list.length + 1).fill(0);
+  for (let index = 0; index < list.length; index++) {
+    prefix[index + 1] = prefix[index] + countSubtitleUnits(list[index], language);
+  }
+  return { prefix, sep };
+}
+function rangeUnits(counts, start, end) {
+  if (end <= start) return 0;
+  return counts.prefix[end] - counts.prefix[start] + counts.sep * (end - start - 1);
+}
+function splitUnitsRange(list, language, limit, start = 0, end = list.length, precomputed) {
+  if (end - start <= 1) return -1;
+  const counts = precomputed ?? countTokens(list, language);
   let bestIndex = -1;
-  let bestScore = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < list.length - 1; i++) {
-    const first = joinUnits(list.slice(0, i + 1), language).trim();
-    const second = joinUnits(list.slice(i + 1), language).trim();
-    if (first.length > limit || second.length > limit) continue;
-    const punctuationBonus = /[.!?。！？,;:，、；：—–-]$/u.test(first) ? limit : 0;
-    const score = Math.abs(first.length - second.length) - punctuationBonus;
-    if (score < bestScore) {
-      bestScore = score;
-      bestIndex = i;
+  let bestCost = Number.POSITIVE_INFINITY;
+  for (let index = start; index < end - 1; index++) {
+    const leftUnits = rangeUnits(counts, start, index + 1);
+    const rightUnits = rangeUnits(counts, index + 1, end);
+    if (leftUnits > limit + 1e-9 || rightUnits > limit + 1e-9) continue;
+    const left = joinUnits(list.slice(start, index + 1), language).trim();
+    const right = joinUnits(list.slice(index + 1, end), language).trim();
+    if (left === "" || right === "") continue;
+    if (!validBoundary(left, right, language)) continue;
+    const quality = boundaryQuality(list, index + 1, language, start, end);
+    const cost = Math.abs(leftUnits - rightUnits) * BALANCE_WEIGHT - quality;
+    if (cost < bestCost - 1e-9) {
+      bestCost = cost;
+      bestIndex = index;
     }
   }
   return bestIndex;
 }
+function splitUnits(list, language, limit) {
+  return splitUnitsRange(list, language, limit);
+}
 function wrapText(text, language, limit) {
-  if (text.length <= limit) return [text];
+  if (countSubtitleUnits(text, language) <= limit + 1e-9) return [text];
   const list = units(text, language);
-  const index = splitIndex(text, language, limit);
+  const index = splitUnits(list, language, limit);
   if (index >= 0) {
     return [
       joinUnits(list.slice(0, index + 1), language).trim(),
       joinUnits(list.slice(index + 1), language).trim()
     ];
   }
-  return [text.slice(0, limit), text.slice(limit).trim()];
+  return splitSubtitleTextByUnits(text, language, limit);
+}
+function packText(text, language, maxUnits, lineChars, rows = 2) {
+  const limit = Math.max(1, lineChars);
+  const list = units(text, language);
+  if (list.length === 0) return [];
+  const output = [];
+  const counts = countTokens(list, language);
+  const fitsRange = (start2, end) => {
+    const width = rangeUnits(counts, start2, end);
+    if (width > maxUnits + 1e-9) return false;
+    if (width <= limit + 1e-9) return true;
+    if (rows > 2) return true;
+    return splitUnitsRange(list, language, limit, start2, end, counts) >= 0;
+  };
+  let start = 0;
+  while (start < list.length) {
+    let end = start;
+    while (end < list.length && fitsRange(start, end + 1)) end += 1;
+    if (end === start) {
+      const parts = splitSubtitleTextByUnits(list[start], language, Math.max(1, limit));
+      for (const part of parts) {
+        const trimmed = part.trim();
+        if (trimmed !== "") output.push(trimmed);
+      }
+      start += 1;
+      continue;
+    }
+    let boundary = end;
+    if (end < list.length) {
+      const greedyUnits = rangeUnits(counts, start, end);
+      const minUnits = greedyUnits * 0.5;
+      const rightEnd = Math.min(list.length, end + 1);
+      let bestQuality = boundaryQuality(list, end, language, start, rightEnd);
+      for (let candidate = end - 1; candidate > start; candidate--) {
+        if (rangeUnits(counts, start, candidate) + 1e-9 < minUnits) continue;
+        const prefix = joinUnits(list.slice(start, candidate), language).trim();
+        const rest = joinUnits(list.slice(candidate, rightEnd), language).trim();
+        if (prefix === "" || rest === "") continue;
+        if (!validBoundary(prefix, rest, language)) continue;
+        if (!fitsRange(start, candidate)) continue;
+        const quality = boundaryQuality(list, candidate, language, start, rightEnd);
+        if (quality > bestQuality + 1e-9) {
+          bestQuality = quality;
+          boundary = candidate;
+        }
+      }
+    }
+    const chunk = joinUnits(list.slice(start, boundary), language).trim();
+    if (chunk !== "") output.push(chunk);
+    start = boundary;
+  }
+  return output;
 }
 function snapBoundaries(boundaries, pauses, startSample, endSample) {
   if (boundaries.length === 0 || pauses.length === 0) return boundaries;
@@ -1933,10 +2635,11 @@ function snapBoundaries(boundaries, pauses, startSample, endSample) {
   }
   return output;
 }
-function finalize(cues, durationSamples, extendReading = true) {
+function finalize(cues, durationSamples, extendReading, language) {
   const ordered = cues.slice().sort((a, b) => a.startSample - b.startSample);
   const limit = durationSamples !== void 0 && durationSamples > 0 ? durationSamples : Number.POSITIVE_INFINITY;
   const minGap = Math.round(MIN_GAP_SECONDS * SAMPLE_RATE$1);
+  const oneMs = Math.max(1, Math.round(1e-3 * SAMPLE_RATE$1));
   const maxCue = Math.round(MAX_CUE_SECONDS * SAMPLE_RATE$1);
   const output = [];
   for (let i = 0; i < ordered.length; i++) {
@@ -1945,15 +2648,30 @@ function finalize(cues, durationSamples, extendReading = true) {
     const next = ordered[i + 1];
     const start = Math.max(0, Math.min(cue.startSample, limit - 1));
     const nextStart = Math.min(next ? next.startSample : limit, limit);
-    const gap = nextStart - cue.endSample >= minGap ? minGap : Math.max(1, Math.round(1e-3 * SAMPLE_RATE$1));
-    const maxEnd = Math.max(start + 1, nextStart - gap);
+    const rawGap = nextStart - cue.endSample;
+    const continuous = rawGap < minGap;
+    const maxEnd = Math.max(
+      start + oneMs,
+      nextStart - (continuous ? oneMs : minGap)
+    );
     let end = cue.endSample;
     if (extendReading) {
       const ceiling = Math.max(cue.endSample, start + maxCue);
-      const readEnd = start + Math.round(readingTimeMs(cue.text ?? cue.lines.join(" ")) / 1e3 * SAMPLE_RATE$1);
+      const readEnd = start + Math.round(
+        readingTimeMs(cue.text ?? cue.lines.join(" "), language) / 1e3 * SAMPLE_RATE$1
+      );
       end = Math.max(cue.endSample, Math.min(readEnd, ceiling));
+      if (next !== void 0 && next.startSample < limit) {
+        const closed = closeCaptionGapEnd(
+          end / SAMPLE_RATE$1,
+          start / SAMPLE_RATE$1,
+          next.startSample / SAMPLE_RATE$1,
+          limit / SAMPLE_RATE$1
+        );
+        end = Math.max(end, Math.round(closed * SAMPLE_RATE$1));
+      }
     }
-    end = Math.min(maxEnd, Math.max(start + 1, end));
+    end = Math.min(maxEnd, Math.max(start + oneMs, end));
     const lines = cue.lines.filter((line) => line !== "");
     if (lines.length > 0 && end > start) {
       output.push({
@@ -1981,13 +2699,16 @@ function mergeShortChunks(cues, language, lineChars, rows) {
       const text = joinCueText(currentText, nextText, language);
       const fits = () => {
         const lines = wrapText(text, language, lineChars);
-        return lines.length <= rows && lines.every((line) => line.length <= lineChars);
+        return lines.length <= rows && lines.every(
+          (line) => countSubtitleUnits(line, language) <= lineChars + 1e-9
+        );
       };
       if (!shouldMergeCaption(
         {
           start: current.startSample / SAMPLE_RATE$1,
           end: current.endSample / SAMPLE_RATE$1,
-          text: currentText
+          text: currentText,
+          language
         },
         {
           start: next.startSample / SAMPLE_RATE$1,
@@ -2010,42 +2731,45 @@ function mergeShortChunks(cues, language, lineChars, rows) {
   return output;
 }
 function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}) {
+  const profile = getSubtitleLanguageProfile(language);
   const lineChars = Math.max(
     1,
-    Math.round(options2.maxLineChars ?? lineLimit(language))
+    options2.maxLineChars ?? lineLimit(profile)
   );
   const rows = Math.max(1, Math.round(options2.maxLines ?? 2));
   const maxChars = lineChars * rows;
   const cues = [];
-  for (const segment2 of segments2) {
-    const text = cleanText(segment2.text);
+  for (const segment of segments2) {
+    const text = cleanText(segment.text);
     if (text === "") continue;
-    const start = Math.max(0, Math.min(segment2.startSample, segment2.endSample));
-    const end = Math.max(start + 1, segment2.endSample);
+    const start = Math.max(0, Math.min(segment.startSample, segment.endSample));
+    const end = Math.max(start + 1, segment.endSample);
     const seconds = (end - start) / SAMPLE_RATE$1;
+    const textUnits = Math.max(1, countSubtitleUnits(text, language));
     const durationChars = Math.max(
       1,
-      Math.floor(text.length * MAX_CUE_SECONDS / Math.max(seconds, 1e-3))
+      Math.floor(textUnits * MAX_CUE_SECONDS / Math.max(seconds, 1e-3))
     );
     const longestUnit = units(text, language).reduce(
-      (longest, unit) => Math.max(longest, unit.length),
+      (longest, unit) => Math.max(longest, countSubtitleUnits(unit, language)),
       0
     );
-    const chunkChars = Math.max(
+    const chunkUnits = Math.max(
       1,
       Math.min(maxChars, Math.max(durationChars, longestUnit))
     );
-    const chunks = packText(text, language, chunkChars);
+    const chunks = packText(text, language, chunkUnits, lineChars, rows);
     if (chunks.length === 0) continue;
-    const totalChars = chunks.reduce((sum, chunk) => sum + chunk.length, 0) || 1;
+    const chunkWidths = chunks.map((chunk) => Math.max(1, countSubtitleUnits(chunk, language)));
+    const totalUnits = chunkWidths.reduce((sum, width) => sum + width, 0) || 1;
     const boundaries = [];
     let consumed = 0;
-    for (const chunk of chunks) {
-      consumed += chunk.length;
-      boundaries.push(start + Math.round(consumed / totalChars * (end - start)));
+    for (const width of chunkWidths) {
+      consumed += width;
+      boundaries.push(start + Math.round(consumed / totalUnits * (end - start)));
     }
     boundaries[boundaries.length - 1] = end;
-    const pauses = (segment2.pauseSamples ?? []).filter((sample) => sample > start && sample < end).sort((a, b) => a - b);
+    const pauses = (segment.pauseSamples ?? []).filter((sample) => sample > start && sample < end).sort((a, b) => a - b);
     const snapped = snapBoundaries(boundaries.slice(0, -1), pauses, start, end);
     let cueStart = start;
     for (let i = 0; i < chunks.length; i++) {
@@ -2055,21 +2779,26 @@ function buildSubtitleChunks(segments2, language, durationSamples, options2 = {}
         endSample: Math.max(cueStart + 1, cueEnd),
         lines: wrapText(chunks[i], language, lineChars),
         text: chunks[i],
-        ...segment2.speaker !== void 0 ? { speaker: segment2.speaker } : {},
-        ...i === 0 && segment2.speakerTurn === true ? { speakerTurn: true } : {}
+        ...segment.speaker !== void 0 ? { speaker: segment.speaker } : {},
+        ...i === 0 && segment.speakerTurn === true ? { speakerTurn: true } : {}
       });
       cueStart = Math.max(cueStart + 1, cueEnd);
     }
   }
   const layoutCues = options2.mergeShortCues === true ? mergeShortChunks(cues, language, lineChars, rows) : cues;
-  return finalize(layoutCues, durationSamples, options2.extendReading !== false).map((cue) => ({
+  return finalize(
+    layoutCues,
+    durationSamples,
+    options2.extendReading !== false,
+    language
+  ).map((cue) => ({
     text: cue.text ?? cue.lines.join(isUnspaced(language) ? "" : " "),
     startSample: cue.startSample,
     endSample: cue.endSample
   }));
 }
 function buildSubtitleCues(segments2, language, durationSamples) {
-  const limit = lineLimit(language);
+  const limit = lineLimit(getSubtitleLanguageProfile(language));
   return buildSubtitleChunks(segments2, language, durationSamples, {
     mergeShortCues: true
   }).map((chunk) => ({
@@ -2230,7 +2959,7 @@ function cleanSummary(raw) {
   return raw.trim().replace(/^```(?:markdown|md)?\s*/i, "").replace(/\s*```$/, "").trim();
 }
 function summaryQuota(usage2, limits) {
-  return { used: usage2.summaries, limit: limits.summaries };
+  return { used: usage2.aiActions, limit: limits.aiActions };
 }
 function summariesLeft(quota, pro2) {
   if (pro2) return null;
@@ -2265,7 +2994,6 @@ function describeSummaryCard(input) {
   const allowed = canSummarize(quota, pro2);
   const optionsUsable = input.aiChecked && available && allowed && pro2;
   const reset = summaryResetLabel(input.now);
-  const noun = "AI summaries";
   let hint = "";
   if (running) hint = "Writing…";
   else if (failed) hint = "Failed";
@@ -2295,8 +3023,8 @@ function describeSummaryCard(input) {
     status = "Installing the summary model…";
     detail = "Chrome is downloading it once.";
   } else if (!allowed) {
-    status = `You've used this month's ${quota.limit} free ${noun}.`;
-    detail = input.trialAvailable === false ? `Resets ${reset}. Brevier Pro removes the limit — choose a plan to keep Pro.` : `Resets ${reset}. Brevier Pro removes the limit — start a 7-day free trial, no card needed.`;
+    status = `You've used this month's ${quota.limit} free AI actions.`;
+    detail = `Shared by transcript translations and AI summaries. ${input.trialAvailable === false ? `Resets ${reset}. Brevier Pro removes the limit — choose a plan to keep Pro.` : `Resets ${reset}. Brevier Pro removes the limit — start a 7-day free trial, no card needed.`}`;
   } else if (failed) {
     status = "Couldn't write the summary.";
     detail = "Try again, or use a shorter transcript.";
@@ -2304,13 +3032,13 @@ function describeSummaryCard(input) {
     status = "Chrome's built-in summary model isn't installed. Install it once to use summaries.";
     detail = "One-time download, then the summary starts.";
   } else if (saved) {
-    detail = `Generated ${SUMMARY_DATE.format(new Date(saved.createdAt))}${pro2 ? "" : ` · ${left ?? 0} left this month`}`;
+    detail = `Generated ${SUMMARY_DATE.format(new Date(saved.createdAt))}${pro2 ? "" : ` · ${left ?? 0} of ${quota.limit} AI actions left this month`}`;
   } else if (pro2) {
     detail = "Unlimited with Brevier Pro. Styles, length and focus are included.";
   } else {
-    detail = `${left ?? 0} of ${quota.limit} left this month · resets ${reset}`;
+    detail = `${left ?? 0} of ${quota.limit} AI actions left this month · shared with translations · resets ${reset}`;
   }
-  const suffix = left === null ? "" : ` · ${left} left`;
+  const suffix = left === null ? "" : ` · ${left} AI ${left === 1 ? "action" : "actions"} left`;
   const actionName = summaryActionName(pro2 ? options2 : DEFAULT_SUMMARY_OPTIONS);
   let action = "";
   if (downloadable) action = "Install summary model";
@@ -2478,6 +3206,9 @@ function renderSummaryBody(container, summary) {
     container.append(list);
   }
 }
+function effectiveSpeakerDisplay(display, pro2) {
+  return pro2 ? display : "dashes";
+}
 function speakerOrder(items) {
   const seen2 = /* @__PURE__ */ new Set();
   const order = [];
@@ -2545,14 +3276,33 @@ function speakerDisplayText(text, line, style, labels) {
 function dashText(text, speakerTurn) {
   return speakerTurn ? `${SPEAKER_DASH} ${text}` : text;
 }
+function cleanExportLine(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+const MEDIA_EXTENSION = /\.(?:mp4|m4v|mov|webm|mkv|ts|m2ts|avi|flv|wmv|mp3|m4a|aac|wav|ogg|oga|opus|flac|m3u8|mpd)$/i;
+function exportBaseFilename(title, fallback = "transcript") {
+  const cleaned = title.replace(MEDIA_EXTENSION, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim().replace(/[.\s]+$/g, "");
+  return cleaned.slice(0, 120) || fallback;
+}
+function formatTimecode(totalMs, comma) {
+  const value = Math.max(0, Math.round(totalMs));
+  const hours = Math.floor(value / 36e5);
+  const minutes = Math.floor(value % 36e5 / 6e4);
+  const secs = Math.floor(value % 6e4 / 1e3);
+  const ms = value % 1e3;
+  const separator = comma ? "," : ".";
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(
+    secs
+  ).padStart(2, "0")}${separator}${String(ms).padStart(3, "0")}`;
+}
 const TRANSCRIPT_SAMPLE_RATE = 16e3;
-function segmentHasTranslation(segment2) {
-  return (segment2.translation ?? "").trim() !== "";
+function segmentHasTranslation(segment) {
+  return (segment.translation ?? "").trim() !== "";
 }
 function translatedSegmentCount(segments2) {
   let count = 0;
-  for (const segment2 of segments2) {
-    if (segmentHasTranslation(segment2)) count += 1;
+  for (const segment of segments2) {
+    if (segmentHasTranslation(segment)) count += 1;
   }
   return count;
 }
@@ -2570,47 +3320,32 @@ function formatClock(samples) {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}` : `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 function timecode(samples, comma) {
-  const totalMs = Math.max(0, Math.round(samplesToSeconds(samples) * 1e3));
-  const hours = Math.floor(totalMs / 36e5);
-  const minutes = Math.floor(totalMs % 36e5 / 6e4);
-  const seconds = Math.floor(totalMs % 6e4 / 1e3);
-  const ms = totalMs % 1e3;
-  const separator = comma ? "," : ".";
-  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(
-    seconds
-  ).padStart(2, "0")}${separator}${String(ms).padStart(3, "0")}`;
-}
-function cleanLine(text) {
-  return text.replace(/\s+/g, " ").trim();
-}
-function baseFilename(title) {
-  const cleaned = title.replace(/\.[^.]+$/, "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim();
-  return cleaned.slice(0, 120) || "transcript";
+  return formatTimecode(samplesToSeconds(samples) * 1e3, comma);
 }
 function exportTranscript(document2, format, mode = "source", options2 = {}) {
   const translated = mode === "translation" && document2.translationLanguage !== void 0 && hasTranslatedSegments(document2.segments);
   const language = translated ? document2.translationLanguage ?? document2.language : document2.language;
-  const textFor = (segment2) => {
-    const translation = segment2.translation ?? "";
-    return cleanLine(
-      translated && translation.trim() !== "" ? translation : segment2.text
+  const textFor = (segment) => {
+    const translation = segment.translation ?? "";
+    return cleanExportLine(
+      translated && translation.trim() !== "" ? translation : segment.text
     );
   };
   const speakerStyle = options2.speakerStyle ?? "names";
   const labels = speakerLabelsFor(document2.segments, document2.speakerNames);
-  const segments2 = document2.segments.filter((segment2) => textFor(segment2) !== "").slice().sort((a, b) => a.startSample - b.startSample);
-  const title = baseFilename(document2.title);
+  const segments2 = document2.segments.filter((segment) => textFor(segment) !== "").slice().sort((a, b) => a.startSample - b.startSample);
+  const title = exportBaseFilename(document2.title);
   const suffix = translated ? `.${document2.translationLanguage}` : "";
-  const lineText = (segment2) => {
-    const text = textFor(segment2);
+  const lineText = (segment) => {
+    const text = textFor(segment);
     if (format === "srt" || format === "vtt") {
-      return dashText(text, segment2.speakerTurn);
+      return dashText(text, segment.speakerTurn);
     }
-    return speakerDisplayText(text, segment2, speakerStyle, labels);
+    return speakerDisplayText(text, segment, speakerStyle, labels);
   };
   if (format === "srt") {
     const cues = buildSubtitleCues(
-      segments2.map((segment2) => ({ ...segment2, text: lineText(segment2) })),
+      segments2.map((segment) => ({ ...segment, text: lineText(segment) })),
       language,
       document2.durationSamples
     );
@@ -2631,7 +3366,7 @@ ${cue.lines.join("\n")}`;
   }
   if (format === "vtt") {
     const cues = buildSubtitleCues(
-      segments2.map((segment2) => ({ ...segment2, text: lineText(segment2) })),
+      segments2.map((segment) => ({ ...segment, text: lineText(segment) })),
       language,
       document2.durationSamples
     );
@@ -2652,7 +3387,7 @@ ${body}${body ? "\n" : ""}`,
   }
   if (format === "md") {
     const lines = segments2.map(
-      (segment2) => `- **${formatClock(segment2.startSample)}** ${lineText(segment2)}`
+      (segment) => `- **${formatClock(segment.startSample)}** ${lineText(segment)}`
     );
     return {
       text: `# ${title}
@@ -2673,8 +3408,8 @@ function transcriptPlainText(document2, mode = "source", options2 = {}) {
 }
 function sourceEndSample(source) {
   let end = source.durationSamples;
-  for (const segment2 of source.segments) {
-    if (segment2.endSample > end) end = segment2.endSample;
+  for (const segment of source.segments) {
+    if (segment.endSample > end) end = segment.endSample;
   }
   return Math.max(0, end);
 }
@@ -2696,18 +3431,18 @@ function combineTranscriptData(sources, newId, createdAt = Date.now()) {
     const ordered = [...source.segments].sort((a, b) => a.startSample - b.startSample);
     const idPrefix = `p${sourceIndex + 1}`;
     for (let index = 0; index < ordered.length; index += 1) {
-      const segment2 = ordered[index];
+      const segment = ordered[index];
       const next = {
-        ...segment2,
+        ...segment,
         id: `${newId}:s:${segments2.length + 1}`,
-        startSample: segment2.startSample + offset,
-        endSample: segment2.endSample + offset
+        startSample: segment.startSample + offset,
+        endSample: segment.endSample + offset
       };
-      if (segment2.pauseSamples && segment2.pauseSamples.length > 0) {
-        next.pauseSamples = segment2.pauseSamples.map((sample) => sample + offset);
+      if (segment.pauseSamples && segment.pauseSamples.length > 0) {
+        next.pauseSamples = segment.pauseSamples.map((sample) => sample + offset);
       }
-      if (segment2.speaker !== void 0) {
-        const oldId = segment2.speaker;
+      if (segment.speaker !== void 0) {
+        const oldId = segment.speaker;
         const mapped = `${idPrefix}:${oldId}`;
         next.speaker = mapped;
         const custom = source.speakerNames?.[oldId];
@@ -2738,24 +3473,29 @@ function chromeMajorVersion() {
   const match = /Chrome\/(\d+)/.exec(ua);
   return match ? Number(match[1]) : 0;
 }
-async function hasWebGpu() {
-  const gpu2 = globalThis.navigator?.gpu;
-  if (!gpu2) return false;
-  try {
-    return await gpu2.requestAdapter() !== null;
-  } catch {
-    return false;
-  }
+function adapterIsSoftware(adapter) {
+  if (adapter.isFallbackAdapter === true) return true;
+  const info = adapter.info;
+  const name = `${info?.architecture ?? ""} ${info?.description ?? ""}`.toLowerCase();
+  return name.includes("swiftshader") || name.includes("llvmpipe");
 }
-async function webGpuSupportsF16() {
-  if (chromeMajorVersion() < F16_MIN_CHROME) return false;
+function adapterSupportsF16(adapter) {
+  return chromeMajorVersion() >= F16_MIN_CHROME && adapter.features?.has("shader-f16") === true;
+}
+async function probeWebGpu() {
   const gpu2 = globalThis.navigator?.gpu;
-  if (!gpu2) return false;
+  if (!gpu2) return { available: false, accelerated: false, f16: false };
   try {
-    const adapter = await gpu2.requestAdapter({ powerPreference: "high-performance" });
-    return adapter?.features?.has("shader-f16") ?? false;
+    const adapter = await gpu2.requestAdapter();
+    if (!adapter) return { available: false, accelerated: false, f16: false };
+    const accelerated = !adapterIsSoftware(adapter);
+    return {
+      available: true,
+      accelerated,
+      f16: accelerated && adapterSupportsF16(adapter)
+    };
   } catch {
-    return false;
+    return { available: false, accelerated: false, f16: false };
   }
 }
 const TRANSLATE_TIMEOUT_MS$1 = 2e4;
@@ -2994,7 +3734,7 @@ class GpuAsrEngine {
     context.events.onStatus("loading", `Preparing ${config.label}…`);
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("worker-BKSR-IHy.js", import.meta.url).href,
+      "" + new URL("worker-CNnAtOzU.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -3026,6 +3766,7 @@ class GpuAsrEngine {
     };
     const appBase = new URL("./", globalThis.location?.href ?? "http://localhost/");
     const ortWasmBaseUrl = new URL("ort/", appBase).href;
+    const tinyasrWasmBaseUrl = new URL("tinyasr/", appBase).href;
     try {
       await new Promise((resolve, reject) => {
         const id = 1;
@@ -3043,6 +3784,7 @@ class GpuAsrEngine {
           cpuSizeMB: config.cpuSizeMB,
           linePrefix: this.linePrefix,
           ortWasmBaseUrl,
+          tinyasrWasmBaseUrl,
           ...options2.segmentation ? { segmentation: options2.segmentation } : {},
           ...options2.minMeanProbability !== void 0 ? { minMeanProbability: options2.minMeanProbability } : {},
           gpuDuty: context.settings.gpuUsagePercent / 100,
@@ -3331,6 +4073,7 @@ class GpuAsrEngine {
           ...message.startSample !== void 0 ? { startSample: message.startSample, endSample: message.endSample } : {},
           ...message.pauseSamples !== void 0 ? { pauseSamples: message.pauseSamples } : {},
           ...message.provisional ? { provisional: true } : {},
+          ...message.refined ? { refined: true } : {},
           ...message.speaker !== void 0 ? { speaker: message.speaker } : {},
           ...message.speakerTurn !== void 0 ? { speakerTurn: message.speakerTurn } : {}
         });
@@ -3421,7 +4164,7 @@ class TranscriptionCancelledError extends Error {
   }
 }
 function createStudioEngine(candidate, settings2, language) {
-  const config = engineConfig(candidate.id, { ...settings2, language });
+  const config = engineConfigForCandidate(candidate, settings2, language);
   return {
     engine: new GpuAsrEngine(candidate.id, () => config),
     label: config.label
@@ -3438,7 +4181,11 @@ class BatchTranscriber {
     if (this.cancelled) throw new TranscriptionCancelledError();
     const abortController = new AbortController();
     this.abortController = abortController;
-    const order = studioEngineOrder(language, options2.preferredEngine);
+    const order = studioEngineOrder(
+      language,
+      options2.preferredEngine,
+      options2.autoMode ?? "accuracy"
+    );
     if (order.length === 0) {
       throw new Error(`No on-device speech model supports ${language}.`);
     }
@@ -3930,7 +4677,7 @@ function ensureAc3(workerUrl) {
   ac3Promise ??= (async () => {
     globalThis[Symbol.for("@mediabunny/ac3:workerUrl")] = workerUrl;
     const { registerAc3Decoder } = await __vitePreload(async () => {
-      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-D54p-DOT.js");
+      const { registerAc3Decoder: registerAc3Decoder2 } = await import("./mediabunny-ac3-C6g-f6NJ.js");
       return { registerAc3Decoder: registerAc3Decoder2 };
     }, true ? [] : void 0, import.meta.url);
     registerAc3Decoder();
@@ -4166,8 +4913,8 @@ function appendCaptionSegment(segments2, lastEnd, event) {
   const startSample = event.startSample !== void 0 ? event.startSample : lastEnd;
   const endSample = event.endSample !== void 0 && event.endSample > startSample ? event.endSample : startSample + FALLBACK_SECONDS * TRANSCRIPT_SAMPLE_RATE;
   const id = event.lineId ?? `line-${segments2.length + 1}`;
-  const existing = segments2.findIndex((segment22) => segment22.id === id);
-  const segment2 = {
+  const existing = segments2.findIndex((segment2) => segment2.id === id);
+  const segment = {
     id,
     startSample,
     endSample,
@@ -4178,15 +4925,15 @@ function appendCaptionSegment(segments2, lastEnd, event) {
   };
   if (existing >= 0) {
     const previous = segments2[existing];
-    if (segment2.speaker === void 0 && previous.speaker !== void 0) {
-      segment2.speaker = previous.speaker;
+    if (segment.speaker === void 0 && previous.speaker !== void 0) {
+      segment.speaker = previous.speaker;
     }
-    if (segment2.speakerTurn === void 0 && previous.speakerTurn !== void 0) {
-      segment2.speakerTurn = previous.speakerTurn;
+    if (segment.speakerTurn === void 0 && previous.speakerTurn !== void 0) {
+      segment.speakerTurn = previous.speakerTurn;
     }
-    segments2[existing] = segment2;
-  } else segments2.push(segment2);
-  return { segment: segment2, lastEnd: endSample, replaced: existing >= 0 };
+    segments2[existing] = segment;
+  } else segments2.push(segment);
+  return { segment, lastEnd: endSample, replaced: existing >= 0 };
 }
 function buildDocument(file, language, segments2, source, processedSamples, lastEnd) {
   return {
@@ -4234,7 +4981,8 @@ function runBatchFile(file, settings2, language, options2) {
           ...options2.onLog ? { onLog: options2.onLog } : {}
         },
         {
-          ...options2.preferredEngine ? { preferredEngine: options2.preferredEngine } : {}
+          ...options2.preferredEngine ? { preferredEngine: options2.preferredEngine } : {},
+          ...options2.autoMode ? { autoMode: options2.autoMode } : {}
         }
       );
       processedSamples = batch.processedSamples;
@@ -4915,9 +5663,9 @@ class StudioPlayer {
 }
 function buildPlayerCues(eligible, language, durationSamples) {
   if (eligible.length === 0) return [];
-  const ordered = eligible.slice().sort((a, b) => a.startSample - b.startSample).map((segment2) => ({
-    ...segment2,
-    text: dashText(segment2.text, segment2.speakerTurn)
+  const ordered = eligible.slice().sort((a, b) => a.startSample - b.startSample).map((segment) => ({
+    ...segment,
+    text: dashText(segment.text, segment.speakerTurn)
   }));
   return buildSubtitleCues(ordered, language, durationSamples).map((cue) => ({
     start: cue.startSample / TRANSCRIPT_SAMPLE_RATE,
@@ -6003,7 +6751,7 @@ class LocalLlmTranslationProvider {
     if (validDuty(context.gpuDuty)) this.gpuDuty = context.gpuDuty;
     const worker = new Worker(new URL(
       /* @vite-ignore */
-      "" + new URL("translation-worker-C7mtkvy4.js", import.meta.url).href,
+      "" + new URL("translation-worker-CSiSduse.js", import.meta.url).href,
       import.meta.url
     ), {
       type: "module"
@@ -6312,7 +7060,7 @@ class TranscriptView {
   /** Replaces the list; used when opening a saved transcript. */
   render(segments2) {
     this.clear();
-    for (const segment2 of segments2) this.upsert(segment2);
+    for (const segment of segments2) this.upsert(segment);
     this.refreshSpeakers(segments2);
     setHidden(this.empty, segments2.length > 0);
   }
@@ -6321,8 +7069,8 @@ class TranscriptView {
    * change, preserving focus, undo history, and scroll position.
    */
   finish(segments2) {
-    const sameOrder = segments2.length === this.rows.size && segments2.every((segment2, index) => {
-      const row = this.rows.get(segment2.id);
+    const sameOrder = segments2.length === this.rows.size && segments2.every((segment, index) => {
+      const row = this.rows.get(segment.id);
       return row !== void 0 && this.list.children[index] === row.item;
     });
     if (sameOrder) {
@@ -6333,10 +7081,10 @@ class TranscriptView {
   }
   /** Updates speaker chips in place after a display-style or name change. */
   refreshSpeakers(segments2) {
-    segments2.forEach((segment2, index) => {
-      const row = this.rows.get(segment2.id);
+    segments2.forEach((segment, index) => {
+      const row = this.rows.get(segment.id);
       if (!row) return;
-      row.segment = segment2;
+      row.segment = segment;
       this.paintSpeaker(row, index, segments2);
     });
   }
@@ -6362,17 +7110,17 @@ class TranscriptView {
     }
   }
   /** Adds or updates one line while transcription streams in. */
-  upsert(segment2) {
-    const existing = this.rows.get(segment2.id);
+  upsert(segment) {
+    const existing = this.rows.get(segment.id);
     if (existing) {
-      existing.segment = segment2;
-      existing.time.textContent = formatClock(segment2.startSample);
+      existing.segment = segment;
+      existing.time.textContent = formatClock(segment.startSample);
       existing.time.disabled = !this.options.canSeek();
-      if (existing.text.value !== segment2.text) {
-        existing.text.value = segment2.text;
+      if (existing.text.value !== segment.text) {
+        existing.text.value = segment.text;
         this.autoHeight(existing.text);
       }
-      const nextTranslation = segment2.translation ?? "";
+      const nextTranslation = segment.translation ?? "";
       if (document.activeElement !== existing.translation && existing.translation.value !== nextTranslation) {
         existing.translation.value = nextTranslation;
         existing.translation.hidden = nextTranslation.trim() === "";
@@ -6380,8 +7128,8 @@ class TranscriptView {
       }
       return;
     }
-    if (segment2.partTitle) this.appendPartDivider(segment2.partTitle);
-    this.rows.set(segment2.id, this.createRow(segment2));
+    if (segment.partTitle) this.appendPartDivider(segment.partTitle);
+    this.rows.set(segment.id, this.createRow(segment));
     setHidden(this.empty, true);
   }
   appendPartDivider(title) {
@@ -6428,13 +7176,13 @@ class TranscriptView {
     row.item.classList.toggle("is-translating", translating);
     row.item.setAttribute("aria-busy", translating ? "true" : "false");
   }
-  createRow(segment2) {
+  createRow(segment) {
     const item = document.createElement("li");
     item.className = "segment";
     const check = document.createElement("input");
     check.type = "checkbox";
     check.className = "segment-select";
-    check.setAttribute("aria-label", `Select transcript at ${formatClock(segment2.startSample)}`);
+    check.setAttribute("aria-label", `Select transcript at ${formatClock(segment.startSample)}`);
     check.addEventListener("change", () => {
       item.classList.toggle("is-selected", check.checked);
       this.options.onSelectionChange();
@@ -6442,7 +7190,7 @@ class TranscriptView {
     const time = document.createElement("button");
     time.type = "button";
     time.className = "segment-time";
-    time.textContent = formatClock(segment2.startSample);
+    time.textContent = formatClock(segment.startSample);
     time.disabled = !this.options.canSeek();
     time.title = this.options.canSeek() ? "Play from this line" : "History keeps text and timings; the original audio is not stored";
     const body = document.createElement("div");
@@ -6463,12 +7211,12 @@ class TranscriptView {
     prefix.hidden = true;
     const text = document.createElement("textarea");
     text.className = "segment-text";
-    text.value = segment2.text;
+    text.value = segment.text;
     text.rows = 1;
     text.disabled = !this.editingEnabled;
-    text.setAttribute("aria-label", `Transcript at ${formatClock(segment2.startSample)}`);
+    text.setAttribute("aria-label", `Transcript at ${formatClock(segment.startSample)}`);
     text.addEventListener("input", () => {
-      segment2.text = text.value;
+      segment.text = text.value;
       this.autoHeight(text);
       this.options.onEdit();
     });
@@ -6476,24 +7224,24 @@ class TranscriptView {
     text.addEventListener("change", () => this.options.onCommit());
     const translation = document.createElement("textarea");
     translation.className = "segment-translation";
-    translation.value = segment2.translation ?? "";
+    translation.value = segment.translation ?? "";
     translation.hidden = translation.value.trim() === "";
     translation.rows = 1;
     translation.dir = "auto";
     translation.disabled = !this.editingEnabled;
     translation.setAttribute(
       "aria-label",
-      `Translation at ${formatClock(segment2.startSample)}`
+      `Translation at ${formatClock(segment.startSample)}`
     );
     translation.addEventListener("input", () => {
-      segment2.translation = translation.value.trim() === "" ? void 0 : translation.value;
+      segment.translation = translation.value.trim() === "" ? void 0 : translation.value;
       this.autoHeight(translation);
       this.options.onEdit();
     });
     translation.addEventListener("focus", () => this.autoHeight(translation));
     translation.addEventListener("blur", () => {
       if (translation.value.trim() === "") {
-        segment2.translation = void 0;
+        segment.translation = void 0;
         translation.hidden = true;
       }
       this.options.onCommit();
@@ -6508,7 +7256,7 @@ class TranscriptView {
       prefix,
       text,
       translation,
-      segment: segment2
+      segment
     };
     time.addEventListener("click", () => this.options.onSeek(row.segment.startSample));
     line.append(prefix, text);
@@ -6643,6 +7391,153 @@ async function combineTranscripts(ids) {
     transaction.onabort = () => reject(transaction.error ?? new Error("Combining transcripts was cancelled."));
   });
 }
+class StudioModelPicker {
+  constructor(elements, language, canUseCohere2b, accessKnown, recommendedAuto, onChange, onLocked) {
+    this.elements = elements;
+    this.language = language;
+    this.canUseCohere2b = canUseCohere2b;
+    this.accessKnown = accessKnown;
+    this.recommendedAuto = recommendedAuto;
+    this.onChange = onChange;
+    this.onLocked = onLocked;
+    elements.select.addEventListener("change", () => this.selectModel());
+    elements.sizeSelect.addEventListener("change", () => this.selectCohereSize());
+  }
+  choice = null;
+  /** Auto ranking while no explicit model is picked. */
+  autoMode = "accuracy";
+  /** User's stored Cohere preference; only Pro actually runs 2B. */
+  requestedCohereSize = "nano";
+  initialized = false;
+  get requiresPro() {
+    return this.choice?.id === "cohere" && this.choice.cohereSize === "2b";
+  }
+  /** 2B only when Pro is active; a stored 2B preference stays for renewal. */
+  effectiveCohereSize() {
+    return this.requestedCohereSize === "2b" && this.canUseCohere2b() ? "2b" : "nano";
+  }
+  populate(storedValue, fallbackAutoMode = "accuracy") {
+    const options2 = studioModelOptions(this.language());
+    let wanted;
+    let nextAutoMode = this.autoMode;
+    if (storedValue !== void 0) {
+      if (storedValue === "auto-performance") {
+        wanted = "auto-performance";
+        nextAutoMode = "performance";
+        this.requestedCohereSize = "nano";
+      } else {
+        const parsed = parseStudioStoredModel(storedValue);
+        wanted = parsed.modelValue;
+        nextAutoMode = "accuracy";
+        this.requestedCohereSize = parsed.cohereSize;
+      }
+    } else if (!this.initialized) {
+      nextAutoMode = fallbackAutoMode;
+      wanted = fallbackAutoMode === "performance" ? "auto-performance" : "auto";
+    } else {
+      wanted = this.storedValue();
+    }
+    const selected = options2.find((option) => option.value === wanted) ?? // A stored concrete model may not cover the chosen language: fall back
+    // to the Auto mode rather than silently changing the spoken language.
+    options2.find((option) => option.autoMode === nextAutoMode) ?? options2[0];
+    const recommended = this.recommendedAuto();
+    const fragment = document.createDocumentFragment();
+    for (const group of ENGINE_OPTION_GROUPS) {
+      const optgroup = document.createElement("optgroup");
+      optgroup.label = group.label;
+      let hasOptions = false;
+      for (const def of group.options) {
+        const option = options2.find((entry) => entry.value === def.id);
+        if (!option) continue;
+        const element2 = document.createElement("option");
+        element2.value = option.value;
+        const isRecommended = option.autoMode !== void 0 && option.autoMode === recommended;
+        element2.dataset.label = option.label;
+        if (isRecommended) {
+          element2.dataset.recommended = "true";
+          element2.textContent = recommendedEngineLabel(option.label, true);
+        } else {
+          element2.textContent = option.label;
+        }
+        element2.selected = option.value === selected.value;
+        optgroup.append(element2);
+        hasOptions = true;
+      }
+      if (hasOptions) fragment.append(optgroup);
+    }
+    this.elements.select.replaceChildren(fragment);
+    this.elements.select.value = selected.value;
+    this.autoMode = selected.autoMode ?? nextAutoMode;
+    this.choice = selected.candidate?.id === "cohere" ? cohereCandidate(this.effectiveCohereSize()) : selected.candidate;
+    this.initialized = true;
+    this.sync();
+  }
+  storedValue() {
+    if (this.choice === null) {
+      return this.autoMode === "performance" ? "auto-performance" : "auto";
+    }
+    return studioStoredModelValue(this.choice);
+  }
+  /** Engine id used for language compatibility checks and hints. */
+  engineId() {
+    return this.choice?.id ?? (this.autoMode === "performance" ? "auto-performance" : "auto");
+  }
+  setDisabled(disabled) {
+    this.elements.select.disabled = disabled;
+    this.elements.sizeSelect.disabled = disabled;
+  }
+  /** Refreshes Pro labels; 2B runs only while Pro, without rewriting storage. */
+  refreshAccess() {
+    let changed = false;
+    if (this.choice?.id === "cohere") {
+      const next = cohereCandidate(this.effectiveCohereSize());
+      if (next.cohereSize !== this.choice.cohereSize) {
+        this.choice = next;
+        changed = true;
+      }
+    }
+    this.sync();
+    return changed;
+  }
+  selectModel() {
+    const option = studioModelOptions(this.language()).find(
+      (entry) => entry.value === this.elements.select.value
+    );
+    const base = option?.candidate ?? null;
+    this.autoMode = option?.autoMode ?? "accuracy";
+    this.choice = base?.id === "cohere" ? cohereCandidate(this.effectiveCohereSize()) : base;
+    this.sync();
+    this.onChange();
+  }
+  selectCohereSize() {
+    const requested = this.elements.sizeSelect.value === "2b" ? "2b" : "nano";
+    if (requested === "2b" && !this.canUseCohere2b()) {
+      this.sync();
+      if (this.accessKnown()) this.onLocked();
+      return;
+    }
+    this.requestedCohereSize = requested;
+    if (this.choice?.id === "cohere") {
+      this.choice = cohereCandidate(this.effectiveCohereSize());
+      this.sync();
+      this.onChange();
+    }
+  }
+  sync() {
+    const show = this.choice?.id === "cohere";
+    setHidden(this.elements.sizeRow, !show);
+    this.elements.sizeSelect.value = show ? this.effectiveCohereSize() : this.requestedCohereSize;
+    this.updateDisplay();
+  }
+  updateDisplay() {
+    const selected = this.elements.select.selectedOptions[0];
+    if (!selected) return;
+    const recommended = selected.dataset.recommended === "true";
+    this.elements.displayMain.textContent = selected.dataset.label ?? selected.textContent ?? "";
+    this.elements.displaySuffix.textContent = recommended ? ENGINE_RECOMMENDED_SUFFIX : "";
+    setHidden(this.elements.displaySuffix, !recommended);
+  }
+}
 const ui = {
   accessBadge: element("accessBadge"),
   copyModelsButton: element("copyModelsButton"),
@@ -6662,6 +7557,10 @@ const ui = {
   batchHint: element("batchHint"),
   batchLanguage: element("batchLanguage"),
   batchModel: element("batchModel"),
+  batchModelDisplayMain: element("batchModelDisplayMain"),
+  batchModelDisplaySuffix: element("batchModelDisplaySuffix"),
+  batchCohereQualityRow: element("batchCohereQualityRow"),
+  batchCohereQuality: element("batchCohereQuality"),
   batchDeviceHint: element("batchDeviceHint"),
   batchList: element("batchList"),
   batchEmpty: element("batchEmpty"),
@@ -6700,6 +7599,10 @@ const ui = {
   waitBack: element("waitBack"),
   language: element("language"),
   studioModel: element("studioModel"),
+  studioModelDisplayMain: element("studioModelDisplayMain"),
+  studioModelDisplaySuffix: element("studioModelDisplaySuffix"),
+  studioCohereQualityRow: element("studioCohereQualityRow"),
+  studioCohereQuality: element("studioCohereQuality"),
   studioPlayback: element("studioPlayback"),
   playbackHint: element("playbackHint"),
   studioSpeakers: element("studioSpeakers"),
@@ -6725,6 +7628,7 @@ const ui = {
   speakerPanelCount: element("speakerPanelCount"),
   speakerRename: element("speakerRename"),
   speakerHint: element("speakerHint"),
+  speakerUpgrade: element("speakerUpgrade"),
   exportModeWrap: element("exportModeWrap"),
   exportMode: element("exportMode"),
   copyButton: element("copyButton"),
@@ -6732,6 +7636,7 @@ const ui = {
   exportMd: element("exportMd"),
   exportSrt: element("exportSrt"),
   exportVtt: element("exportVtt"),
+  exportHint: element("exportHint"),
   summaryPanel: element("summaryPanel"),
   summaryHint: element("summaryHint"),
   summaryAction: element("summaryAction"),
@@ -6812,14 +7717,20 @@ function proTrialClause() {
 function proTrialHint() {
   return trialIsAvailable(entitlement) ? " Brevier Pro starts with a 7-day free trial — no card needed." : " Choose a plan to keep Brevier Pro.";
 }
-function freeTranslationsExhausted() {
-  return `You have used this month's free transcript translations. Brevier Pro makes translations unlimited — ${proTrialClause()}.`;
+function freeAiActionsExhausted() {
+  return `You have used this month's ${host.access.limits.aiActions} free AI actions (translations and summaries). Brevier Pro makes them unlimited — ${proTrialClause()}.`;
+}
+function subtitleExportExhausted() {
+  return `You've used this month's free SRT/VTT export. Brevier Pro makes subtitle exports unlimited — ${proTrialClause()}.`;
 }
 function freeRunsExhausted() {
   return `You have used this month's free file transcriptions. Brevier Pro makes file transcriptions unlimited — ${proTrialClause()}.`;
 }
 function playbackLimitReached() {
   return `You've used this month's free run of playback while transcribing. Brevier Pro makes it unlimited — ${proTrialClause()}.`;
+}
+function cohere2bProMessage() {
+  return trialIsAvailable(entitlement) ? "Cohere 2B needs Brevier Pro — start a 7-day free trial, no card needed." : "Cohere 2B needs Brevier Pro — choose a plan to unlock it.";
 }
 function updateIntroTrialCopy() {
   ui.introTrial.textContent = trialIsAvailable(entitlement) ? "Start with a 7-day free trial — sign in with your email, no card needed." : "Choose a plan to keep Brevier Pro.";
@@ -6828,6 +7739,7 @@ let settings = DEFAULT_SETTINGS;
 let entitlement = null;
 let pro = false;
 let gpu = false;
+let gpuAccelerated = false;
 let gpuF16 = false;
 let selectedFile = null;
 let selectedDuration = null;
@@ -6856,7 +7768,7 @@ let freePlaybackCounted = false;
 let freePlaybackWrite = null;
 let freeTranslationCounted = false;
 let freeTranslationWrite = null;
-let studioModelChoice = null;
+let subtitleExportInFlight = false;
 let lastCaptionEnd = 0;
 const translator = new StudioTranslator();
 let translationBusy = false;
@@ -6865,6 +7777,7 @@ let textTranslationResult = "";
 let summaryAi = null;
 let summaryAiChecked = false;
 let summaryRunning = false;
+let summaryStarting = false;
 let summaryAbort = null;
 let summaryError = false;
 let summaryContentSignature = "";
@@ -6875,13 +7788,48 @@ const combineSelected = /* @__PURE__ */ new Set();
 let combineBusy = false;
 let batchItems = [];
 let batchRunning = false;
+let batchStarting = false;
 let batchCancelRequested = false;
 let batchRun = null;
-let batchModelChoice = null;
+const studioModelPicker = new StudioModelPicker(
+  {
+    select: ui.studioModel,
+    displayMain: ui.studioModelDisplayMain,
+    displaySuffix: ui.studioModelDisplaySuffix,
+    sizeRow: ui.studioCohereQualityRow,
+    sizeSelect: ui.studioCohereQuality
+  },
+  selectedLanguage,
+  () => pro,
+  () => entitlement !== null,
+  () => recommendedAutoMode(gpuAccelerated),
+  onStudioModelChanged,
+  () => void openUpgrade(cohere2bProMessage())
+);
+const batchModelPicker = new StudioModelPicker(
+  {
+    select: ui.batchModel,
+    displayMain: ui.batchModelDisplayMain,
+    displaySuffix: ui.batchModelDisplaySuffix,
+    sizeRow: ui.batchCohereQualityRow,
+    sizeSelect: ui.batchCohereQuality
+  },
+  () => ui.batchLanguage.value || selectedLanguage(),
+  () => pro,
+  () => entitlement !== null,
+  () => recommendedAutoMode(gpuAccelerated),
+  onBatchModelChanged,
+  () => {
+    setBatchStatus(cohere2bProMessage());
+    void openUpgrade();
+  }
+);
 const batchRows = /* @__PURE__ */ new Map();
 class FreeRunsExhaustedError extends Error {
 }
 class PlaybackProRequiredError extends Error {
+}
+class Cohere2bProRequiredError extends Error {
 }
 const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
   canSeek: () => canSeek,
@@ -6893,13 +7841,13 @@ const transcriptView = new TranscriptView(ui.segmentList, ui.emptyTranscript, {
   },
   onCommit: () => void flushScheduledSave(),
   onSelectionChange: () => paintTranslationControls(),
-  speakerLabel: (segment2, index, all) => {
-    if (!segment2.speaker || !isSpeakerTurn(all, index)) return null;
-    if (settings.speakerDisplay === "dashes") return { kind: "dash" };
+  speakerLabel: (segment, index, all) => {
+    if (!segment.speaker || !isSpeakerTurn(all, index)) return null;
+    if (effectiveSpeakerDisplay(settings.speakerDisplay, pro) === "dashes") return { kind: "dash" };
     return {
       kind: "name",
-      text: currentSpeakerLabels.get(segment2.speaker) ?? "Speaker",
-      tone: speakerToneIndex(currentSpeakerLabels, segment2.speaker)
+      text: currentSpeakerLabels.get(segment.speaker) ?? "Speaker",
+      tone: speakerToneIndex(currentSpeakerLabels, segment.speaker)
     };
   }
 });
@@ -6988,7 +7936,7 @@ function refreshPlayerCues() {
     player.setCues([]);
     return;
   }
-  const eligible = player.phase === "complete" ? segments : segments.filter((segment2) => segment2.startSample < captionReadySamples);
+  const eligible = player.phase === "complete" ? segments : segments.filter((segment) => segment.startSample < captionReadySamples);
   player.setCues(
     buildPlayerCues(
       eligible,
@@ -7008,8 +7956,8 @@ function scheduleCueRefresh() {
 function lineCount(count) {
   return `${count} ${count === 1 ? "line" : "lines"}`;
 }
-function translationCount(count) {
-  return `${count} transcript ${count === 1 ? "translation" : "translations"}`;
+function aiActionCount(count) {
+  return `${count} AI ${count === 1 ? "action" : "actions"}`;
 }
 function syncSummaryOptions(summary) {
   const style = summary?.style;
@@ -7076,25 +8024,31 @@ async function refreshSummaryAi() {
 }
 async function generateSummary() {
   const transcript = currentDocument;
-  if (!transcript || segments.length === 0 || summaryRunning || busy || translationBusy || combineMode !== "off") {
+  if (!transcript || segments.length === 0 || summaryStarting || summaryRunning || busy || translationBusy || combineMode !== "off") {
     return;
   }
-  if (!summaryAiChecked) await refreshSummaryAi();
-  if (summaryAi === null || summaryAi.state === "unavailable") {
-    renderSummary();
-    return;
-  }
-  if (summaryAi.state === "downloading") {
-    renderSummary();
-    return;
-  }
-  usage = await host.access.read();
-  const options2 = currentSummaryOptions();
-  const quota = summaryQuota(usage, host.access.limits);
-  if (!pro && !canSummarize(quota, pro)) {
-    renderSummary();
-    if (host.kind === "web") void openUpgrade();
-    return;
+  summaryStarting = true;
+  let options2;
+  try {
+    if (!summaryAiChecked) await refreshSummaryAi();
+    if (summaryAi === null || summaryAi.state === "unavailable") {
+      renderSummary();
+      return;
+    }
+    if (summaryAi.state === "downloading") {
+      renderSummary();
+      return;
+    }
+    usage = await host.access.read();
+    options2 = currentSummaryOptions();
+    const quota = summaryQuota(usage, host.access.limits);
+    if (!pro && !canSummarize(quota, pro)) {
+      renderSummary();
+      if (host.kind === "web") void openUpgrade();
+      return;
+    }
+  } finally {
+    summaryStarting = false;
   }
   const controller = new AbortController();
   summaryAbort = controller;
@@ -7107,10 +8061,10 @@ async function generateSummary() {
     refreshSpeakerLabels();
     const { text } = await runSummary(
       segments.map(
-        (segment2) => speakerDisplayText(
-          segment2.text,
-          segment2,
-          "names",
+        (segment) => speakerDisplayText(
+          segment.text,
+          segment,
+          pro ? "names" : "dashes",
           currentSpeakerLabels
         )
       ),
@@ -7142,7 +8096,7 @@ async function generateSummary() {
     summaryError = false;
     if (saved && !pro) {
       try {
-        usage = await host.access.consume("summaries");
+        usage = await host.access.consume("aiActions");
       } catch {
       }
     }
@@ -7155,6 +8109,7 @@ async function generateSummary() {
     summaryRunning = false;
     syncSupportActivity();
     summaryAbort = null;
+    paintQuota();
     renderSummary();
     updateStartState();
   }
@@ -7438,29 +8393,31 @@ function hideTextTranslationProgress() {
 function countFreeTranslation() {
   if (pro || freeTranslationCounted) return;
   freeTranslationCounted = true;
-  freeTranslationWrite = host.access.consume("studioTranslations").then((next) => {
+  freeTranslationWrite = host.access.consume("aiActions").then((next) => {
     usage = next;
+    paintQuota();
+    paintTranslationControls();
     return next;
   }).catch((error) => {
-    console.warn("[brevier studio] could not record the free translation", error);
+    console.warn("[brevier studio] could not record the free AI action", error);
     return usage;
   });
 }
 function freeTranslationHint(provider) {
-  const left = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
+  const left = meterLeft(usage, host.access.limits, "aiActions") ?? 0;
   if (pro) return providerHint(provider);
   if (left === 0) {
-    return `No free transcript translations left this month · resets ${summaryResetLabel()}. Brevier Pro makes translations unlimited — ${proTrialClause()}.`;
+    return `No free AI actions left this month (translations and summaries) · resets ${summaryResetLabel()}. Brevier Pro makes them unlimited — ${proTrialClause()}.`;
   }
-  return `${translationCount(left)} left this month · ${providerHint(provider)}`;
+  return `${aiActionCount(left)} left this month · shared with summaries · ${providerHint(provider)}`;
 }
 function paintTranslationControls() {
   const hasRows = segments.length > 0;
   const busyWithTranslation = translationBusy || busy || summaryRunning || combineMode !== "off";
   const selected = transcriptView.selectionCount();
   const textActive = translationBusy || busy || summaryRunning || combineMode !== "off";
-  const translationsLeft = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
-  const canTranslate = pro || translationsLeft > 0;
+  const aiActionsLeft = meterLeft(usage, host.access.limits, "aiActions") ?? 0;
+  const canTranslate = pro || aiActionsLeft > 0;
   const hymt3Options = [ui.translateProvider, ui.textProvider].map(
     (select) => select.querySelector('option[value="hymt3"]')
   );
@@ -7516,7 +8473,7 @@ function updateExportMode() {
   if (!translated) ui.exportMode.value = "source";
 }
 function clearTranslations() {
-  for (const segment2 of segments) delete segment2.translation;
+  for (const segment of segments) delete segment.translation;
   if (currentDocument) delete currentDocument.translationLanguage;
   transcriptView.render(segments);
   updateExportMode();
@@ -7529,11 +8486,31 @@ function paintQuota() {
   ui.accessBadge.classList.toggle("is-pro", pro);
   updatePlaybackOption();
   updateLimitNote();
+  paintExportControls();
   updateBatchState();
+}
+function paintExportControls() {
+  const left = meterLeft(usage, host.access.limits, "studioSubtitleExports") ?? 0;
+  ui.exportSrt.disabled = subtitleExportInFlight;
+  ui.exportVtt.disabled = subtitleExportInFlight;
+  if (pro) {
+    ui.exportSrt.title = "Export SRT subtitles";
+    ui.exportVtt.title = "Export VTT subtitles";
+    ui.exportHint.textContent = "";
+    setHidden(ui.exportHint, true);
+    return;
+  }
+  setHidden(ui.exportHint, false);
+  const limit = host.access.limits.studioSubtitleExports;
+  const allowance = `${limit} free SRT/VTT export${limit === 1 ? "" : "s"} a month`;
+  ui.exportSrt.title = left > 0 ? allowance : "SRT/VTT exports need Brevier Pro";
+  ui.exportVtt.title = ui.exportSrt.title;
+  ui.exportHint.textContent = left > 0 ? `${allowance} · TXT and Markdown stay free · Brevier Pro makes subtitle exports unlimited.` : `No free SRT/VTT exports left this month · TXT and Markdown stay free · Brevier Pro makes subtitle exports unlimited — ${proTrialClause()}.`;
 }
 function updatePlaybackOption() {
   const left = pro ? 1 : meterLeft(usage, host.access.limits, "studioPlayback") ?? 0;
-  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · playback while transcribing needs a playable file." : pro ? "Brevier Pro · unlimited playback while transcribing." : left > 0 ? "Free plan: 1 run a month · Brevier Pro makes it unlimited." : `This month's free run is used · Brevier Pro makes it unlimited — ${proTrialClause()}.`;
+  const playbackLimit = host.access.limits.studioPlayback;
+  ui.playbackHint.textContent = previewUnavailable ? "This file's preview isn't available in Chrome · playback while transcribing needs a playable file." : pro ? "Brevier Pro · unlimited playback while transcribing." : left > 0 ? `Free plan: ${playbackLimit} run${playbackLimit === 1 ? "" : "s"} a month · Brevier Pro makes it unlimited.` : `This month's free run is used · Brevier Pro makes it unlimited — ${proTrialClause()}.`;
   if (previewUnavailable || !pro && left <= 0 && !busy) ui.studioPlayback.checked = false;
 }
 function paintAccess() {
@@ -7544,15 +8521,22 @@ function paintAccess() {
   paintQuota();
   updateStartState();
   updateTranscriptHeading();
-  renderSummary();
-  renderCombineControls();
+  refreshSpeakerUI(true);
+}
+function refreshModelAccess() {
+  if (studioModelPicker.refreshAccess()) updateEngineHint();
+  if (batchModelPicker.refreshAccess()) updateBatchDeviceHint();
 }
 function applyEntitlement(next) {
   if (next) entitlement = next;
   updateIntroTrialCopy();
   const nextPro = entitlement !== null && hasProAccess(entitlement);
-  if (nextPro === pro) return;
+  if (nextPro === pro) {
+    refreshModelAccess();
+    return;
+  }
   pro = nextPro;
+  refreshModelAccess();
   paintAccess();
 }
 async function refreshEntitlement() {
@@ -7580,15 +8564,15 @@ function updateLimitNote() {
   }
   const length = formatDuration(selectedDuration);
   const left = meterLeft(usage, host.access.limits, "studioRuns") ?? 0;
-  const translations = meterLeft(usage, host.access.limits, "studioTranslations") ?? 0;
+  const aiActions = meterLeft(usage, host.access.limits, "aiActions") ?? 0;
   if (!pro && left === 0) {
     const proHint = proTrialHint();
-    ui.limitNote.textContent = translations > 0 ? `${length} · No free file transcriptions left this month · ${translationCount(
-      translations
+    ui.limitNote.textContent = aiActions > 0 ? `${length} · No free file transcriptions left this month · ${aiActionCount(
+      aiActions
     )} left.${proHint}` : `${length} · No free file transcriptions left this month · resets ${summaryResetLabel()}.${proHint}`;
     return;
   }
-  ui.limitNote.textContent = pro ? `${length} · The full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month · ${translations === 0 ? "no transcript translations left this month" : `${translationCount(translations)} left`}.`;
+  ui.limitNote.textContent = pro ? `${length} · The full file will be transcribed.` : `${length} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month · ${aiActions === 0 ? "no AI actions left this month" : `${aiActionCount(aiActions)} left`}.`;
 }
 function updateStartState() {
   const noFreeRuns = !canUseMeter(usage, host.access.limits, "studioRuns", pro);
@@ -7596,6 +8580,7 @@ function updateStartState() {
   ui.startButton.disabled = locked || selectedFile === null || noFreeRuns;
   ui.language.disabled = locked;
   ui.studioModel.disabled = locked;
+  studioModelPicker.setDisabled(locked);
   ui.studioPlayback.disabled = locked || previewUnavailable;
   ui.studioSpeakers.disabled = locked;
   ui.replaceFile.disabled = locked;
@@ -7616,59 +8601,63 @@ function formatDownload(sizeMB) {
   if (sizeMB === void 0) return "a model downloads on first use";
   return sizeMB >= 1e3 ? `~${(sizeMB / 1e3).toFixed(1)} GB on first use` : `~${sizeMB} MB on first use`;
 }
-function modelChoiceValue(candidate) {
-  if (candidate === null) return "auto";
-  return candidate.id;
+function cohereCandidate(size) {
+  return size === "2b" ? { id: "cohere", cohereSize: "2b" } : { id: "cohere" };
+}
+function downloadSizeMB(config) {
+  const supportsF16 = config.family === "rumble" || config.family === "cohere";
+  return gpu && (!supportsF16 || gpuF16) ? config.sizeMB : config.cpuSizeMB ?? config.sizeMB;
+}
+function studioModelOption(def) {
+  if (def.id === "auto") {
+    return { value: def.id, label: def.label, candidate: null, autoMode: "accuracy" };
+  }
+  if (def.id === "auto-performance") {
+    return { value: def.id, label: def.label, candidate: null, autoMode: "performance" };
+  }
+  return { value: def.id, label: def.label, candidate: { id: def.id } };
 }
 function studioModelOptions(language) {
-  const options2 = [
-    {
-      value: "auto",
-      label: "Auto — best for this language",
-      candidate: null
+  const options2 = [];
+  for (const group of ENGINE_OPTION_GROUPS) {
+    for (const def of group.options) {
+      if (def.autoMode === void 0 && !supportsEngineLanguage(def.id, language)) {
+        continue;
+      }
+      options2.push(studioModelOption(def));
     }
-  ];
-  for (const candidate of studioEngineOrder(language)) {
-    const config = engineConfig(candidate.id, { ...settings, language });
-    options2.push({
-      value: modelChoiceValue(candidate),
-      label: config.label,
-      candidate
-    });
   }
   return options2;
 }
-function populateStudioModelSelect(preferredValue) {
-  const options2 = studioModelOptions(selectedLanguage());
-  const wanted = preferredValue ?? modelChoiceValue(studioModelChoice);
-  const selected = options2.find((option) => option.value === wanted) ?? options2[0];
-  const fragment = document.createDocumentFragment();
-  for (const option of options2) {
-    const element2 = document.createElement("option");
-    element2.value = option.value;
-    element2.textContent = option.label;
-    element2.selected = option.value === selected.value;
-    fragment.append(element2);
-  }
-  ui.studioModel.replaceChildren(fragment);
-  ui.studioModel.value = selected.value;
-  studioModelChoice = selected.candidate;
+function liveAutoMode() {
+  return autoModeFor(settings.engine) ?? "accuracy";
+}
+function populateStudioModelSelect(preferredValue, fallbackAutoMode = liveAutoMode()) {
+  studioModelPicker.populate(preferredValue, fallbackAutoMode);
+  syncLanguageSelectForModel(ui.language, studioModelPicker.engineId(), selectedLanguage());
   updateEngineHint();
+}
+function onStudioModelChanged() {
+  syncLanguageSelectForModel(ui.language, studioModelPicker.engineId(), selectedLanguage());
+  updateEngineHint();
+  refreshTranscriptTarget();
+  paintTranslationControls();
+  void host.writeStudioModel(studioModelPicker.storedValue());
 }
 function updateEngineHint() {
   const language = selectedLanguage();
-  const candidate = studioModelChoice ?? studioEngineOrder(language)[0];
+  const candidate = studioModelPicker.choice ?? autoEngineCandidates(language, studioModelPicker.autoMode)[0] ?? studioEngineOrder(language)[0];
   if (!candidate) {
     ui.deviceHint.textContent = "No compatible speech model. Choose another spoken language.";
     ui.deviceHint.classList.add("warn");
     return;
   }
-  const config = engineConfig(candidate.id, { ...settings, language });
-  const sizeMB = gpu && (config.family !== "rumble" || gpuF16) ? config.sizeMB : config.cpuSizeMB ?? config.sizeMB;
-  const download = formatDownload(sizeMB);
-  const source = studioModelChoice === null ? `Auto uses ${config.label} · ` : "";
-  ui.deviceHint.classList.toggle("warn", !gpu);
-  ui.deviceHint.textContent = gpu ? `${source}WebGPU · ${download}` : `${source}CPU mode · ${download} · long files take time`;
+  const config = engineConfigForCandidate(candidate, settings, language);
+  const download = formatDownload(downloadSizeMB(config));
+  const source = studioModelPicker.choice === null ? `Auto uses ${config.label} · ` : "";
+  const tiny = candidate.id === "tinyasr";
+  ui.deviceHint.classList.toggle("warn", !gpu && !tiny);
+  ui.deviceHint.textContent = tiny ? `${source}CPU · ${download}` : gpu ? `${source}WebGPU · ${download}` : `${source}CPU mode · ${download} · long files take time`;
 }
 function populateLanguages() {
   const fragment = document.createDocumentFragment();
@@ -7683,6 +8672,20 @@ function populateLanguages() {
     (language) => language.code === settings.language
   ) ? settings.language : "en";
   ui.language.value = preferred;
+}
+function syncLanguageSelectForModel(select, model, preferred) {
+  const current = preferred || select.value || settings.language || "en";
+  const language = languageForEngine(model, current);
+  const fragment = document.createDocumentFragment();
+  for (const option of languageOptionsForEngine(model)) {
+    const item = document.createElement("option");
+    item.value = option.code;
+    item.textContent = option.name;
+    item.selected = option.code === language;
+    fragment.append(item);
+  }
+  select.replaceChildren(fragment);
+  select.value = language;
 }
 function populateTranslationOptions() {
   fillLanguageSelect(ui.textSource, SUPPORTED_LANGUAGES, selectedLanguage());
@@ -7729,9 +8732,9 @@ function speakerCountLabel(count) {
 }
 function renderSpeakerRename(force = false) {
   const entries = speakerNameEntries(segments, speakerNames);
-  const showNames = settings.speakerDisplay === "names" && entries.length > 0;
+  const showNames = pro && settings.speakerDisplay === "names" && entries.length > 0;
   setHidden(ui.speakerRename, !showNames);
-  if (entries.length === 0) {
+  if (!pro || entries.length === 0) {
     ui.speakerRename.replaceChildren();
     speakerRenameSignature = "";
     return;
@@ -7784,11 +8787,14 @@ function renderSpeakerRename(force = false) {
 }
 function refreshSpeakerUI(rebuildRename = false) {
   refreshSpeakerLabels();
-  const hasSpeakers = segments.some((segment2) => segment2.speaker !== void 0);
+  const hasSpeakers = segments.some((segment) => segment.speaker !== void 0);
   setHidden(ui.speakerPanel, !hasSpeakers);
+  const display = effectiveSpeakerDisplay(settings.speakerDisplay, pro);
   for (const input of speakerStyleInputs) {
-    input.checked = input.value === settings.speakerDisplay;
+    input.checked = input.value === display;
+    input.disabled = input.value === "names" && !pro;
   }
+  setHidden(ui.speakerUpgrade, pro || !hasSpeakers);
   if (!hasSpeakers) {
     ui.speakerPanelCount.textContent = "";
     ui.speakerHint.textContent = "";
@@ -7798,7 +8804,7 @@ function refreshSpeakerUI(rebuildRename = false) {
   }
   const entries = speakerNameEntries(segments, speakerNames);
   ui.speakerPanelCount.textContent = speakerCountLabel(entries.length);
-  ui.speakerHint.textContent = settings.speakerDisplay === "names" ? "Names appear in the transcript and exports. Leave blank to use the default label." : "A dash marks each change of speaker.";
+  ui.speakerHint.textContent = !pro ? "A dash marks each change of speaker. Named speakers and renaming are Brevier Pro; detection stays free." : display === "names" ? "Names appear in the transcript and exports. Leave blank to use the default label." : "A dash marks each change of speaker.";
   renderSpeakerRename(rebuildRename);
   transcriptView.refreshSpeakers(segments);
 }
@@ -7932,27 +8938,34 @@ function populateBatchLanguages() {
   ui.batchLanguage.replaceChildren(fragment);
   ui.batchLanguage.value = ui.language.value || settings.language;
 }
-function populateBatchModelSelect() {
-  const language = ui.batchLanguage.value || selectedLanguage();
-  const options2 = studioModelOptions(language);
-  const wanted = modelChoiceValue(batchModelChoice);
-  const selected = options2.find((option) => option.value === wanted) ?? options2[0];
-  const fragment = document.createDocumentFragment();
-  for (const option of options2) {
-    const item = document.createElement("option");
-    item.value = option.value;
-    item.textContent = option.label;
-    item.selected = option.value === selected.value;
-    fragment.append(item);
-  }
-  ui.batchModel.replaceChildren(fragment);
-  ui.batchModel.value = selected.value;
-  batchModelChoice = selected.candidate;
+function populateBatchModelSelect(fallbackAutoMode = liveAutoMode()) {
+  const language = ui.batchLanguage.value || ui.language.value || settings.language;
+  batchModelPicker.populate(void 0, fallbackAutoMode);
+  syncLanguageSelectForModel(ui.batchLanguage, batchModelPicker.engineId(), language);
   updateBatchDeviceHint();
 }
+function onBatchModelChanged() {
+  syncLanguageSelectForModel(
+    ui.batchLanguage,
+    batchModelPicker.engineId(),
+    ui.batchLanguage.value || ui.language.value || settings.language
+  );
+  updateBatchDeviceHint();
+}
+function onBatchLanguageChanged() {
+  const language = ui.batchLanguage.value;
+  batchModelPicker.populate(void 0, liveAutoMode());
+  syncLanguageSelectForModel(ui.batchLanguage, batchModelPicker.engineId(), language);
+  updateBatchDeviceHint();
+  updateBatchState();
+}
 function updateBatchDeviceHint() {
-  const label = ui.batchModel.selectedOptions[0]?.textContent ?? "Auto";
-  ui.batchDeviceHint.textContent = `${label} · used for every file`;
+  const language = ui.batchLanguage.value || selectedLanguage();
+  const candidate = batchModelPicker.choice ?? autoEngineCandidates(language, batchModelPicker.autoMode)[0] ?? studioEngineOrder(language)[0];
+  const selected = ui.batchModel.selectedOptions[0];
+  const label = selected?.dataset.label ?? selected?.textContent ?? "Auto";
+  const download = candidate ? ` · ${formatDownload(downloadSizeMB(engineConfigForCandidate(candidate, settings, language)))}` : "";
+  ui.batchDeviceHint.textContent = `${label}${download} · used for every file`;
 }
 function newBatchItem(file) {
   return {
@@ -8091,6 +9104,7 @@ function updateBatchState() {
   ui.batchClear.disabled = batchRunning;
   ui.batchLanguage.disabled = batchRunning;
   ui.batchModel.disabled = batchRunning;
+  batchModelPicker.setDisabled(batchRunning);
   setHidden(ui.batchUpgrade, pro || left > 0 || batchItems.length === 0);
   ui.batchHint.textContent = batchItems.length === 0 ? "Add audio or video files to the queue." : pro ? `${batchItems.length} file${batchItems.length === 1 ? "" : "s"} · Brevier Pro` : `${batchItems.length} file${batchItems.length === 1 ? "" : "s"} · ${left} free file ${left === 1 ? "transcription" : "transcriptions"} left this month`;
   setHidden(ui.batchEmpty, batchItems.length > 0);
@@ -8113,22 +9127,33 @@ async function openBatchTranscript(id) {
   }
 }
 async function startBatch() {
-  if (batchRunning || busy || translationBusy || summaryRunning || combineMode !== "off") {
+  if (batchStarting || batchRunning || busy || translationBusy || summaryRunning || combineMode !== "off") {
     return;
   }
   const queued = batchItems.filter((item) => item.status === "queued");
   if (queued.length === 0) return;
-  if (!pro) {
-    usage = await host.access.read();
-    if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
-      paintAccess();
-      void openUpgrade();
-      setBatchStatus(
-        `No free file transcriptions left this month. Brevier Pro runs the whole queue — ${proTrialClause()}.`
-      );
-      updateBatchState();
-      return;
+  if (batchModelPicker.requiresPro && !pro) {
+    setBatchStatus(cohere2bProMessage());
+    void openUpgrade();
+    return;
+  }
+  const wants2b = batchModelPicker.requiresPro;
+  batchStarting = true;
+  try {
+    if (!pro) {
+      usage = await host.access.read();
+      if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
+        paintAccess();
+        void openUpgrade();
+        setBatchStatus(
+          `No free file transcriptions left this month. Brevier Pro runs the whole queue — ${proTrialClause()}.`
+        );
+        updateBatchState();
+        return;
+      }
     }
+  } finally {
+    batchStarting = false;
   }
   batchRunning = true;
   batchCancelRequested = false;
@@ -8152,8 +9177,9 @@ async function startBatch() {
     }
     const acquired = await lease.acquire();
     applyEntitlement(acquired);
+    if (wants2b && !pro) throw new Cohere2bProRequiredError();
     const language = ui.batchLanguage.value || selectedLanguage();
-    const model = batchModelChoice;
+    const model = batchModelPicker.choice;
     for (const item of batchItems) {
       if (batchCancelRequested) {
         if (item.status === "queued") {
@@ -8191,6 +9217,7 @@ async function startBatch() {
         language,
         {
           ...model ? { preferredEngine: model } : {},
+          autoMode: batchModelPicker.autoMode,
           ...host.ac3WorkerUrl ? { ac3WorkerUrl: host.ac3WorkerUrl } : {},
           onStatus: (detail) => {
             item.detail = detail;
@@ -8279,6 +9306,10 @@ async function startBatch() {
   } catch (error) {
     if (batchCancelRequested || error instanceof TranscriptionCancelledError) {
       setBatchStatus("Batch cancelled.");
+    } else if (error instanceof Cohere2bProRequiredError) {
+      paintAccess();
+      setBatchStatus(cohere2bProMessage());
+      void openUpgrade();
     } else {
       showError(errorMessage(error));
       setBatchStatus("Batch stopped.");
@@ -8356,7 +9387,7 @@ function updateTranscriptHeading() {
   )}` : "";
   ui.transcriptMeta.textContent = `${segments.length} ${segments.length === 1 ? "line" : "lines"}${duration}${translated} · ${state}`;
   setHidden(ui.retrySaveButton, !saveFailed);
-  setHidden(ui.speakerPanel, !segments.some((segment2) => segment2.speaker !== void 0));
+  setHidden(ui.speakerPanel, !segments.some((segment) => segment.speaker !== void 0));
   updateExportMode();
 }
 function addCaption(event) {
@@ -8417,11 +9448,15 @@ async function retryHistorySave() {
     setStatus("Transcript saved in local history.");
   }
 }
-async function openUpgrade() {
+async function openUpgrade(reason) {
   if (pro) return;
   try {
     const message = await host.openUpgrade();
-    if (message) setStatus(message);
+    if (reason) {
+      setStatus(message ? `${reason} ${message}` : reason);
+    } else if (message) {
+      setStatus(message);
+    }
   } catch (error) {
     showError(errorMessage(error));
   }
@@ -8508,7 +9543,7 @@ async function copyTranscript() {
   try {
     await navigator.clipboard.writeText(
       transcriptPlainText(document2, currentTextMode(), {
-        speakerStyle: settings.speakerDisplay
+        speakerStyle: effectiveSpeakerDisplay(settings.speakerDisplay, pro)
       })
     );
     ui.copyButton.textContent = "Copied";
@@ -8522,8 +9557,16 @@ async function copyTranscript() {
 function downloadExport(format) {
   const transcript = currentDocumentOrNull();
   if (!transcript) return;
+  const subtitle = format === "srt" || format === "vtt";
+  if (subtitle && !pro) {
+    if (subtitleExportInFlight) return;
+    if (!canUseMeter(usage, host.access.limits, "studioSubtitleExports", pro)) {
+      void openUpgrade(subtitleExportExhausted());
+      return;
+    }
+  }
   const result = exportTranscript(transcript, format, currentTextMode(), {
-    speakerStyle: settings.speakerDisplay
+    speakerStyle: effectiveSpeakerDisplay(settings.speakerDisplay, pro)
   });
   const url = URL.createObjectURL(
     new Blob([result.text], {
@@ -8537,6 +9580,20 @@ function downloadExport(format) {
   anchor.click();
   anchor.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 2e3);
+  if (subtitle && !pro) countFreeSubtitleExport();
+}
+function countFreeSubtitleExport() {
+  subtitleExportInFlight = true;
+  paintExportControls();
+  void host.access.consume("studioSubtitleExports").then((next) => {
+    usage = next;
+  }).catch((error) => {
+    console.warn("[brevier studio] could not record the free subtitle export", error);
+  }).finally(() => {
+    subtitleExportInFlight = false;
+    paintQuota();
+    paintTranslationControls();
+  });
 }
 async function deleteHistoryEntry(transcript) {
   if (summaryRunning) {
@@ -8657,6 +9714,11 @@ async function startTranscription() {
   if (busy || translationBusy || summaryRunning || combineMode !== "off" || selectedFile === null) {
     return;
   }
+  if (studioModelPicker.requiresPro && !pro) {
+    void openUpgrade(cohere2bProMessage());
+    return;
+  }
+  const wants2b = studioModelPicker.requiresPro;
   const playbackWanted = ui.studioPlayback.checked && !previewUnavailable;
   busy = true;
   cancelRequested = false;
@@ -8679,6 +9741,7 @@ async function startTranscription() {
     const acquiredEntitlement = await lease.acquire();
     if (cancelRequested) throw new TranscriptionCancelledError();
     applyEntitlement(acquiredEntitlement);
+    if (wants2b && !pro) throw new Cohere2bProRequiredError();
     usage = await host.access.read();
     if (cancelRequested) throw new TranscriptionCancelledError();
     if (!canUseMeter(usage, host.access.limits, "studioRuns", pro)) {
@@ -8743,7 +9806,8 @@ async function startTranscription() {
     const active = new BatchTranscriber();
     transcriber = active;
     const engineOptions = {
-      preferredEngine: studioModelChoice ?? void 0
+      preferredEngine: studioModelPicker.choice ?? void 0,
+      autoMode: studioModelPicker.autoMode
     };
     const reportDownload = (progress) => {
       if (progress === null) return;
@@ -8861,7 +9925,11 @@ async function startTranscription() {
       refreshPlayerCues();
     }
     if (segments.length > 0) promotePartialTranscript(file);
-    if (error instanceof PlaybackProRequiredError) {
+    if (error instanceof Cohere2bProRequiredError) {
+      paintAccess();
+      hideProgress();
+      void openUpgrade(cohere2bProMessage());
+    } else if (error instanceof PlaybackProRequiredError) {
       ui.studioPlayback.checked = false;
       paintAccess();
       hideProgress();
@@ -8923,8 +9991,8 @@ async function startTranscriptTranslation() {
   if (busy || translationBusy || summaryRunning || combineMode !== "off" || segments.length === 0) {
     return;
   }
-  if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-    ui.translateStatus.textContent = freeTranslationsExhausted();
+  if (!canUseMeter(usage, host.access.limits, "aiActions", pro)) {
+    ui.translateStatus.textContent = freeAiActionsExhausted();
     void openUpgrade();
     return;
   }
@@ -8942,9 +10010,9 @@ async function startTranscriptTranslation() {
   }
   const selected = new Set(transcriptView.selectedIds());
   const indices = rows.map((_segment, index) => index).filter((index) => {
-    const segment2 = rows[index];
-    if (segment2.text.trim() === "") return false;
-    return selected.size === 0 || selected.has(segment2.id);
+    const segment = rows[index];
+    if (segment.text.trim() === "") return false;
+    return selected.size === 0 || selected.has(segment.id);
   });
   if (indices.length === 0) {
     showError("Select at least one transcript line to translate.");
@@ -8980,8 +10048,8 @@ async function startTranscriptTranslation() {
     if (translator.isCancelled) return;
     applyEntitlement(await lease.acquire());
     usage = await host.access.read();
-    if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-      ui.translateStatus.textContent = freeTranslationsExhausted();
+    if (!canUseMeter(usage, host.access.limits, "aiActions", pro)) {
+      ui.translateStatus.textContent = freeAiActionsExhausted();
       void openUpgrade();
       return;
     }
@@ -9013,10 +10081,10 @@ async function startTranscriptTranslation() {
           transcriptView.setTranslating(rows[index].id, true);
         },
         onLine: (index, text) => {
-          const segment2 = rows[index];
-          segment2.translation = text;
-          transcriptView.upsert(segment2);
-          transcriptView.setTranslating(segment2.id, false);
+          const segment = rows[index];
+          segment.translation = text;
+          transcriptView.upsert(segment);
+          transcriptView.setTranslating(segment.id, false);
           completed += 1;
           countFreeTranslation();
         },
@@ -9042,7 +10110,7 @@ async function startTranscriptTranslation() {
     translationRunKind = null;
     hideTranslationProgress();
     if (currentDocument?.id === documentId) {
-      for (const segment2 of rows) transcriptView.setTranslating(segment2.id, false);
+      for (const segment of rows) transcriptView.setTranslating(segment.id, false);
       if (!hasTranslations()) delete transcript.translationLanguage;
       scheduleHistorySave();
     }
@@ -9083,8 +10151,8 @@ function closeTextPanel() {
 }
 async function startTextTranslation() {
   if (translationBusy || busy || summaryRunning || combineMode !== "off") return;
-  if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-    ui.textStatus.textContent = freeTranslationsExhausted();
+  if (!canUseMeter(usage, host.access.limits, "aiActions", pro)) {
+    ui.textStatus.textContent = freeAiActionsExhausted();
     void openUpgrade();
     return;
   }
@@ -9126,8 +10194,8 @@ async function startTextTranslation() {
     if (translator.isCancelled) return;
     applyEntitlement(await lease.acquire());
     usage = await host.access.read();
-    if (!canUseMeter(usage, host.access.limits, "studioTranslations", pro)) {
-      ui.textStatus.textContent = freeTranslationsExhausted();
+    if (!canUseMeter(usage, host.access.limits, "aiActions", pro)) {
+      ui.textStatus.textContent = freeAiActionsExhausted();
       void openUpgrade();
       return;
     }
@@ -9239,15 +10307,7 @@ function wireEvents() {
   ui.batchClear.addEventListener("click", () => clearFinishedBatch());
   ui.batchClose.addEventListener("click", () => closeBatchPanel());
   ui.batchUpgrade.addEventListener("click", () => void openUpgrade());
-  ui.batchLanguage.addEventListener("change", () => {
-    populateBatchModelSelect();
-    updateBatchState();
-  });
-  ui.batchModel.addEventListener("change", () => {
-    const options2 = studioModelOptions(ui.batchLanguage.value || selectedLanguage());
-    batchModelChoice = options2.find((option) => option.value === ui.batchModel.value)?.candidate ?? null;
-    updateBatchDeviceHint();
-  });
+  ui.batchLanguage.addEventListener("change", onBatchLanguageChanged);
   ui.player.addEventListener("error", () => {
     if (selectedFile === null || !player.hasSource || !ui.player.getAttribute("src")) {
       return;
@@ -9263,16 +10323,12 @@ function wireEvents() {
   ui.startButton.addEventListener("click", () => void startTranscription());
   ui.cancelButton.addEventListener("click", () => void cancelTranscription());
   ui.language.addEventListener("change", () => {
-    populateStudioModelSelect();
+    const language = ui.language.value;
+    studioModelPicker.populate(void 0, liveAutoMode());
+    syncLanguageSelectForModel(ui.language, studioModelPicker.engineId(), language);
+    updateEngineHint();
     refreshTranscriptTarget();
     paintTranslationControls();
-  });
-  ui.studioModel.addEventListener("change", () => {
-    studioModelChoice = studioModelOptions(selectedLanguage()).find(
-      (option) => option.value === ui.studioModel.value
-    )?.candidate ?? null;
-    updateEngineHint();
-    void host.writeStudioModel(ui.studioModel.value);
   });
   ui.studioPlayback.addEventListener("change", () => {
     if (!ui.studioPlayback.checked || pro) return;
@@ -9317,6 +10373,7 @@ function wireEvents() {
       refreshSpeakerUI(false);
     });
   }
+  ui.speakerUpgrade.addEventListener("click", () => void openUpgrade());
   for (const button of [ui.upgradeButton, ui.upgradeInline]) {
     button.addEventListener("click", () => void openUpgrade());
   }
@@ -9408,9 +10465,6 @@ async function init() {
   host.prepare?.();
   ui.fileInput.accept = STUDIO_ACCEPT;
   settings = await host.loadSettings().catch(() => DEFAULT_SETTINGS);
-  for (const input of speakerStyleInputs) {
-    input.checked = input.value === settings.speakerDisplay;
-  }
   ui.studioSpeakers.checked = settings.detectSpeakers;
   usage = await host.access.read();
   const storedModel = await host.readStudioModel();
@@ -9423,14 +10477,17 @@ async function init() {
   paintAccess();
   void refreshSummaryAi();
   void refreshHistory();
-  gpu = await hasWebGpu();
-  gpuF16 = gpu && await webGpuSupportsF16();
-  populateStudioModelSelect(storedModel ?? void 0);
-  populateBatchModelSelect();
+  const probe = await probeWebGpu();
+  gpu = probe.available;
+  gpuAccelerated = probe.accelerated;
+  gpuF16 = probe.f16;
+  const initialAutoMode = host.kind === "web" && storedModel === null ? recommendedAutoMode(gpuAccelerated) : liveAutoMode();
+  populateStudioModelSelect(storedModel ?? void 0, initialAutoMode);
+  populateBatchModelSelect(initialAutoMode);
+  void refreshEntitlement();
   void applyDefaultTranslationProvider();
   paintTranslationControls();
   updateBatchState();
-  await refreshEntitlement();
   if (host.kind === "extension" && new URLSearchParams(location.search).get("pro") === "1") {
     history.replaceState(null, "", location.pathname);
     void openUpgrade();

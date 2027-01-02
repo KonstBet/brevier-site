@@ -77,7 +77,7 @@
               "url": "https://konstbet.github.io/brevier-site/"
             },
             "inLanguage": "en",
-            "dateModified": "2026-12-22"
+            "dateModified": "2027-01-02"
           },
           {
             "@type": "BreadcrumbList",
@@ -129,7 +129,7 @@
       <div class="container">
         <div class="page-header">
           <h1>Support</h1>
-          <p class="meta-line">Last updated: December 22, 2026</p>
+          <p class="meta-line">Last updated: January 2, 2027</p>
           <p class="section-lead">
             Something not working, or a question the <a href="./#faq">FAQ</a> did not answer? Here is how to get help
             fast for live captions, recorded videos, Studio, playback while transcribing, notes and Brevier Pro.
@@ -160,7 +160,7 @@
           </p>
           <ul>
             <li>Your Chrome version (open <code>chrome://version</code>).</li>
-            <li>The selected speech model (Auto, Cohere Transcribe 2 Nano, Parakeet TDT, or Rumble-2-Flash) and language.</li>
+            <li>The selected speech model (Auto (accuracy), Auto (performance)/TinyASR, Cohere Transcribe 2 Nano, Parakeet TDT, or Rumble-2-Flash; selecting Cohere in the popup, quick panel or Studio also offers Cohere Transcribe 2 (2B)) and language.</li>
             <li>The site you were captioning, if the problem is specific to one.</li>
             <li>What you expected to happen and what actually happened.</li>
           </ul>
@@ -182,11 +182,11 @@
               that is playing audio.
             </li>
             <li>
-              <strong>Give the first run a moment.</strong> The first time you use a speech model, Brevier downloads it (roughly 442–588 MB). Watch the progress in the popup and keep the network connected until
+              <strong>Give the first run a moment.</strong> The first time you use a speech model, Brevier downloads it (roughly 32–40 MB for TinyASR in Auto (performance), or 322–660 MB for the larger models). Watch the progress in the popup and keep the network connected until
               it finishes.
             </li>
             <li>
-              <strong>Try Auto or another speech model.</strong> In the popup, set Speech model to Auto, or pick a different speech model. Auto falls back automatically if one cannot load, for example when WebGPU is unavailable.
+              <strong>Try Auto or another speech model.</strong> In the popup, set Speech model to Auto (accuracy), Auto (performance) or a specific model. Auto (performance) uses TinyASR on the CPU and is the best choice without WebGPU; Auto (accuracy) falls back automatically if a model cannot load.
             </li>
             <li>
               <strong>Reload the tab and start again.</strong> Stop captions, reload the page, and press Start.
@@ -199,8 +199,8 @@
 
           <h2>Speaker detection</h2>
           <ul>
-            <li>Speaker detection is opt-in. Turn on <strong>Detect speakers</strong> in the popup or Studio; the first run downloads a separate on-device model (about 121 MB on CPU or 398 MB on WebGPU) and caches it for offline use.</li>
-            <li>Live and video captions mark each change of speaker with a turn dash. Studio and Notes show speaker names that you can rename before exporting; captions always use dashes so they stay compact and portable.</li>
+            <li>Speaker detection is opt-in. Turn on <strong>Detect speakers</strong> in the popup or Studio; the first run downloads a separate on-device model (about 170 MB on WebGPU or 113 MB on CPU) and caches it for offline use.</li>
+            <li>Live and video captions mark each change of speaker with a turn dash. Studio and Notes show speaker names that you can rename before exporting with Brevier Pro; free plans show turn dashes. Named speakers and renaming in Studio and Notes are Brevier Pro; caption detection stays free on every plan. Captions always use dashes so they stay compact and portable.</li>
             <li>Detected speakers are anonymous session-local labels, not voice recognition. A new session, seek, gap or speech model restart can start a fresh set of speaker labels.</li>
             <li>If the model cannot load, Brevier keeps captioning and transcribing without speaker labels instead of blocking the session.</li>
           </ul>
@@ -223,29 +223,29 @@
             <li>Turn on <strong>Save captions to Notes</strong> in the popup to keep final caption lines from a live session as a text-only note in this browser. Unfinished lines and audio are never saved. Notes are unlimited on every plan, and TXT and Markdown export are free.</li>
             <li><strong>Show notes on page</strong> is on by default whenever Save captions to Notes is on. While captions run, a read-only drawer at the right edge of the captured tab shows the final lines after they commit to the note, with subtle elapsed timestamps, translations and speaker labels when enabled.</li>
             <li>The drawer keeps the latest 200 lines and follows new lines until you scroll up. Use the <strong>Aa</strong> menu to choose Small (13px), Normal (15px), Large (17px) or Extra large (20px). Text is mouse-selectable for copying. Close the drawer to leave a small <strong>Notes</strong> handle at the right edge, or turn off Show notes on page in the popup.</li>
-            <li>The drawer and the caption bar stay above fullscreen video. The Notes page keeps the full note: rename it, rename speakers, combine notes, delete them, export TXT or Markdown, and optionally summarize with on-device AI.</li>
+            <li>The drawer and the caption bar stay above fullscreen video. The Notes page keeps the full note: rename it, rename speakers (Brevier Pro), combine notes, delete them, export TXT or Markdown, and optionally summarize with on-device AI (using the shared monthly AI actions).</li>
             <li>The drawer only appears on the captured top-level tab. Opening other tabs does not add a drawer or read their content. Open the Notes page from the Notes button in the popup; all note data stays in local IndexedDB.</li>
           </ul>
 
           <h2>Studio file transcription</h2>
           <ul>
             <li>Supported files: MP3, M4A, AAC, WAV, OGG, Opus and FLAC audio, plus MP4, M4V, MOV, WebM, MKV and MPEG-TS video (only the audio track is read). Movies of any size are accepted; Studio decodes the audio in 30-second chunks instead of loading the whole file.</li>
-            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions, one run of playback while transcribing, two transcript translations a month and three AI summaries a month shared by Studio and Notes; Brevier Pro removes those limits.</li>
+            <li>Studio reads AAC, Opus, MP3, Vorbis, FLAC, PCM and AC-3/E-AC-3 audio. DTS and Dolby TrueHD tracks are not supported yet; convert the audio track to AAC or AC-3 and try again. The free plan includes two file transcriptions a month, one run of playback while transcribing, 5 shared AI actions a month for transcript translations and AI summaries, and 1 SRT/VTT export a month; TXT and Markdown exports stay free. Brevier Pro removes those limits.</li>
             <li><strong>Play while transcribing / Captioned playback</strong> lets you watch a video or listen to an audio file while Studio transcribes it. Captions appear in 2.5% ready steps; playback stays inside the transcribed part, so playing or seeking ahead pauses at that position and resumes when the next captions are ready. Use <strong>Back to transcribed part</strong> if you jumped past it. When the run finishes, the whole file plays normally, and captions remain editable (edits refresh the player captions shortly after).</li>
             <li>Play while transcribing / Captioned playback needs a file Chrome can preview. Some containers, such as some MKV or MPEG-TS files, can still be transcribed without playback while transcribing; the option disables itself and explains that the preview is unavailable. The free run is counted when the first caption step becomes ready; the free plan includes one run a month and Brevier Pro makes it unlimited.</li>
-            <li>The free Studio, playback while transcribing and note summary counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
+            <li>The free Studio, playback while transcribing, shared AI-action and SRT/VTT export counts are tracked in this browser profile and reset at the start of each local month; clearing the extension's data also resets them.</li>
             <li><strong>On-device summaries need Chrome 138 or newer and its built-in AI model.</strong> Brevier offers <strong>Install summary model</strong> when Chrome can download it. Keep Chrome online while it downloads once; progress is also shown at <code>chrome://on-device-internals</code>. Then reload the page and choose Check again. The Web Studio needs Chrome 148 or newer. Managed devices may block built-in AI by policy.</li>
             <li>
               The <a href="studio/">Web Studio</a> runs the same free plan without installing the extension, including
-              two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month
-              and three AI summaries a month shared by Studio and Notes. It keeps its own free counts and model cache
+              two file transcriptions a month, one run a month of playback while transcribing, 5 shared AI actions a month
+              for transcript translations and AI summaries, and 1 SRT/VTT export a month. It keeps its own free counts and model cache
               in this site's browser storage. Sign in with your email on the
               <a href="account/">account page</a>, or use the same email in the extension popup, to buy or
               restore Brevier Pro. The Web
               Studio cannot detect a running live-caption session, so stop captions before using it. It can also be
               installed as an app (see below).
             </li>
-            <li>Studio's Auto picks the same per-language choice as live captions, or you can pick another speech model, including Rumble-2-Flash. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
+            <li>Studio's Auto (accuracy) picks the same per-language choice as live captions, and Auto (performance) uses TinyASR on the CPU (~32–40 MB); you can also pick another speech model, including Rumble-2-Flash. Choosing Cohere (in the popup, quick panel or Studio) also reveals a size option: Nano 0.5B is the default (~322 MB), and 2B is an explicit Brevier Pro download (~1.4 GB on WebGPU, ~1.5 GB on CPU) for higher accuracy; Auto modes keep Nano. The first load can take a few minutes. Long files on CPU can take a long time; keep the Studio tab open while it works.</li>
             <li>If live captions are running, stop them before starting Studio. Only one speech model can run at a time.</li>
             <li>If Chrome cannot decode a file, try MP3, M4A, WAV, an MP4 with AAC audio, or an MKV with AAC/AC-3 audio. Studio does not use a cloud fallback.</li>
             <li>Studio keeps the 50 most recent transcripts on this device; older ones are removed automatically. Transcripts can be deleted from the recent list, and finished transcripts can be combined in the order you choose.</li>
@@ -261,13 +261,13 @@
             </li>
             <li>
               The installed app keeps the free plan: two file transcriptions a month, one run a month of playback
-              while transcribing, two transcript translations a month and three AI summaries a month shared with
-              Notes. Brevier Pro can be bought or restored in the browser; sign in with the same email in
+              while transcribing, 5 shared AI actions a month for transcript translations and AI summaries, and
+              1 SRT/VTT export a month. Brevier Pro can be bought or restored in the browser; sign in with the same email in
               the app, the extension and the Web Studio.
             </li>
             <li>
               After the first visit the app shell is cached so the installed app opens offline. The speech model still
-              downloads once (roughly 442–588 MB) before transcription works offline. Transcripts, model choices and
+              downloads once (roughly 32–40 MB for TinyASR in Auto (performance), or 322–660 MB for the larger models) before transcription works offline. Transcripts, model choices and
               free-plan counters stay in this site's local browser storage.
             </li>
             <li>
@@ -333,7 +333,7 @@
               The free Web Studio can be installed as an app on desktop, Android and iPhone/iPad (Add to Home
               Screen); it needs enough memory for the speech model.
             </li>
-            <li>Brevier uses WebGPU when available and falls back to CPU transcription; WebGPU is recommended for live speed. Auto picks the best speech model for each language; all 39 languages are free on every plan.</li>
+            <li>Brevier uses WebGPU for the larger models when available and falls back to CPU transcription; Auto (accuracy) picks the best speech model for each language, while Auto (performance) uses TinyASR on the CPU with no WebGPU requirement and is the default on new installs without active WebGPU. WebGPU is recommended for live speed with the larger models; all 39 languages are free on every plan.</li>
             <li>One model download per speech model; afterwards, captions work offline.</li>
           </ul>
 

@@ -81,7 +81,7 @@
               "height": 800
             },
             "inLanguage": "en",
-            "dateModified": "2026-12-29"
+            "dateModified": "2027-01-02"
           },
           {
             "@type": "WebApplication",
@@ -91,7 +91,7 @@
             "installUrl": "https://konstbet.github.io/brevier-site/studio/",
             "applicationCategory": "UtilitiesApplication",
             "operatingSystem": "Windows, macOS, Linux, ChromeOS, Android, iOS",
-            "browserRequirements": "Current desktop or mobile browser with WebAssembly and IndexedDB; Chrome 148 or newer for on-device AI summaries; file transcription also works in current Firefox; WebGPU recommended for speed. The separate Brevier extension needs desktop Chrome 131 or newer (Edge, Brave, Opera and Vivaldi also work).",
+            "browserRequirements": "Current desktop or mobile browser with WebAssembly and IndexedDB; Chrome 148 or newer for on-device AI summaries; file transcription also works in current Firefox; WebGPU recommended for the larger speech models (Auto (performance) uses TinyASR on the CPU without WebGPU). The separate Brevier extension needs desktop Chrome 131 or newer (Edge, Brave, Opera and Vivaldi also work).",
             "isAccessibleForFree": true,
             "inLanguage": "en",
             "description": "Free in-browser audio and video transcription for Chrome, Edge, Firefox and other current browsers, installable as an app on desktop, Android and iPhone/iPad. Files are decoded in chunks and transcribed on-device with the same speech models as Brevier's live captions; turn on Play while transcribing / Captioned playback to watch or listen while captions appear. Export TXT, SRT, Markdown or VTT, optionally label speakers, translate on-device and keep history in the browser.",
@@ -101,12 +101,12 @@
               "Installable web app with an offline app shell on desktop, Android and iPhone/iPad (Add to Home Screen)",
               "On-device transcription of local audio and video files of any size",
               "Play while transcribing / Captioned playback, with captions appearing in 2.5% steps",
-              "All 39 languages, using the same per-language Auto choice as Brevier's live captions",
+              "All 39 languages, with Auto (accuracy) picking the per-language model or Auto (performance) using TinyASR on the CPU",
               "Optional on-device speaker detection with renameable speakers",
               "On-device translation of the transcript, selected lines or pasted text with Hy-MT3 or Chrome's built-in translator",
               "TXT, SRT, Markdown and VTT export, local history and combined transcripts",
               "On-device AI summaries with Chrome's built-in model",
-              "Free plan: two file transcriptions a month, one run a month of playback while transcribing, two transcript translations a month and three AI summaries a month shared with Notes"
+              "Free plan: two file transcriptions a month, one run a month of playback while transcribing, 5 shared AI actions a month for transcript translations and AI summaries, and 1 SRT/VTT export a month"
             ],
             "offers": {
               "@type": "Offer",
@@ -127,8 +127,8 @@
         ]
       }
     </script>
-    <script type="module" crossorigin src="./assets/index-BBvA0zoi.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Df5cN2Wk.css">
+    <script type="module" crossorigin src="./assets/index-BY56hfks.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CViH-Z19.css">
       <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
@@ -203,7 +203,7 @@
             </div>
             <button id="proNoticeClose" class="button ghost" type="button">Dismiss</button>
           </div>
-          <p id="proNoticeText" class="pro-notice-text">Unlimited transcriptions, playback while transcribing, translations and summaries are available with Brevier Pro in this browser. Live captions and the free Web Studio plan stay free.</p>
+          <p id="proNoticeText" class="pro-notice-text">Unlimited transcriptions, playback while transcribing, AI actions, named speakers and SRT/VTT exports are available with Brevier Pro in this browser. Live captions and the free Web Studio plan stay free.</p>
           <p id="proNoticeHow" class="pro-notice-text"><span class="pro-notice-trial">Start with a 7-day free trial — sign in with your email on the account page, no card needed.</span> After 7 days, choose a plan to keep Pro. Checkout is secure through Stripe; local currency is shown there, and the same Brevier Pro account works in this browser and the extension.</p>
           <p id="proNoticeNote" class="pro-notice-note">After purchasing, come back to this tab: Brevier Studio refreshes your plan automatically. Free limits reset each month.</p>
           <div id="proNoticeActions" class="pro-notice-actions">
@@ -301,7 +301,19 @@
             </label>
             <div class="quality-box">
               <label class="quality-label" for="batchModel">Speech model</label>
-              <select id="batchModel"></select>
+              <div class="model-select">
+                <select id="batchModel"></select>
+                <span class="model-select-display" aria-hidden="true">
+                  <span id="batchModelDisplayMain"></span><span id="batchModelDisplaySuffix" class="model-select-suffix hidden"></span>
+                </span>
+              </div>
+              <div id="batchCohereQualityRow" class="quality-sub hidden">
+                <label class="quality-label" for="batchCohereQuality">Cohere model size</label>
+                <select id="batchCohereQuality">
+                  <option value="nano">0.5B · Default</option>
+                  <option value="2b">2B · Higher accuracy (Brevier Pro)</option>
+                </select>
+              </div>
               <small id="batchDeviceHint">The selected model is used for every file.</small>
             </div>
           </div>
@@ -452,7 +464,19 @@
             </label>
             <div class="quality-box">
               <label class="quality-label" for="studioModel">Speech model</label>
-              <select id="studioModel"></select>
+              <div class="model-select">
+                <select id="studioModel"></select>
+                <span class="model-select-display" aria-hidden="true">
+                  <span id="studioModelDisplayMain"></span><span id="studioModelDisplaySuffix" class="model-select-suffix hidden"></span>
+                </span>
+              </div>
+              <div id="studioCohereQualityRow" class="quality-sub hidden">
+                <label class="quality-label" for="studioCohereQuality">Cohere model size</label>
+                <select id="studioCohereQuality">
+                  <option value="nano">0.5B · Default</option>
+                  <option value="2b">2B · Higher accuracy (Brevier Pro)</option>
+                </select>
+              </div>
               <small id="deviceHint">Checking graphics support…</small>
             </div>
           </div>
@@ -473,6 +497,7 @@
               <strong>Detect speakers</strong>
               <span class="speaker-option-lines">
                 <span>Adds speaker labels to the transcript.</span>
+                <span>Named speakers and renaming are Brevier Pro; turn dashes stay free.</span>
                 <span>Uses extra memory and processing power; about 170 MB on WebGPU (113 MB on CPU) on first use.</span>
               </span>
             </span>
@@ -530,6 +555,7 @@
               </div>
             </div>
           </div>
+          <p id="exportHint" class="note hidden"></p>
 
           <section
             id="speakerPanel"
@@ -554,6 +580,9 @@
             </div>
             <div id="speakerRename" class="speaker-rename hidden" aria-label="Speaker names"></div>
             <p id="speakerHint" class="speaker-hint"></p>
+            <button id="speakerUpgrade" class="speaker-upgrade hidden" type="button">
+              Get Brevier Pro for named speakers
+            </button>
           </section>
 
           <details id="summaryPanel" class="summary-panel hidden">
@@ -725,8 +754,8 @@
       <details>
         <summary>Does it work offline?</summary>
         <p>
-          After the speech model has downloaded once (roughly 442–588 MB depending on the model),
-          transcription works without a network connection. Without installing, the page itself still
+          After the speech model has downloaded once (roughly 32–40 MB for TinyASR with Auto (performance),
+          or 322–660 MB for the larger models), transcription works without a network connection. Without installing, the page itself still
           needs a connection the first time it loads; after you install the app, its shell opens offline
           too. The model download still needs a connection once.
         </p>
@@ -744,9 +773,10 @@
         <summary>Can Studio summarize a transcript?</summary>
         <p>
           Yes. After a transcript finishes, ask Chrome's built-in on-device AI for a summary. It needs Chrome
-          138 or newer (Chrome 148 or newer on the Web Studio). The free plan includes three AI summaries a
-          month shared with Notes; Brevier Pro makes them unlimited with styles, length and focus. The
-          transcript is passed only to that local model, never to a server.
+          138 or newer (Chrome 148 or newer on the Web Studio). The free plan includes 5 shared AI actions a
+          month for transcript translations and AI summaries, shared with Notes; Brevier Pro makes them
+          unlimited with styles, length and focus. The transcript is passed only to that local model, never
+          to a server.
         </p>
       </details>
       <details>
@@ -764,9 +794,10 @@
         <p>
           All 39 live-caption languages are available in Studio. Supported audio formats are MP3, M4A, AAC,
           WAV, OGG, Opus and FLAC; supported video formats are MP4, M4V, MOV, WebM, MKV and MPEG-TS, and only
-          the audio track is read. The free plan includes two file transcriptions and two transcript
-          translations a month, one run a month of playback while transcribing, and three AI summaries a month shared
-          with Notes; Brevier Pro makes them unlimited.
+          the audio track is read. The free plan includes two file transcriptions a month, one run a month of
+          playback while transcribing, 5 shared AI actions a month for transcript translations and AI
+          summaries, and 1 SRT/VTT export a month. Named speakers and renaming in Studio and Notes are
+          Brevier Pro; speaker detection stays free. Brevier Pro makes the limits unlimited.
         </p>
       </details>
     </section>
